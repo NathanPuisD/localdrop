@@ -231,7 +231,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 
     <h2>Être mis en avant</h2>
     <div class="box boostbox" id="boost"></div>
-    <p class="demo">Mode test : paiement au comptoir, Boost simulé. <button id="reset" type="button">Réinitialiser la démo</button></p>
+    <p class="demo">Mode test : paiement au comptoir, Boost simulé. <button id="reset" type="button">Réinitialiser la démo</button><br>Version <span id="ver"></span></p>
   </section>
 </main>
 
@@ -738,6 +738,32 @@ addEventListener('claude:export', e => e.detail.setRows('#offers', visibleOffers
   const el = $('#install');
   if (ios && !standalone && window.top === window && !hide) el.style.display = 'flex';
   $('#installX').addEventListener('click', () => { el.style.display = 'none'; try { localStorage.setItem('localdrop.installHidden', '1'); } catch (e) {} });
+}
+
+/* Mise à jour forcée : l'iPhone garde parfois l'ancienne page en cache.
+   À l'ouverture et au retour dans l'app, on lit version.json sans cache ; si elle a changé, on recharge. */
+const VERSION = '1.3';
+$('#ver').textContent = VERSION;
+{
+  let busy = false;
+  async function checkUpdate() {
+    if (busy || location.protocol !== 'https:' || window.top !== window) return;
+    busy = true;
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
+      const v = String((await r.json()).version || '');
+      if (v !== VERSION && /^[\d.]+$/.test(v)) {
+        let tried = ''; try { tried = sessionStorage.getItem('localdrop.tried'); } catch (e) {}
+        if (tried !== v) {
+          try { sessionStorage.setItem('localdrop.tried', v); } catch (e) {}
+          location.replace(location.pathname + '?v=' + encodeURIComponent(v));
+        }
+      }
+    } catch (e) {}
+    busy = false;
+  }
+  checkUpdate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 }
 
 /* Écran de lancement : à chaque ouverture, et au retour dans l'app après 10 min en arrière-plan.
