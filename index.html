@@ -740,11 +740,22 @@ addEventListener('claude:export', e => e.detail.setRows('#offers', visibleOffers
   $('#installX').addEventListener('click', () => { el.style.display = 'none'; try { localStorage.setItem('localdrop.installHidden', '1'); } catch (e) {} });
 }
 
+/* Écran de lancement : à chaque ouverture, et au retour dans l'app après 10 min en arrière-plan.
+   L'iPhone garde souvent l'app en mémoire : sans ce retour, l'écran ne s'afficherait presque jamais. */
 {
-  const sp = $('#splash');
-  let seen = false; try { seen = sessionStorage.getItem('localdrop.splash') === '1'; sessionStorage.setItem('localdrop.splash', '1'); } catch (e) {}
-  if (reduced || seen) sp.remove();
-  else { setTimeout(() => sp.classList.add('out'), 1100); setTimeout(() => sp.remove(), 1600); }
+  const sp = $('#splash'), html = sp.innerHTML;
+  let hiddenAt = 0;
+  function play() {
+    sp.innerHTML = html;
+    sp.classList.remove('out'); sp.style.display = '';
+    setTimeout(() => sp.classList.add('out'), reduced ? 700 : 1300);
+    setTimeout(() => { sp.style.display = 'none'; }, reduced ? 1100 : 1800);
+  }
+  play();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000) play();
+  });
 }
 
 function start(data) {
