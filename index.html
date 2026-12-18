@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LocalDrop">
+<meta name="theme-color" content="#ffc928">
+<title>LocalDrop</title>
+<meta name="claude:search" content="Prototype d'application mobile anti-gaspillage : les commerces de quartier publient leurs invendus du soir à prix réduit, les clients réservent et reçoivent un code de retrait. Un espace commerçant permet de publier des offres, valider les codes, suivre les ventes et la commission, et activer une mise en avant. Interface téléphone jaune soleil, cartes de produits illustrées, barre d'onglets en bas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15130f);--ink:light-dark(#1b1a17,#f4efe6);--mute:light-dark(#6b665e,#a9a296);--card:light-dark(#f6f3ee,#221f1a);--line:light-dark(#e7e2d9,#332e26);--sun:light-dark(#ffc928,#f0b400);--red:light-dark(#d93a26,#ff6b55);--ok:light-dark(#1f8a4c,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);display:flex;flex-direction:column;position:relative}
+header{background:var(--sun);color:#1b1a17;padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px))}
+body{-webkit-tap-highlight-color:transparent}
+.logo{display:flex;align-items:center;gap:8px;font:800 22px/1 Sora,sans-serif}
+.logo i{width:30px;height:30px;border-radius:50% 50% 50% 4px;background:#1b1a17;display:grid;place-items:center;transform:rotate(-45deg)}
+.logo i::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--sun)}
+h1{font:700 32px/1.05 Sora,sans-serif;margin:16px 0 6px}
+.sub{margin:0;font-weight:500}
+main{flex:1;padding:0 16px 96px}
+section[hidden]{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{width:100%;margin-top:14px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:16px}
+.list{display:grid;gap:12px;margin-top:14px}
+.card{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;border:0;background:var(--card);border-radius:18px;padding:10px 12px 10px 10px}
+.card.out{opacity:.45}
+.art{width:72px;height:72px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,var(--bg))}
+.art svg{width:100%;height:100%}
+.shop{font-size:13px;color:var(--mute);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title{font-weight:600;line-height:1.25;margin:2px 0}
+.meta{font-size:13px;color:var(--mute)}
+.meta b{color:var(--red);font-weight:600}
+.price{text-align:right;display:grid;justify-items:end;gap:2px}
+.price s{font-size:13px;color:var(--mute)}
+.price strong{font:700 18px/1 Sora,sans-serif}
+.off{font-size:13px;font-weight:700;background:var(--red);color:#fff;border-radius:6px;padding:1px 6px}
+.boost{display:inline-block;font-size:12px;font-weight:700;background:var(--sun);color:#1b1a17;border-radius:6px;padding:1px 6px;margin-right:4px}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+h2{font:700 22px/1.1 Sora,sans-serif;margin:22px 0 10px}
+h3{font:600 17px/1.2 Sora,sans-serif;margin:0 0 8px}
+.box{background:var(--card);border-radius:18px;padding:16px;margin-top:12px}
+.empty{text-align:center;padding:36px 16px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn.full{width:100%}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.code{font:800 22px/1 Sora,sans-serif;letter-spacing:.08em;background:var(--bg);border:2px dashed var(--line);border-radius:12px;padding:12px 10px;text-align:center;min-width:92px}
+.st{font-size:13px;font-weight:600}
+.st.pending{color:var(--red)}.st.done{color:var(--ok)}.st.cancelled{color:var(--mute)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.saved{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.saved strong{font:800 40px/1 Sora,sans-serif;color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border-radius:16px;padding:14px}
+.stat span{display:block;font-size:13px;color:var(--mute)}
+.stat strong{font:700 24px/1.2 Sora,sans-serif}
+.stat.hl{background:var(--ink);color:var(--bg)}.stat.hl span{color:inherit;opacity:.75}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;min-height:46px}
+textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1em}
+.boostbox{background:var(--sun);color:#1b1a17}
+.boostbox .btn{background:#1b1a17;color:#fff}
+.boostbox .price-tag{font:800 28px/1 Sora,sans-serif}
+.mine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mine:first-of-type{border-top:0}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:18px}
+.step b{min-width:26px;text-align:center}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{border:0;background:none;display:grid;justify-items:center;gap:2px;padding:10px 4px 12px;font-size:12px;font-weight:600;color:var(--mute);position:relative;min-height:60px}
+nav button[aria-current=page]{color:var(--ink)}
+nav button[aria-current=page] svg{stroke:var(--red)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:absolute;top:6px;left:calc(50% + 8px);background:var(--red);color:#fff;border-radius:99px;font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 5px}
+.veil{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:9;display:none}
+.veil.on{display:block}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:100%;max-width:480px;max-height:88%;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px));z-index:10;transition:transform .25s ease}
+.sheet.on{transform:translate(-50%,0)}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.hero{height:150px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,var(--bg))}
+.hero svg{height:100%}
+.big{font:800 52px/1 Sora,sans-serif;letter-spacing:.1em;text-align:center;padding:22px;border:3px dashed var(--red);border-radius:18px;margin:14px 0;color:var(--red)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:none;align-items:center;gap:12px;z-index:20;width:calc(100% - 32px);max-width:448px;font-size:15px}
+.toast.on{display:flex}
+.toast button{margin-left:auto;background:none;border:0;color:var(--sun);font-weight:700;min-height:36px}
+.demo{font-size:13px;color:var(--mute);text-align:center;margin:28px 0 0}
+.demo button{background:none;border:0;color:var(--red);font-weight:600;text-decoration:underline;min-height:40px}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo"><i></i>LocalDrop</div>
+  <h1 id="h1">Ce soir près de toi</h1>
+  <p class="sub" id="hsub">Les invendus de ton quartier, à prix cassés.</p>
+</header>
+<div id="install" style="display:none;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 16px;font-size:14px">
+  <span style="flex:1">Installe LocalDrop : touche <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</span>
+  <button id="installX" type="button" aria-label="Masquer" style="background:none;border:0;color:inherit;font-size:22px;min-width:44px;min-height:44px">×</button>
+</div>
+<main>
+  <section id="v-client">
+    <input class="search" id="q" type="search" placeholder="Rechercher : croissant, pizza, fruits…" aria-label="Rechercher une offre">
+    <div class="chips" id="chips"></div>
+    <div class="list" id="offers"></div>
+    <p class="note">Commerces et offres d'exemple pour le test, enregistrés sur ce téléphone seulement.</p>
+  </section>
+
+  <section id="v-res" hidden>
+    <div class="box saved"><strong id="savedAmt">0 €</strong><span>économisés grâce aux invendus</span></div>
+    <h2>Mes réservations</h2>
+    <div class="list" id="myres"></div>
+  </section>
+
+  <section id="v-pro" hidden>
+    <label for="shop">Je suis le commerce</label>
+    <select id="shop"></select>
+    <div class="stats" id="stats"></div>
+
+    <h2>Valider un retrait</h2>
+    <div class="box">
+      <form id="codeForm" class="row" style="margin:0">
+        <input id="code" placeholder="Code client, ex. K7PX" maxlength="4" autocomplete="off" style="flex:1;text-transform:uppercase" aria-label="Code de retrait">
+        <button class="btn red" type="submit">Valider</button>
+      </form>
+      <p class="err" id="codeErr"></p>
+      <div id="pending"></div>
+    </div>
+
+    <h2>Être mis en avant</h2>
+    <div class="box boostbox" id="boost"></div>
+
+    <h2>Publier un invendu</h2>
+    <form class="box" id="pub">
+      <label for="f-title">Produit</label>
+      <input id="f-title" placeholder="Ex. 6 croissants au beurre" maxlength="60" required>
+      <label for="f-cat">Catégorie</label>
+      <select id="f-cat">
+        <option value="boul">Boulangerie</option><option value="patis">Pâtisserie</option><option value="pizza">Pizzeria</option><option value="trait">Traiteur</option><option value="fruit">Primeur</option>
+      </select>
+      <label for="f-desc">Détails (facultatif)</label>
+      <textarea id="f-desc" maxlength="160" placeholder="Ex. Du jour, cuits ce matin"></textarea>
+      <div class="two">
+        <div><label for="f-old">Prix normal (€)</label><input id="f-old" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
+        <div><label for="f-price">Prix LocalDrop (€)</label><input id="f-price" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
+      </div>
+      <div class="two">
+        <div><label for="f-qty">Quantité</label><input id="f-qty" type="number" inputmode="numeric" min="1" max="99" value="3" required></div>
+        <div><label for="f-from">Retrait de</label><input id="f-from" type="time" value="18:30" required></div>
+      </div>
+      <label for="f-to">Jusqu'à</label>
+      <input id="f-to" type="time" value="19:30" required>
+      <p class="err" id="pubErr"></p>
+      <button class="btn red full" type="submit" id="pubBtn">Publier l'offre</button>
+    </form>
+
+    <h2>Mes offres du jour</h2>
+    <div class="box" id="myoffers"></div>
+    <p class="demo">Mode test : paiement au comptoir, Boost simulé. <button id="reset" type="button">Réinitialiser la démo</button></p>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="client" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Offres</button>
+  <button data-tab="res"><svg viewBox="0 0 24 24"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg>Réservations<span class="badge" id="nb" hidden></span></button>
+  <button data-tab="pro"><svg viewBox="0 0 24 24"><path d="M3 10l2-6h14l2 6M4 10h16M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Commerçant</button>
+</nav>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Détail de l'offre"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden>Annuler</button></div>
+</div>
+
+<script>
+{
+const K = 'localdrop.v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const eur = n => (Math.round(n*100)/100).toLocaleString('fr-FR', {style:'currency', currency:'EUR'});
+const uid = () => Math.random().toString(36).slice(2, 10);
+const mkCode = () => Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const COMMISSION = 0.10, BOOST_PRICE = 4.99, KG_PER_ITEM = 0.3, MAX_BOOST = 3;
+
+const CATS = {
+  boul: {l:'Boulangerie', c:'#f4a340'},
+  patis: {l:'Pâtisserie', c:'#e889a8'},
+  pizza: {l:'Pizzeria', c:'#e5533c'},
+  trait: {l:'Traiteur', c:'#c9864f'},
+  fruit: {l:'Primeur', c:'#7cbf4a'}
+};
+const ART = {
+  boul: '<path d="M14 50C18 30 30 22 40 22s22 8 26 28c-8-6-16-8-26-8s-18 2-26 8z" fill="#e8a24a"/><path d="M30 25c2 7 3 13 3 18M40 22v20M50 25c-2 7-3 13-3 18" stroke="#b86e22" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="57" rx="24" ry="3" fill="#000" opacity=".12"/>',
+  pizza: '<path d="M40 16 64 60Q40 68 16 60z" fill="#f6c453"/><path d="M16 60q24 8 48 0l-2-4q-22 7-44 0z" fill="#d68a3a"/><circle cx="40" cy="34" r="4" fill="#c8372d"/><circle cx="32" cy="48" r="4.5" fill="#c8372d"/><circle cx="48" cy="50" r="4" fill="#c8372d"/>',
+  fruit: '<circle cx="34" cy="47" r="15" fill="#e34b3a"/><circle cx="47" cy="47" r="15" fill="#d43d2e"/><path d="M41 33q2-8 8-10" stroke="#6b4423" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 27q8-6 14 0-8 6-14 0z" fill="#5fa83a"/><ellipse cx="31" cy="41" rx="3.5" ry="6" fill="#fff" opacity=".35"/>',
+  trait: '<path d="M14 40h52a26 22 0 0 1-52 0z" fill="#c9864f"/><path d="M18 40q22-10 44 0z" fill="#f2c06b"/><circle cx="32" cy="37" r="3" fill="#7cbf4a"/><circle cx="46" cy="36" r="3" fill="#e5533c"/><path d="M30 27q-4-5 0-10M40 27q-4-5 0-10M50 27q-4-5 0-10" stroke="#8a7f70" opacity=".6" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+  patis: '<path d="M24 44h32l-4 20H28z" fill="#e889a8"/><path d="M29 46v16M35 46v18M41 46v18M47 46v18M52 46v14" stroke="#c4607f" stroke-width="2"/><path d="M22 44q0-14 18-16 18 2 18 16z" fill="#fff4f7"/><path d="M22 44q0-14 18-16 18 2 18 16" fill="none" stroke="#e7c9d2" stroke-width="1.5"/><circle cx="40" cy="25" r="5" fill="#d93a26"/>'
+};
+const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;
+
+function seed() {
+  const d = today();
+  const shops = [
+    {id:'s1', name:'Boulangerie du Marché', cat:'boul', addr:'12 place du Marché', dist:120, boost:false},
+    {id:'s2', name:'Pizza Nonna', cat:'pizza', addr:'4 rue des Lilas', dist:350, boost:true},
+    {id:'s3', name:'Le Panier Frais', cat:'fruit', addr:'27 avenue Jean-Jaurès', dist:280, boost:false},
+    {id:'s4', name:'Chez Sam Traiteur', cat:'trait', addr:'8 rue de la Gare', dist:500, boost:false},
+    {id:'s5', name:'Douceurs & Co', cat:'patis', addr:'3 rue Victor-Hugo', dist:650, boost:false}
+  ];
+  const O = (id, shopId, cat, title, desc, old, price, qty, from, to) => ({id, shopId, cat, title, desc, old, price, qty, qty0:qty, from, to, date:d, seed:true});
+  const offers = [
+    O('o1','s1','boul','6 croissants au beurre','Cuits ce matin, parfaits réchauffés 3 min au four.',7.2,3.5,4,'18:30','19:30'),
+    O('o2','s1','boul','2 baguettes tradition','De la dernière fournée.',2.6,1.2,6,'19:00','19:45'),
+    O('o3','s2','pizza','Pizza margherita entière','Pâte maison, à réchauffer.',11,5,3,'21:30','22:15'),
+    O('o4','s3','fruit','Panier fruits & légumes 3 kg','Fruits un peu abîmés mais délicieux : pommes, tomates, courgettes.',9,3.9,5,'18:00','19:00'),
+    O('o5','s4','trait','2 parts de lasagnes','Faites maison aujourd\'hui.',12,5.5,2,'19:00','20:00'),
+    O('o6','s5','patis','Box 4 pâtisseries','Éclairs, tartelettes, selon le reste du jour.',14,6,3,'18:45','19:30'),
+    O('o7','s4','trait','Salade composée','Quinoa, feta, crudités.',6.5,2.9,1,'19:00','20:00')
+  ];
+  const R = (offerId, shopId, title, price, old, qty, code, status) => ({id:uid(), offerId, shopId, title, price, old, qty, code, status, mine:false, date:d, created:Date.now()});
+  const res = [
+    R('o1','s1','6 croissants au beurre',3.5,7.2,1,'M4TR','done'),
+    R('o2','s1','2 baguettes tradition',1.2,2.6,2,'Z8QB','done'),
+    R('o1','s1','6 croissants au beurre',3.5,7.2,1,'K7PX','pending')
+  ];
+  return {shops, offers, res, merchant:'s1', seedDay:d};
+}
+
+function load() {
+  try { const r = JSON.parse(localStorage.getItem(K)); if (r && Array.isArray(r.shops)) return r; } catch (e) {}
+  return seed();
+}
+function save() { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
+
+let S = load();
+if (S.seedDay !== today()) {
+  S.offers.forEach(o => { if (o.seed) { o.date = today(); o.qty = o.qty0; } });
+  S.res = S.res.filter(r => r.mine || r.date === today());
+  S.seedDay = today();
+  save();
+}
+
+const ui = {tab:'client', cat:'all', q:'', sheet:null, sheetQty:1, booked:null, draft:{}};
+const shopOf = id => S.shops.find(s => s.id === id) || {name:'Commerce', dist:0, addr:'', cat:'trait'};
+const pct = o => Math.round((1 - o.price / o.old) * 100);
+const fmtDist = m => m < 1000 ? m + ' m' : (m/1000).toFixed(1).replace('.', ',') + ' km';
+
+function visibleOffers() {
+  const t = today();
+  const boosted = S.shops.filter(s => s.boost).map(s => s.id).slice(0, MAX_BOOST);
+  const q = ui.q.trim().toLowerCase();
+  return S.offers
+    .filter(o => o.date === t)
+    .filter(o => ui.cat === 'all' || o.cat === ui.cat)
+    .filter(o => !q || (o.title + ' ' + shopOf(o.shopId).name + ' ' + CATS[o.cat].l).toLowerCase().includes(q))
+    .map(o => ({o, b: boosted.includes(o.shopId)}))
+    .sort((a, b) => (b.o.qty > 0) - (a.o.qty > 0) || b.b - a.b || a.o.to.localeCompare(b.o.to));
+}
+
+function renderChips() {
+  const all = [['all','Tout'], ...Object.entries(CATS).map(([k, v]) => [k, v.l])];
+  $('#chips').innerHTML = all.map(([k, l]) => `<button class="chip" data-cat="${k}" aria-pressed="${ui.cat === k}">${l}</button>`).join('');
+}
+
+function renderClient() {
+  const list = visibleOffers();
+  const live = S.offers.filter(o => o.date === today() && o.qty > 0).length;
+  $('#hsub').textContent = live + ' offres disponibles autour de toi ce soir.';
+  $('#offers').innerHTML = list.length ? list.map(({o, b}) => {
+    const s = shopOf(o.shopId);
+    return `<button class="card${o.qty > 0 ? '' : ' out'}" data-o="${esc(o.id)}">
+      <div class="art" style="--c:${CATS[o.cat].c}">${art(o.cat)}</div>
+      <div>
+        <div class="shop">${b ? '<span class="boost">Mis en avant</span>' : ''}${esc(s.name)} · ${fmtDist(s.dist)}</div>
+        <div class="title">${esc(o.title)}</div>
+        <div class="meta">${esc(o.from)}–${esc(o.to)} · ${o.qty > 0 ? `<b>${o.qty} restant${o.qty > 1 ? 's' : ''}</b>` : 'Épuisé'}</div>
+      </div>
+      <div class="price"><s>${eur(o.old)}</s><strong>${eur(o.price)}</strong><span class="off">-${pct(o)} %</span></div>
+    </button>`;
+  }).join('') : `<div class="empty">Aucune offre pour ce filtre.<br>Reviens un peu plus tard, les commerces publient en fin de journée.</div>`;
+}
+
+function renderRes() {
+  const mine = S.res.filter(r => r.mine).sort((a, b) => b.created - a.created);
+  const saved = mine.filter(r => r.status !== 'cancelled').reduce((t, r) => t + (r.old - r.price) * r.qty, 0);
+  $('#savedAmt').textContent = eur(saved);
+  const lab = {pending:'À retirer', done:'Récupéré', cancelled:'Annulé'};
+  $('#myres').innerHTML = mine.length ? mine.map(r => {
+    const o = S.offers.find(x => x.id === r.offerId);
+    const s = shopOf(r.shopId);
+    return `<div class="box res" style="margin:0">
+      <div class="code">${esc(r.code)}</div>
+      <div>
+        <div class="st ${r.status}">${lab[r.status]}</div>
+        <div class="title">${r.qty} × ${esc(r.title)}</div>
+        <div class="meta">${esc(s.name)} · ${esc(s.addr)}${o ? ` · ${esc(o.from)}–${esc(o.to)}` : ''}</div>
+        <div class="meta">${eur(r.price * r.qty)} à payer au comptoir</div>
+        ${r.status === 'pending' ? `<div class="row"><button class="btn ghost sm" data-cancel="${esc(r.id)}">Annuler la réservation</button></div>` : ''}
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty">Pas encore de réservation.<br>Choisis une offre dans l'onglet Offres.</div>`;
+  const n = mine.filter(r => r.status === 'pending').length;
+  $('#nb').hidden = !n; $('#nb').textContent = n;
+}
+
+function renderPro() {
+  const sel = $('#shop');
+  if (sel.options.length !== S.shops.length) sel.innerHTML = S.shops.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  sel.value = S.merchant;
+  const shop = shopOf(S.merchant);
+  const t = today();
+  const mine = S.res.filter(r => r.shopId === S.merchant && r.date === t);
+  const done = mine.filter(r => r.status === 'done');
+  const items = done.reduce((n, r) => n + r.qty, 0);
+  const ca = done.reduce((n, r) => n + r.price * r.qty, 0);
+  const com = ca * COMMISSION;
+  $('#stats').innerHTML = [
+    ['Articles vendus aujourd\'hui', items],
+    ['Chiffre d\'affaires', eur(ca)],
+    ['Commission LocalDrop (10 %)', eur(com)],
+    ['Tu gardes', eur(ca - com), 'hl'],
+    ['Nourriture sauvée', '≈ ' + (items * KG_PER_ITEM).toFixed(1).replace('.', ',') + ' kg'],
+    ['Réservations en attente', mine.filter(r => r.status === 'pending').length]
+  ].map(([l, v, c]) => `<div class="stat ${c || ''}"><span>${l}</span><strong>${v}</strong></div>`).join('');
+
+  const pend = mine.filter(r => r.status === 'pending');
+  $('#pending').innerHTML = pend.length ? pend.map(r => `<div class="mine">
+      <div><div class="title">${esc(r.code)} · ${r.qty} × ${esc(r.title)}</div><div class="meta">${eur(r.price * r.qty)} à encaisser</div></div>
+      <button class="btn sm" data-done="${esc(r.id)}">Remis</button></div>`).join('')
+    : '<p class="meta" style="margin:0">Aucun retrait en attente.</p>';
+
+  const boostedCount = S.shops.filter(s => s.boost).length;
+  $('#boost').innerHTML = shop.boost
+    ? `<h3>Boost actif</h3><p style="margin:0 0 12px">${esc(shop.name)} apparaît en haut de la liste avec le badge « Mis en avant ». ${BOOST_PRICE.toLocaleString('fr-FR')} € par mois, sans engagement.</p><button class="btn" data-boost="off">Désactiver le Boost</button>`
+    : `<div class="row" style="margin:0 0 6px;justify-content:space-between"><h3 style="margin:0">Boost</h3><span class="price-tag">${BOOST_PRICE.toLocaleString('fr-FR')} €<small style="font:500 14px Inter">/mois</small></span></div>
+       <p style="margin:0 0 12px">En haut de la liste du quartier, badge « Mis en avant », sans engagement. Au plus ${MAX_BOOST} commerces mis en avant à la fois${boostedCount >= MAX_BOOST ? ' : les places sont prises, tu passeras en file d\'attente' : ''}.</p>
+       <button class="btn" data-boost="on">Activer le Boost (test)</button>`;
+
+  const offs = S.offers.filter(o => o.shopId === S.merchant && o.date === t);
+  $('#myoffers').innerHTML = offs.length ? offs.map(o => `<div class="mine">
+      <div><div class="title">${esc(o.title)}</div><div class="meta">${eur(o.price)} au lieu de ${eur(o.old)} · ${esc(o.from)}–${esc(o.to)}</div>
+        <button class="btn ghost sm" style="margin-top:6px" data-del="${esc(o.id)}">Retirer</button></div>
+      <div class="step"><button data-qty="${esc(o.id)}" data-d="-1" aria-label="Retirer une unité">−</button><b>${o.qty}</b><button data-qty="${esc(o.id)}" data-d="1" aria-label="Ajouter une unité">+</button></div>
+    </div>`).join('') : '<p class="meta" style="margin:0">Aucune offre publiée aujourd\'hui.</p>';
+}
+
+function render() {
+  for (const t of ['client', 'res', 'pro']) $('#v-' + t).hidden = ui.tab !== t;
+  document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const heads = {client:['Ce soir près de toi'], res:['Mes bons plans'], pro:['Espace commerçant', 'Publie tes invendus, valide les retraits, suis tes ventes.']};
+  $('#h1').textContent = heads[ui.tab][0];
+  renderChips(); renderClient(); renderRes(); renderPro();
+  if (heads[ui.tab][1]) $('#hsub').textContent = heads[ui.tab][1];
+  else if (ui.tab === 'res') $('#hsub').textContent = 'Montre ton code au comptoir, paie sur place.';
+}
+
+function openSheet(id) {
+  ui.sheet = id; ui.sheetQty = 1; ui.booked = null;
+  drawSheet();
+  $('#veil').classList.add('on'); $('#sheet').classList.add('on');
+}
+function closeSheet() { ui.sheet = null; $('#veil').classList.remove('on'); $('#sheet').classList.remove('on'); }
+function drawSheet() {
+  const o = S.offers.find(x => x.id === ui.sheet);
+  if (!o) return closeSheet();
+  const s = shopOf(o.shopId);
+  if (ui.booked) {
+    const r = ui.booked;
+    $('#sheetBody').innerHTML = `<h2 style="margin-top:4px">C'est réservé !</h2>
+      <p style="margin:0">Montre ce code chez <strong>${esc(s.name)}</strong> entre ${esc(o.from)} et ${esc(o.to)}.</p>
+      <div class="big">${esc(r.code)}</div>
+      <p class="meta">${r.qty} × ${esc(o.title)} · ${eur(r.price * r.qty)} à payer au comptoir · ${esc(s.addr)}</p>
+      <div class="row"><button class="btn red full" data-go="res">Voir mes réservations</button><button class="btn ghost full" data-close>Continuer à explorer</button></div>`;
+    return;
+  }
+  const n = ui.sheetQty;
+  $('#sheetBody').innerHTML = `<div class="hero" style="--c:${CATS[o.cat].c}">${art(o.cat)}</div>
+    <p class="shop" style="margin:12px 0 0">${esc(s.name)} · ${fmtDist(s.dist)} · ${esc(s.addr)}</p>
+    <h2 style="margin:4px 0 6px">${esc(o.title)}</h2>
+    ${o.desc ? `<p style="margin:0 0 8px">${esc(o.desc)}</p>` : ''}
+    <p class="meta" style="margin:0">Retrait aujourd'hui de ${esc(o.from)} à ${esc(o.to)} · ${o.qty > 0 ? `<b>${o.qty} restant${o.qty > 1 ? 's' : ''}</b>` : 'Épuisé'}</p>
+    <div class="row" style="justify-content:space-between;margin-top:16px">
+      <div class="price" style="justify-items:start"><s>${eur(o.old)}</s><strong style="font-size:26px">${eur(o.price)}</strong></div>
+      ${o.qty > 0 ? `<div class="step"><button data-sq="-1" aria-label="Moins">−</button><b>${n}</b><button data-sq="1" aria-label="Plus">+</button></div>` : ''}
+    </div>
+    ${o.qty > 0 ? `<button class="btn red full" style="margin-top:16px" data-book>Réserver · ${eur(o.price * n)}</button>
+    <p class="note" style="text-align:center">Gratuit, sans abonnement. Tu paies au comptoir.</p>` : '<p class="err">Cette offre est épuisée.</p>'}`;
+}
+
+let toastT, undoFn = null;
+function toast(msg, undo) {
+  $('#toastMsg').textContent = msg;
+  undoFn = undo || null; $('#toastAct').hidden = !undo;
+  $('#toast').classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').classList.remove('on'); undoFn = null; }, 4500);
+}
+$('#toastAct').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = null; $('#toast').classList.remove('on'); });
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, .veil');
+  if (!t) return;
+  const d = t.dataset;
+  if (t.id === 'veil' || 'close' in d) return closeSheet();
+  if (d.tab) { ui.tab = d.tab; closeSheet(); render(); scrollTo(0, 0); return; }
+  if (d.go) { ui.tab = d.go; closeSheet(); render(); scrollTo(0, 0); return; }
+  if (d.cat) { ui.cat = d.cat; renderChips(); renderClient(); return; }
+  if (d.o) return openSheet(d.o);
+  if (d.sq) {
+    const o = S.offers.find(x => x.id === ui.sheet);
+    ui.sheetQty = Math.max(1, Math.min(o ? o.qty : 1, ui.sheetQty + +d.sq)); drawSheet(); return;
+  }
+  if ('book' in d) {
+    const o = S.offers.find(x => x.id === ui.sheet);
+    if (!o || o.qty < ui.sheetQty) { toast('Plus assez de stock, désolé.'); drawSheet(); return; }
+    o.qty -= ui.sheetQty;
+    const r = {id:uid(), offerId:o.id, shopId:o.shopId, title:o.title, price:o.price, old:o.old, qty:ui.sheetQty, code:mkCode(), status:'pending', mine:true, date:today(), created:Date.now()};
+    S.res.push(r); save(); ui.booked = r; drawSheet(); render(); return;
+  }
+  if (d.cancel) {
+    const r = S.res.find(x => x.id === d.cancel);
+    if (!r || r.status !== 'pending') return;
+    r.status = 'cancelled';
+    const o = S.offers.find(x => x.id === r.offerId); if (o) o.qty += r.qty;
+    save(); render();
+    toast('Réservation annulée.', () => { const oo = S.offers.find(x => x.id === r.offerId); if (oo && oo.qty >= r.qty) { oo.qty -= r.qty; r.status = 'pending'; save(); render(); } else toast('L\'offre n\'est plus disponible.'); });
+    return;
+  }
+  if (d.done) {
+    const r = S.res.find(x => x.id === d.done);
+    if (r) { r.status = 'done'; save(); render(); toast(`Retrait ${r.code} validé, ${eur(r.price * r.qty)} à encaisser.`, () => { r.status = 'pending'; save(); render(); }); }
+    return;
+  }
+  if (d.boost) {
+    const s = shopOf(S.merchant); s.boost = d.boost === 'on'; save(); render();
+    toast(s.boost ? 'Boost activé (simulation, aucun paiement).' : 'Boost désactivé.'); return;
+  }
+  if (d.qty) {
+    const o = S.offers.find(x => x.id === d.qty);
+    if (o) { o.qty = Math.max(0, Math.min(99, o.qty + +d.d)); save(); render(); }
+    return;
+  }
+  if (d.del) {
+    const i = S.offers.findIndex(x => x.id === d.del);
+    if (i < 0) return;
+    const [o] = S.offers.splice(i, 1); save(); render();
+    toast('Offre retirée.', () => { S.offers.splice(i, 0, o); save(); render(); });
+    return;
+  }
+});
+
+$('#q').addEventListener('input', e => { ui.q = e.target.value; renderClient(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sheet) closeSheet(); });
+
+$('#shop').addEventListener('change', e => {
+  S.merchant = e.target.value; save();
+  $('#f-cat').value = shopOf(S.merchant).cat;
+  render();
+});
+
+$('#codeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const c = $('#code').value.trim().toUpperCase();
+  const r = S.res.find(x => x.shopId === S.merchant && x.code === c && x.date === today());
+  if (!c) { $('#codeErr').textContent = 'Entre le code à 4 caractères du client.'; return; }
+  if (!r) { $('#codeErr').textContent = 'Code introuvable pour ce commerce aujourd\'hui.'; return; }
+  if (r.status !== 'pending') { $('#codeErr').textContent = r.status === 'done' ? 'Ce code a déjà été utilisé.' : 'Cette réservation a été annulée.'; return; }
+  r.status = 'done'; save();
+  $('#codeErr').textContent = ''; $('#code').value = '';
+  render();
+  toast(`Code ${r.code} validé : ${r.qty} × ${r.title}, ${eur(r.price * r.qty)} à encaisser.`);
+});
+
+const FIELDS = ['f-title', 'f-cat', 'f-desc', 'f-old', 'f-price', 'f-qty', 'f-from', 'f-to'];
+$('#pub').addEventListener('input', e => {
+  if (FIELDS.includes(e.target.id)) ui.draft[e.target.id] = e.target.value;
+  const old = +$('#f-old').value, p = +$('#f-price').value;
+  $('#pubBtn').textContent = old > 0 && p > 0 && p < old ? `Publier l'offre à -${Math.round((1 - p/old) * 100)} %` : 'Publier l\'offre';
+});
+$('#pub').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = id => $('#' + id).value.trim();
+  const old = +v('f-old'), price = +v('f-price'), qty = Math.round(+v('f-qty'));
+  const err = !v('f-title') ? 'Donne un nom au produit.'
+    : !(old > 0 && price > 0) ? 'Indique les deux prix.'
+    : price >= old ? 'Le prix LocalDrop doit être plus bas que le prix normal.'
+    : !(qty >= 1) ? 'La quantité doit être d\'au moins 1.'
+    : v('f-to') <= v('f-from') ? 'L\'heure de fin doit être après l\'heure de début.' : '';
+  $('#pubErr').textContent = err;
+  if (err) return;
+  S.offers.push({id:uid(), shopId:S.merchant, cat:v('f-cat'), title:v('f-title'), desc:v('f-desc'), old, price, qty, qty0:qty, from:v('f-from'), to:v('f-to'), date:today(), seed:false, created:Date.now()});
+  save();
+  $('#f-title').value = ''; $('#f-desc').value = ''; $('#f-old').value = ''; $('#f-price').value = '';
+  ui.draft = {}; $('#pubBtn').textContent = 'Publier l\'offre';
+  render();
+  toast('Offre publiée : elle est visible dans l\'onglet Offres.');
+});
+
+$('#reset').addEventListener('click', () => {
+  const prev = S; S = seed(); save(); ui.cat = 'all'; render();
+  toast('Démo réinitialisée.', () => { S = prev; save(); render(); });
+});
+
+addEventListener('claude:export', e => e.detail.setRows('#offers', visibleOffers().map(({o}) => ({
+  Commerce: shopOf(o.shopId).name, Produit: o.title, Prix: eur(o.price), 'Prix normal': eur(o.old),
+  Retrait: o.from + '–' + o.to, Restants: String(o.qty)
+}))));
+
+{
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  let hide = false; try { hide = localStorage.getItem('localdrop.installHidden') === '1'; } catch (e) {}
+  const el = $('#install');
+  if (ios && !standalone && window.top === window && !hide) el.style.display = 'flex';
+  $('#installX').addEventListener('click', () => { el.style.display = 'none'; try { localStorage.setItem('localdrop.installHidden', '1'); } catch (e) {} });
+}
+
+function start(data) {
+  if (data && data.tab) ui.tab = data.tab;
+  if (data && data.draft) { ui.draft = data.draft; for (const [k, val] of Object.entries(ui.draft)) { const el = document.getElementById(k); if (el) el.value = val; } }
+  if (!ui.draft['f-cat']) $('#f-cat').value = shopOf(S.merchant).cat;
+  render();
+}
+window.claude?.hot?.snapshot?.(() => ({tab: ui.tab, draft: ui.draft}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
