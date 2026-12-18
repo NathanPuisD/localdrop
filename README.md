@@ -1,4 +1,4 @@
-# LocalDrop
+# VoisiDrop
 
 Les invendus de ton quartier, à prix cassés. Prototype d'app web (sauvegarde locale sur le téléphone).
 
@@ -15,7 +15,9 @@ Les invendus de ton quartier, à prix cassés. Prototype d'app web (sauvegarde l
 1. Ouvre l'adresse dans **Safari**.
 2. Touche **Partager**, puis **Sur l'écran d'accueil**, puis **Ajouter**.
 
-L'app s'ouvre en plein écran avec l'icône LocalDrop.
+L'app s'ouvre en plein écran avec l'icône VoisiDrop.
+
+Note : l'app s'appelait LocalDrop au début. L'adresse et le dépôt GitHub gardent le nom `localdrop` pour ne pas casser l'app déjà installée.
 
 ## Mises à jour
 

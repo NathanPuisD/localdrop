@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="LocalDrop">
+<meta name="apple-mobile-web-app-title" content="VoisiDrop">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<title>LocalDrop</title>
+<title>VoisiDrop</title>
 <meta name="claude:search" content="Prototype d'application mobile anti-gaspillage au style iOS natif : les commerces de quartier publient leurs invendus du soir à prix réduit, les clients réservent et paient en ligne (paiement simulé, bloqué jusqu'au scan du QR code par le commerçant), puis laissent un avis vérifié. Liste ou carte, favoris, tri, étiquettes alimentaires, badges, historique. Espace commerçant avec scan du QR code, encaissement, commission, réponses aux avis. Fond gris clair, listes blanches groupées, accent jaune.">
 <style>
 :root{color-scheme:light dark;
@@ -285,11 +285,11 @@ input.otp{font-size:26px;letter-spacing:.4em;text-align:center;font-weight:600;f
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div><div class="pin"></div><b>LocalDrop</b></div></div>
+<div id="splash" aria-hidden="true"><div><div class="pin"></div><b>VoisiDrop</b></div></div>
 <div id="app">
 <div id="bar" aria-hidden="true"><span id="barTitle"></span></div>
 <div id="install" style="display:none;gap:10px;align-items:center;background:var(--surf);padding:10px 16px;font-size:14px;border-bottom:.5px solid var(--sep)">
-  <span style="flex:1">Installe LocalDrop : touche <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</span>
+  <span style="flex:1">Installe VoisiDrop : touche <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</span>
   <button id="installX" type="button" class="xbtn" aria-label="Masquer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <header class="z">
@@ -436,7 +436,7 @@ input.otp{font-size:26px;letter-spacing:.4em;text-align:center;font-weight:600;f
       </div>
       <div class="two">
         <div><label for="f-old">Prix normal (€)</label><input id="f-old" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
-        <div><label for="f-price">Prix LocalDrop (€)</label><input id="f-price" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
+        <div><label for="f-price">Prix VoisiDrop (€)</label><input id="f-price" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
       </div>
       <div class="two">
         <div><label for="f-from">Retrait de</label><input id="f-from" type="time" value="18:30" required></div>
@@ -642,9 +642,9 @@ function settle() {
 
 /* Comptes : simulation locale. À l'étape 2, un vrai serveur gérera Apple, Google, les mots de passe et l'envoi des e-mails. */
 const DEMO = [
-  {id:'u-client', role:'client', name:'Camille', email:'client@localdrop.test', pw:'demo1234', quarter:'Centre-ville'},
-  {id:'u-merch', role:'merchant', name:'Karim', email:'commerce@localdrop.test', pw:'demo1234', shopIds:['s1', 's2']},
-  {id:'u-admin', role:'admin', name:'Équipe LocalDrop', email:'admin@localdrop.test', pw:'admin1234'}
+  {id:'u-client', role:'client', name:'Camille', email:'client@voisidrop.test', pw:'demo1234', quarter:'Centre-ville'},
+  {id:'u-merch', role:'merchant', name:'Karim', email:'commerce@voisidrop.test', pw:'demo1234', shopIds:['s1', 's2']},
+  {id:'u-admin', role:'admin', name:'Équipe VoisiDrop', email:'admin@voisidrop.test', pw:'admin1234'}
 ];
 function cyrb(str) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -658,7 +658,8 @@ function ensureUsers() {
   S.users = S.users || []; S.log = S.log || [];
   S.settings = S.settings || {commission:0.10, boostPrice:4.99, maxBoost:3};
   DEMO.forEach(d => {
-    if (S.users.some(u => u.id === d.id)) return;
+    const old = S.users.find(u => u.id === d.id);
+    if (old) { if (old.demo) { old.email = d.email; if (old.id === 'u-admin') old.name = d.name; } return; }
     const salt = uid();
     S.users.push({id:d.id, role:d.role, name:d.name, email:d.email, providers:['email'], salt, pw:hashPw(d.pw, salt), verified:true, demo:true, created:Date.now(),
       quarter:d.quarter || '', diets:[], favs: d.id === 'u-client' ? (S.favs || []).slice() : [], shopIds:d.shopIds || [], status:'active'});
@@ -851,7 +852,7 @@ function renderRes() {
   past.forEach(r => { const k = new Date(r.created).toLocaleDateString('fr-FR', {month:'long', year:'numeric'}); (months[k] = months[k] || []).push(r); });
   $('#history').innerHTML = past.length ? Object.entries(months).map(([m, rs], i) => `<p class="month" ${i ? '' : 'style="margin-top:0"'}>${m.charAt(0).toUpperCase() + m.slice(1)}</p><div class="group">` + rs.map(r => {
     const rv = S.reviews.find(v => v.resId === r.id);
-    const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par LocalDrop' : LAB[r.status] || r.status;
+    const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par VoisiDrop' : LAB[r.status] || r.status;
     return `<div class="it hist"><div><div class="title">${r.qty} × ${esc(r.title)}</div><div class="meta">${esc(shopOf(r.shopId).name)} · ${new Date(r.created).toLocaleDateString('fr-FR', {weekday:'short', day:'numeric'})}</div>
       <div class="pay">${payLabel(r)}</div>${rv ? `<div style="margin-top:2px">${starsHtml(rv.stars)}</div>` : ''}</div>
       <div style="text-align:right"><div class="st ${r.status}">${lab}</div></div></div>`;
@@ -912,9 +913,9 @@ function renderPro() {
   sel.value = S.merchant;
   const shop = shopOf(S.merchant), sst = shop.status || 'active';
   $('#proBanner').innerHTML = sst === 'active' ? '' : `<div class="note">${ICON.info}<span>${{
-    pending:'<b style="color:var(--ink)">En attente de validation.</b> L\'équipe LocalDrop vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.',
-    refused:'<b style="color:var(--red)">Inscription refusée.</b> Contacte le support LocalDrop pour en savoir plus.',
-    suspended:'<b style="color:var(--red)">Commerce suspendu.</b> Tes offres ne sont plus visibles. Contacte le support LocalDrop.'}[sst] || ''}</span></div>`;
+    pending:'<b style="color:var(--ink)">En attente de validation.</b> L\'équipe VoisiDrop vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.',
+    refused:'<b style="color:var(--red)">Inscription refusée.</b> Contacte le support VoisiDrop pour en savoir plus.',
+    suspended:'<b style="color:var(--red)">Commerce suspendu.</b> Tes offres ne sont plus visibles. Contacte le support VoisiDrop.'}[sst] || ''}</span></div>`;
   const t = today();
   const mine = S.res.filter(r => r.shopId === S.merchant && r.date === t);
   const done = mine.filter(r => r.status === 'done');
@@ -926,7 +927,7 @@ function renderPro() {
   $('#stats').innerHTML = [
     ['Paniers remis aujourd\'hui', items],
     ['Encaissé', eur(cashed)],
-    [`Commission LocalDrop (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
+    [`Commission VoisiDrop (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
     ['Tu reçois', eur(cashed - com), 'hl'],
     ['Bloqué en attente de retrait', eur(held)],
     ['Nourriture sauvée', '≈ ' + (items * KG_PER_ITEM).toFixed(1).replace('.', ',') + ' kg']
@@ -979,7 +980,7 @@ const HEADS = {
   res:['Réservations', 'Montre ton QR code au comptoir.'],
   me:['Profil', 'Ton compte et tes réglages.'],
   pro:['Mon commerce', 'Publie, valide les retraits, encaisse.'],
-  admin:['Administration', 'Vue d\'ensemble de LocalDrop.']
+  admin:['Administration', 'Vue d\'ensemble de VoisiDrop.']
 };
 const ROLE_TABS = {client:['client', 'res', 'me'], merchant:['client', 'pro', 'me'], admin:['admin', 'client', 'me']};
 const HOME = {client:'client', merchant:'pro', admin:'admin'};
@@ -1161,7 +1162,7 @@ async function renderQR(el, code, cell) {
   el.innerHTML = '<p class="meta" style="margin:20px;color:#666">QR code…</p>';
   try {
     await lib(LIB.qrgen);
-    const q = window.qrcode(0, 'M'); q.addData('LOCALDROP:' + code); q.make();
+    const q = window.qrcode(0, 'M'); q.addData('VOISIDROP:' + code); q.make();
     el.innerHTML = q.createSvgTag(cell || 6, 2);
   } catch (e) { el.innerHTML = '<p class="meta" style="margin:12px;color:#555">QR code indisponible sans connexion : donne le code ci-dessus.</p>'; }
 }
@@ -1186,8 +1187,8 @@ function decode(src, w, h) {
   return window.jsQR(d.data, d.width, d.height);
 }
 function handleQR(text) {
-  const m = /^LOCALDROP:([A-Z0-9]{4})$/.exec(String(text).trim());
-  if (!m) { $('#scanMsg').textContent = 'Ce QR code n\'est pas un code LocalDrop.'; return false; }
+  const m = /^(?:VOISIDROP|LOCALDROP):([A-Z0-9]{4})$/.exec(String(text).trim());
+  if (!m) { $('#scanMsg').textContent = 'Ce QR code n\'est pas un code VoisiDrop.'; return false; }
   const err = validateCode(m[1]);
   if (err) { $('#scanMsg').textContent = err; return false; }
   closeScan();
@@ -1262,8 +1263,8 @@ function validateCode(raw) {
 
 async function share(o) {
   const s = shopOf(o.shopId);
-  const text = `${o.title} à ${eur(o.price)} au lieu de ${eur(o.old)} chez ${s.name}, retrait ce soir ${o.from}–${o.to}. Sur LocalDrop : ${APP_URL}`;
-  try { if (navigator.share) { await navigator.share({title:'LocalDrop', text}); return; } }
+  const text = `${o.title} à ${eur(o.price)} au lieu de ${eur(o.old)} chez ${s.name}, retrait ce soir ${o.from}–${o.to}. Sur VoisiDrop : ${APP_URL}`;
+  try { if (navigator.share) { await navigator.share({title:'VoisiDrop', text}); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Message copié : colle-le dans une conversation.'); }
   catch (e) { toast(text); }
@@ -1366,7 +1367,7 @@ document.addEventListener('click', e => {
   if (d.report) {
     const v = S.reviews.find(x => x.id === d.report); if (!v) return;
     v.reported = true; v.kept = false; logA(`Avis signalé par ${shopOf(v.shopId).name}`); save(); renderPro();
-    toast('Avis signalé : l\'équipe LocalDrop va le vérifier.');
+    toast('Avis signalé : l\'équipe VoisiDrop va le vérifier.');
     return;
   }
   if (d.adm) return admAction(d.adm, d.id);
@@ -1540,7 +1541,7 @@ $('#pub').addEventListener('submit', e => {
   const old = +v('f-old'), price = +v('f-price'), qty = Math.round(+v('f-qty'));
   const err = !v('f-title') ? 'Donne un nom au produit.'
     : !(old > 0 && price > 0) ? 'Indique les deux prix.'
-    : price >= old ? 'Le prix LocalDrop doit être plus bas que le prix normal.'
+    : price >= old ? 'Le prix VoisiDrop doit être plus bas que le prix normal.'
     : !(qty >= 1) ? 'La quantité doit être d\'au moins 1.'
     : v('f-to') <= v('f-from') ? 'L\'heure de fin doit être après l\'heure de début.'
     : toMin(v('f-to')) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.' : '';
@@ -1628,8 +1629,8 @@ function drawAuth() {
   A.err = '';
   let h = '';
   if (A.step === 'home') {
-    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe LocalDrop.'}[A.mode];
-    const t = {client:'Bienvenue sur LocalDrop', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
+    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe VoisiDrop.'}[A.mode];
+    const t = {client:'Bienvenue sur VoisiDrop', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
     h = `<div class="alogo"><i></i></div>
       <h1 style="text-align:center;font-size:30px">${t}</h1>
       <p class="sub" style="text-align:center;margin:6px 0 24px">${sub}</p>
@@ -1721,7 +1722,7 @@ function newUser(role, name, email, provider, pw) {
 }
 function finishLogin(u, isNew) {
   const A = ui.auth;
-  if (u.status === 'suspended') { A.err = 'Ce compte est suspendu. Contacte le support LocalDrop.'; drawAuth(); return; }
+  if (u.status === 'suspended') { A.err = 'Ce compte est suspendu. Contacte le support VoisiDrop.'; drawAuth(); return; }
   u.lastLogin = Date.now();
   if (isNew) logA(`Nouveau ${ROLE_L[u.role].toLowerCase()} via ${PROV[u.providers[0]]}`, u.email);
   if (isNew && u.role === 'client') { A.user = u.id; A.step = 'profile'; save(); drawAuth(); return; }
@@ -1786,7 +1787,7 @@ $('#auth').addEventListener('submit', e => {
       return fail(`Mot de passe incorrect.${A.fails >= 3 ? ' Encore ' + (5 - A.fails) + ' essai' + (5 - A.fails > 1 ? 's' : '') + '.' : ''}`);
     }
     A.fails = 0;
-    if (u.status === 'suspended') return fail('Ce compte est suspendu. Contacte le support LocalDrop.');
+    if (u.status === 'suspended') return fail('Ce compte est suspendu. Contacte le support VoisiDrop.');
     if (!u.verified) return sendCode('verify-login');
     if (u.role === 'admin') return sendCode('2fa');
     return finishLogin(u);
@@ -1911,7 +1912,7 @@ async function acctAction(a) {
 
 /* ---------- Inscription d'un commerce ---------- */
 const shopForm = canCancel => `<h2 style="margin-top:4px">Inscris ton commerce</h2>
-  <p class="meta" style="margin:0 4px">L'équipe LocalDrop vérifie chaque commerce avant de le rendre visible aux clients.</p>
+  <p class="meta" style="margin:0 4px">L'équipe VoisiDrop vérifie chaque commerce avant de le rendre visible aux clients.</p>
   <form id="shopForm">
     <label for="n-name">Nom du commerce</label><input id="n-name" maxlength="50" placeholder="ex. Boulangerie des Lilas">
     <label for="n-addr">Adresse</label><input id="n-addr" maxlength="80" placeholder="ex. 4 rue des Lilas" autocomplete="street-address">
@@ -1943,7 +1944,7 @@ document.addEventListener('submit', e => {
     save(); if (document.activeElement) document.activeElement.blur();
     $('#f-cat').value = s.cat;
     render(); scrollTo(0, 0);
-    toast('Demande envoyée : LocalDrop va vérifier ton commerce.');
+    toast('Demande envoyée : VoisiDrop va vérifier ton commerce.');
   }
   if (e.target.id === 'admSet') {
     e.preventDefault();
@@ -1995,7 +1996,7 @@ function renderAdmin() {
       const p = r.pay || {status:'counter'}, cl = userOf(r.userId);
       const act = p.status === 'captured' ? `<button class="btn danger sm" data-adm="refund" data-id="${esc(r.id)}">Rembourser</button>`
         : r.status === 'pending' ? `<button class="btn danger sm" data-adm="void" data-id="${esc(r.id)}">Annuler</button>` : '';
-      const lab = r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par LocalDrop' : r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : LAB[r.status];
+      const lab = r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par VoisiDrop' : r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : LAB[r.status];
       return `<div class="it mine"><div style="min-width:0"><div class="title">${esc(r.code)} · ${r.qty} × ${esc(r.title)}</div>
         <div class="meta">${esc(shopOf(r.shopId).name)} · ${cl ? esc(cl.name) : 'Client d\'exemple'} · <span class="st ${r.status}">${lab}</span></div>
         <div class="pay">${payLabel(r)}</div></div>${act}</div>`;
@@ -2093,7 +2094,7 @@ addEventListener('claude:export', e => e.detail.setRows('#offers', visibleOffers
 
 /* Mise à jour forcée : l'iPhone garde parfois l'ancienne page en cache.
    À l'ouverture et au retour dans l'app, on lit version.json sans cache ; si elle a changé, on recharge. */
-const VERSION = '1.6';
+const VERSION = '1.7';
 $('#ver').textContent = VERSION;
 {
   let busy = false;
