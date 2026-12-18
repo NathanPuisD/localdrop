@@ -254,6 +254,33 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;st
 #splash .pin::after{content:"";width:24px;height:24px;border-radius:50%;background:#ffc928}
 #splash b{font-weight:700;font-size:26px;color:#1b1a17;letter-spacing:-.01em}
 @keyframes fadeup{from{opacity:0;transform:translateY(8px)}}
+#auth{background:var(--bg)}
+.authin{max-width:420px;margin:0 auto;padding-bottom:24px}
+.authin h2{margin:8px 0 4px}
+.authin .meta{margin:0}
+.alogo{width:72px;height:72px;border-radius:18px;background:var(--acc);display:grid;place-items:center;margin:34px auto 14px}
+.alogo i{width:30px;height:30px;border-radius:50% 50% 50% 6px;background:#1b1a17;transform:rotate(-45deg);display:grid;place-items:center}
+.alogo i::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--acc)}
+.btn.apple{background:light-dark(#000,#fff);color:light-dark(#fff,#000)}
+.btn.google{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sep)}
+.btn svg.logo{width:20px;height:20px;stroke:none}
+.btn.apple svg.logo{fill:currentColor}
+.authlinks{display:grid;justify-items:center;margin-top:10px}
+.pwrow{display:flex;align-items:center;padding-right:14px}
+.pwrow input{flex:1}
+.pwrow .lnk{font-size:14px;font-weight:500;color:var(--mute)}
+.pwbar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 4px 0}
+.pwbar i{height:4px;border-radius:4px;background:var(--fill)}
+.pwbar i.on{background:var(--c)}
+input.otp{font-size:26px;letter-spacing:.4em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.acc{display:flex;gap:14px;align-items:center}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--acc);color:#1b1a17;display:grid;place-items:center;font-weight:700;font-size:22px;flex:none}
+.stt{font-weight:600}.stt.ok{color:var(--green)}.stt.wait{color:var(--orange)}.stt.bad{color:var(--red)}
+.rowbtn{width:100%;justify-content:flex-start;font-weight:400;font-size:16px;min-height:46px}
+.it.lnk{padding:11px 16px}
+.kv.rowbtn{justify-content:space-between}
+.setrow label{margin:0;font-size:16px;color:var(--ink)}
+.setrow input{width:100px;min-height:36px;padding:6px 10px;text-align:right;background:var(--fill);border-radius:8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.okmark circle,.okmark path{stroke-dashoffset:0}}
 </style>
 </head>
@@ -323,10 +350,15 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;st
   </section>
 
   <section id="v-me" class="z" hidden>
+    <div id="account"></div>
+    <div id="meClient">
     <div class="level" id="level"></div>
     <div class="stats" id="mestats"></div>
     <h2>Badges</h2>
     <div class="badges" id="badges"></div>
+    </div>
+    <h2>Mon profil</h2>
+    <form id="acctForm" class="group"></form>
     <h2>Taille du texte</h2>
     <div class="seg three" role="group" aria-label="Taille du texte" id="zoomSeg" style="margin-top:0">
       <button data-zoom="1" aria-pressed="true">Normal</button>
@@ -344,11 +376,17 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;st
     </div>
     <h2>Aide</h2>
     <div class="group"><button class="it lnk" id="onbAgain" type="button" style="width:100%;justify-content:space-between;font-weight:400;font-size:16px;min-height:44px">Revoir le guide de démarrage<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <h2>Compte</h2>
+    <div class="group" id="acctActions"></div>
+    <p class="demo">Mode test : comptes, e-mails et paiements simulés, aucun argent réel. <button id="reset" type="button">Réinitialiser la démo</button><br>Version <span id="ver"></span></p>
   </section>
 
   <section id="v-pro" class="z" hidden>
-    <label for="shop">Je suis le commerce</label>
+    <div id="proNew" hidden></div>
+    <div id="proMain">
+    <label for="shop">Commerce</label>
     <div class="group"><select id="shop"></select></div>
+    <div id="proBanner"></div>
     <div class="stats" id="stats"></div>
 
     <h2>Valider un retrait</h2>
@@ -412,15 +450,18 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;st
 
     <h2>Être mis en avant</h2>
     <div class="group" id="boost"></div>
-    <p class="demo">Mode test : paiements simulés, aucun argent réel. <button id="reset" type="button">Réinitialiser la démo</button><br>Version <span id="ver"></span></p>
+    </div>
   </section>
+
+  <section id="v-admin" class="z" hidden><div id="admin"></div></section>
 </main>
 
 <nav class="z">
   <button data-tab="client" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Offres</button>
   <button data-tab="res"><svg viewBox="0 0 24 24"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg>Réservations<span class="badge" id="nb" hidden></span></button>
   <button data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
-  <button data-tab="pro"><svg viewBox="0 0 24 24"><path d="M3 10l2-6h14l2 6M4 10h16M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Commerçant</button>
+  <button data-tab="pro"><svg viewBox="0 0 24 24"><path d="M3 10l2-6h14l2 6M4 10h16M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Commerce</button>
+  <button data-tab="admin"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</button>
 </nav>
 
 <div class="veil" id="veil"></div>
@@ -444,6 +485,8 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;st
     <p class="meta" id="qrbigInfo"></p>
   </div>
 </div>
+
+<div class="ov" id="auth" hidden role="dialog" aria-modal="true" aria-label="Connexion"><div class="authin z" id="authBody"></div></div>
 
 <div class="ov" id="onb" hidden role="dialog" aria-modal="true" aria-label="Guide de démarrage">
   <div class="slides" id="slides">
@@ -480,7 +523,8 @@ const nowMin = () => { const d = new Date(); return d.getHours()*60 + d.getMinut
 const hhmm = ts => new Date(ts).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
 const dur = m => m < 60 ? m + ' min' : Math.floor(m/60) + ' h' + (m%60 ? ' ' + String(m%60).padStart(2,'0') : '');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const COMMISSION = 0.10, BOOST_PRICE = 4.99, KG_PER_ITEM = 0.3, CO2_PER_KG = 2.5, MAX_BOOST = 3, REVIEW_WINDOW = 48 * 3600 * 1000;
+let COMMISSION = 0.10, BOOST_PRICE = 4.99, MAX_BOOST = 3;
+const KG_PER_ITEM = 0.3, CO2_PER_KG = 2.5, REVIEW_WINDOW = 48 * 3600 * 1000;
 const ICON = {
   heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>',
@@ -596,6 +640,41 @@ function settle() {
   return changed;
 }
 
+/* Comptes : simulation locale. À l'étape 2, un vrai serveur gérera Apple, Google, les mots de passe et l'envoi des e-mails. */
+const DEMO = [
+  {id:'u-client', role:'client', name:'Camille', email:'client@localdrop.test', pw:'demo1234', quarter:'Centre-ville'},
+  {id:'u-merch', role:'merchant', name:'Karim', email:'commerce@localdrop.test', pw:'demo1234', shopIds:['s1', 's2']},
+  {id:'u-admin', role:'admin', name:'Équipe LocalDrop', email:'admin@localdrop.test', pw:'admin1234'}
+];
+function cyrb(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+function hashPw(pw, salt) { let h = salt + '|' + pw; for (let i = 0; i < 300; i++) h = cyrb(h + salt + i); return h; }
+function ensureUsers() {
+  S.users = S.users || []; S.log = S.log || [];
+  S.settings = S.settings || {commission:0.10, boostPrice:4.99, maxBoost:3};
+  DEMO.forEach(d => {
+    if (S.users.some(u => u.id === d.id)) return;
+    const salt = uid();
+    S.users.push({id:d.id, role:d.role, name:d.name, email:d.email, providers:['email'], salt, pw:hashPw(d.pw, salt), verified:true, demo:true, created:Date.now(),
+      quarter:d.quarter || '', diets:[], favs: d.id === 'u-client' ? (S.favs || []).slice() : [], shopIds:d.shopIds || [], status:'active'});
+  });
+  S.res.forEach(r => { if (r.mine && !r.userId) r.userId = 'u-client'; });
+  S.reviews.forEach(v => { if (v.mine && !v.userId) { v.userId = 'u-client'; v.name = v.name || 'Camille'; } });
+  S.shops.forEach(s => {
+    if (!s.status) s.status = 'active';
+    if (!s.owner) { const o = S.users.find(u => (u.shopIds || []).includes(s.id)); if (o) s.owner = o.id; }
+  });
+}
+function applySettings() { COMMISSION = S.settings.commission; BOOST_PRICE = S.settings.boostPrice; MAX_BOOST = S.settings.maxBoost; }
+const me = () => (S.users || []).find(u => u.id === S.session) || null;
+const isMine = r => !!r.userId && r.userId === S.session;
+const isClient = () => (me() || {}).role === 'client';
+
 let S;
 function migrate() {
   S.favs = S.favs || []; S.photos = S.photos || {}; S.sort = S.sort || 'reco'; S.zoom = S.zoom || 1; S.reviews = S.reviews || [];
@@ -608,21 +687,22 @@ function migrate() {
   });
   if (S.seedDay !== today()) {
     S.offers.forEach(o => { if (o.seed) { o.date = today(); o.qty = o.qty0; retime(o); } });
-    S.res = S.res.filter(r => r.mine || r.date === today());
+    S.res = S.res.filter(r => r.userId || r.mine || r.date === today());
     S.seedDay = today();
   }
   S.offers.forEach(o => { if (o.seed && toMin(o.to) <= nowMin()) { retime(o); o.qty = o.qty0; } });
-  S.res.forEach(r => { if (!r.mine && r.status === 'pending') { const o = S.offers.find(x => x.id === r.offerId); if (o && o.seed) { r.from = o.from; r.to = o.to; } } });
+  S.res.forEach(r => { if (!r.userId && !r.mine && r.status === 'pending') { const o = S.offers.find(x => x.id === r.offerId); if (o && o.seed) { r.from = o.from; r.to = o.to; } } });
   if (S.shops.some(s => s.lat === undefined)) placeShops(S.center || DEF_CENTER);
   const used = new Set(S.offers.map(o => o.photo).filter(Boolean));
   for (const k of Object.keys(S.photos)) if (!used.has(k)) delete S.photos[k];
+  ensureUsers(); applySettings();
   settle();
 }
 S = load();
 migrate();
 save();
 
-const ui = {tab:'client', view:'list', cat:'all', diet:'', shopF:null, q:'', sm:null, sid:null, sheetQty:1, method:'applepay', booked:null, draft:{}, rv:{}, rp:{}};
+const ui = {tab:'client', view:'list', cat:'all', diet:'', shopF:null, q:'', sm:null, sid:null, sheetQty:1, method:'applepay', booked:null, draft:{}, rv:{}, rp:{}, auth:{step:'home', mode:'client'}, newShop:false, delArm:false};
 let draftPhoto = null;
 const shopOf = id => S.shops.find(s => s.id === id) || {name:'Commerce', dist:0, addr:'', cat:'trait'};
 const pct = o => Math.round((1 - o.price / o.old) * 100);
@@ -632,7 +712,7 @@ const isFav = id => S.favs.includes(id);
 const pic = o => o.photo && S.photos[o.photo] ? `<img src="${esc(S.photos[o.photo])}" alt="">` : art(o.cat);
 const tagsHtml = o => (o.tags || []).length ? `<div class="tags">${o.tags.map(t => TAGS[t] ? `<span class="tag">${TAGS[t]}</span>` : '').join('')}</div>` : '';
 function rating(shopId) {
-  const rs = S.reviews.filter(v => v.shopId === shopId);
+  const rs = S.reviews.filter(v => v.shopId === shopId && !v.hidden);
   return {count: rs.length, avg: rs.length ? rs.reduce((t, v) => t + v.stars, 0) / rs.length : 0, list: rs};
 }
 const fmtAvg = a => a.toFixed(1).replace('.', ',');
@@ -651,6 +731,7 @@ function payLabel(r) {
     authorized: `${ICON.lock}${eur(p.amount)} bloqués, prélevés au retrait`,
     captured: `${ICON.check}${eur(p.amount)} payés`,
     released: `${ICON.undo}${eur(p.amount)} débloqués, rien n'a été prélevé`,
+    refunded: `${ICON.undo}${eur(p.amount)} remboursés`,
     counter: `${eur(r.price * r.qty)} à payer au comptoir`
   }[p.status] || '';
 }
@@ -676,7 +757,7 @@ function visibleOffers() {
     rating: (a, b) => { const x = rating(a.o.shopId), y = rating(b.o.shopId); return y.avg - x.avg || y.count - x.count; }
   }[S.sort] || (() => 0);
   return S.offers
-    .filter(isLive)
+    .filter(o => isLive(o) && (shopOf(o.shopId).status || 'active') === 'active')
     .filter(o => !ui.shopF || o.shopId === ui.shopF)
     .filter(o => ui.cat === 'all' || (ui.cat === 'fav' ? isFav(o.shopId) : o.cat === ui.cat))
     .filter(o => !ui.diet || (o.tags || []).includes(ui.diet))
@@ -724,7 +805,7 @@ function renderClient(anim) {
 
 const LAB = {pending:'À retirer', done:'Récupéré', cancelled:'Annulé', noshow:'Non récupéré'};
 function renderRes() {
-  const mine = S.res.filter(r => r.mine).sort((a, b) => b.created - a.created);
+  const mine = S.res.filter(isMine).sort((a, b) => b.created - a.created);
   const saved = mine.filter(r => r.status === 'done' || r.status === 'noshow' || r.status === 'pending').reduce((t, r) => t + (r.old - r.price) * r.qty, 0);
   $('#savedAmt').textContent = eur(saved);
   const cur = mine.filter(r => r.status === 'pending');
@@ -770,7 +851,7 @@ function renderRes() {
   past.forEach(r => { const k = new Date(r.created).toLocaleDateString('fr-FR', {month:'long', year:'numeric'}); (months[k] = months[k] || []).push(r); });
   $('#history').innerHTML = past.length ? Object.entries(months).map(([m, rs], i) => `<p class="month" ${i ? '' : 'style="margin-top:0"'}>${m.charAt(0).toUpperCase() + m.slice(1)}</p><div class="group">` + rs.map(r => {
     const rv = S.reviews.find(v => v.resId === r.id);
-    const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : LAB[r.status] || r.status;
+    const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par LocalDrop' : LAB[r.status] || r.status;
     return `<div class="it hist"><div><div class="title">${r.qty} × ${esc(r.title)}</div><div class="meta">${esc(shopOf(r.shopId).name)} · ${new Date(r.created).toLocaleDateString('fr-FR', {weekday:'short', day:'numeric'})}</div>
       <div class="pay">${payLabel(r)}</div>${rv ? `<div style="margin-top:2px">${starsHtml(rv.stars)}</div>` : ''}</div>
       <div style="text-align:right"><div class="st ${r.status}">${lab}</div></div></div>`;
@@ -782,7 +863,7 @@ function renderRes() {
 const LEVELS = [[0, 'Nouveau sauveur'], [1, 'Sauveur débutant'], [5, 'Sauveur confirmé'], [10, 'Héros anti-gaspi'], [25, 'Légende du quartier']];
 const MEDAL = (c, on) => `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="${on ? c : '#bbb'}"/><circle cx="24" cy="24" r="14" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M17 24l5 5 9-10" fill="none" stroke="#1b1a17" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function renderMe() {
-  const mine = S.res.filter(r => r.mine && r.status !== 'cancelled');
+  const mine = S.res.filter(r => isMine(r) && r.status !== 'cancelled');
   const n = mine.length;
   const items = mine.reduce((t, r) => t + r.qty, 0);
   const saved = mine.reduce((t, r) => t + (r.old - r.price) * r.qty, 0);
@@ -798,7 +879,7 @@ function renderMe() {
     ['Nourriture sauvée', '≈ ' + kg.toFixed(1).replace('.', ',') + ' kg'], ['CO₂ évité', '≈ ' + co2.toFixed(1).replace('.', ',') + ' kg']
   ].map(([l, v]) => `<div class="stat"><span>${l}</span><strong>${v}</strong></div>`).join('');
   const per = {}; mine.forEach(r => per[r.shopId] = (per[r.shopId] || 0) + 1);
-  const myRv = S.reviews.filter(v => v.mine).length;
+  const myRv = S.reviews.filter(v => v.userId && v.userId === S.session).length;
   const B = [
     ['Premier panier', 'Réserver une fois', n >= 1, '#ffc928'],
     ['Explorateur', '3 commerces différents', Object.keys(per).length >= 3, '#7cbf4a'],
@@ -812,13 +893,28 @@ function renderMe() {
   $('#badges').innerHTML = B.map(([t, d, on, c]) => `<div class="bdg${on ? '' : ' off'}">${MEDAL(c, on)}<b>${t}</b>${d}</div>`).join('');
   let size = 0; try { size = (localStorage.getItem(K) || '').length; } catch (e) {}
   $('#bkInfo').textContent = 'Taille actuelle : environ ' + Math.max(1, Math.round(size / 1024)) + ' Ko' + (Object.keys(S.photos).length ? ', photos comprises.' : '.');
+  renderAccount();
 }
 
 function renderPro() {
-  const sel = $('#shop');
-  if (sel.options.length !== S.shops.length) sel.innerHTML = S.shops.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  const u = me();
+  if (!u || u.role !== 'merchant') return;
+  const myShops = S.shops.filter(s => (u.shopIds || []).includes(s.id));
+  const isNew = ui.newShop || !myShops.length;
+  $('#proMain').hidden = isNew; $('#proNew').hidden = !isNew;
+  if (isNew) { if (!typing('#proNew')) $('#proNew').innerHTML = shopForm(myShops.length > 0); return; }
+  if (!myShops.some(s => s.id === S.merchant)) S.merchant = myShops[0].id;
+  const sel = $('#shop'), sig = myShops.map(s => s.id + s.name).join('|');
+  if (sel.dataset.sig !== sig) {
+    sel.innerHTML = myShops.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') + '<option value="__new">+ Ajouter un commerce</option>';
+    sel.dataset.sig = sig;
+  }
   sel.value = S.merchant;
-  const shop = shopOf(S.merchant);
+  const shop = shopOf(S.merchant), sst = shop.status || 'active';
+  $('#proBanner').innerHTML = sst === 'active' ? '' : `<div class="note">${ICON.info}<span>${{
+    pending:'<b style="color:var(--ink)">En attente de validation.</b> L\'équipe LocalDrop vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.',
+    refused:'<b style="color:var(--red)">Inscription refusée.</b> Contacte le support LocalDrop pour en savoir plus.',
+    suspended:'<b style="color:var(--red)">Commerce suspendu.</b> Tes offres ne sont plus visibles. Contacte le support LocalDrop.'}[sst] || ''}</span></div>`;
   const t = today();
   const mine = S.res.filter(r => r.shopId === S.merchant && r.date === t);
   const done = mine.filter(r => r.status === 'done');
@@ -830,7 +926,7 @@ function renderPro() {
   $('#stats').innerHTML = [
     ['Paniers remis aujourd\'hui', items],
     ['Encaissé', eur(cashed)],
-    ['Commission LocalDrop (10 %)', eur(com)],
+    [`Commission LocalDrop (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
     ['Tu reçois', eur(cashed - com), 'hl'],
     ['Bloqué en attente de retrait', eur(held)],
     ['Nourriture sauvée', '≈ ' + (items * KG_PER_ITEM).toFixed(1).replace('.', ',') + ' kg']
@@ -866,6 +962,7 @@ function renderPro() {
       <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${new Date(v.at).toLocaleDateString('fr-FR', {day:'numeric', month:'short'})}</span></div>
       ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
       ${v.text ? `<div>${esc(v.text)}</div>` : ''}
+      <div>${v.reported ? '<span class="meta">Signalé à la modération</span>' : `<button class="lnk" style="color:var(--mute);font-weight:500;font-size:14px" data-report="${esc(v.id)}">Signaler cet avis</button>`}</div>
       ${v.reply ? `<div class="reply"><b>Ta réponse</b><br>${esc(v.reply)}</div>` : `<textarea data-rptext="${esc(v.id)}" placeholder="Répondre publiquement (une seule fois)" maxlength="300" style="background:var(--fill);margin-top:6px" aria-label="Réponse à l'avis">${esc(ui.rp[v.id] || '')}</textarea><div><button class="btn sm" data-reply="${esc(v.id)}" style="margin-top:6px">Publier la réponse</button></div>`}
     </div>`).join('') + '</div>' : emptyBox(ICON.star.replace('<svg', '<svg class="i"'), 'Pas encore d\'avis.<br>Ils arrivent après chaque retrait validé.');
 
@@ -880,15 +977,29 @@ function renderPro() {
 const HEADS = {
   client:['Offres'],
   res:['Réservations', 'Montre ton QR code au comptoir.'],
-  me:['Profil', 'Tes économies, tes badges et tes réglages.'],
-  pro:['Commerçant', 'Publie, valide les retraits, encaisse.']
+  me:['Profil', 'Ton compte et tes réglages.'],
+  pro:['Mon commerce', 'Publie, valide les retraits, encaisse.'],
+  admin:['Administration', 'Vue d\'ensemble de LocalDrop.']
 };
+const ROLE_TABS = {client:['client', 'res', 'me'], merchant:['client', 'pro', 'me'], admin:['admin', 'client', 'me']};
+const HOME = {client:'client', merchant:'pro', admin:'admin'};
+function applyRole() {
+  const u = me(), role = u ? u.role : 'client', tabs = ROLE_TABS[role];
+  if (!tabs.includes(ui.tab)) ui.tab = HOME[role];
+  const nav = document.querySelector('nav');
+  const cur = [...nav.children].filter(b => !b.hidden).map(b => b.dataset.tab).join();
+  if (cur === tabs.join()) return;
+  nav.querySelectorAll('button').forEach(b => { b.hidden = !tabs.includes(b.dataset.tab); });
+  tabs.forEach(t => nav.append(nav.querySelector(`[data-tab="${t}"]`)));
+  nav.style.gridTemplateColumns = `repeat(${tabs.length},1fr)`;
+}
 function render(anim) {
-  for (const t of ['client', 'res', 'me', 'pro']) $('#v-' + t).hidden = ui.tab !== t;
+  applyRole();
+  for (const t of ['client', 'res', 'me', 'pro', 'admin']) $('#v-' + t).hidden = ui.tab !== t;
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#h1').textContent = HEADS[ui.tab][0]; $('#barTitle').textContent = HEADS[ui.tab][0];
   if (HEADS[ui.tab][1]) $('#hsub').textContent = HEADS[ui.tab][1];
-  renderChips(); renderClient(anim); renderRes(); renderMe(); renderPro();
+  renderChips(); renderClient(anim); renderRes(); renderMe(); renderPro(); renderAdmin();
 }
 addEventListener('scroll', () => $('#bar').classList.toggle('on', scrollY > 44), {passive:true});
 
@@ -921,7 +1032,7 @@ function drawMarkers() {
   const L = window.L;
   mlayer.clearLayers();
   const live = visibleOffers();
-  S.shops.forEach(s => {
+  S.shops.filter(s => (s.status || 'active') === 'active').forEach(s => {
     const n = live.filter(x => x.o.shopId === s.id && x.o.qty > 0).length;
     const icon = L.divIcon({className:'mk', html:`<div class="mkpin${n ? '' : ' none'}" style="--c:${CATS[s.cat].c}">${n}</div>`, iconSize:[34,34], iconAnchor:[17,17]});
     L.marker([s.lat, s.lng], {icon, title:s.name, keyboard:true}).on('click', () => showShopCard(s.id)).addTo(mlayer);
@@ -1025,7 +1136,7 @@ function drawSheet() {
       <div class="price" style="justify-items:start;text-align:left"><strong style="font-size:26px">${eur(o.price)}</strong><span><s>${eur(o.old)}</s> <span class="off">−${pct(o)} %</span></span></div>
       ${live ? `<div class="step"><button data-sq="-1" aria-label="Moins">−</button><b>${n}</b><button data-sq="1" aria-label="Plus">+</button></div>` : ''}
     </div>
-    ${live ? `<button class="btn full" style="margin-top:14px" data-book>Réserver · ${eur(o.price * n)}</button>` : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}
+    ${live && isClient() ? `<button class="btn full" style="margin-top:14px" data-book>Réserver · ${eur(o.price * n)}</button>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}
     <button class="btn sec full" style="margin-top:8px" data-share="${esc(o.id)}">${ICON.share}Partager</button>`;
 }
 function drawShopSheet(B) {
@@ -1037,7 +1148,7 @@ function drawShopSheet(B) {
     ${rt.count ? `<div class="group"><div class="it avg"><strong>${fmtAvg(rt.avg)}</strong><div>${starsHtml(rt.avg)}<div class="meta">${rt.count} avis vérifié${rt.count > 1 ? 's' : ''}</div></div></div>
       ${tops.length ? `<div class="it">${tops.map(([t, c]) => `<div class="tbar"><span>${esc(t)}</span><span class="meta" style="text-align:right">${c}</span><div style="grid-column:1/-1"><i style="width:${Math.round(c / rt.count * 100)}%"></i></div></div>`).join('')}</div>` : ''}</div>
       <h2>Avis récents</h2><div class="group">${rt.list.slice().sort((a, b) => b.at - a.at).map(v => `<div class="it rv">
-        <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${v.mine ? 'Toi · ' : 'Client vérifié · '}${new Date(v.at).toLocaleDateString('fr-FR', {day:'numeric', month:'short'})}</span></div>
+        <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${v.userId && v.userId === S.session ? 'Toi · ' : esc(v.name || 'Client') + ' · vérifié · '}${new Date(v.at).toLocaleDateString('fr-FR', {day:'numeric', month:'short'})}</span></div>
         ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
         ${v.text ? `<div>${esc(v.text)}</div>` : ''}
         ${v.reply ? `<div class="reply"><b>Réponse du commerce</b><br>${esc(v.reply)}</div>` : ''}</div>`).join('')}</div>`
@@ -1184,6 +1295,7 @@ function again(id) {
 function toggleFav(id, el) {
   const on = !isFav(id);
   S.favs = on ? [...S.favs, id] : S.favs.filter(x => x !== id);
+  const u = me(); if (u) u.favs = S.favs;
   save(); buzz(el);
   renderClient(false); renderMe(); if (ui.sm === 'offer') drawSheet();
   if (ui.view === 'map' && $('#mapcard').innerHTML) showShopCard(id);
@@ -1198,7 +1310,7 @@ function pay() {
     if (!o || !isLive(o) || o.qty < ui.sheetQty) { ui.sm = 'offer'; drawSheet(); toast('Paiement annulé : l\'offre n\'est plus disponible. Rien n\'a été bloqué.'); return; }
     o.qty -= ui.sheetQty;
     const amount = Math.round(o.price * ui.sheetQty * 100) / 100;
-    const r = {id:uid(), offerId:o.id, shopId:o.shopId, title:o.title, price:o.price, old:o.old, qty:ui.sheetQty, code:mkCode(), status:'pending', mine:true, date:today(), created:Date.now(), from:o.from, to:o.to,
+    const r = {id:uid(), offerId:o.id, shopId:o.shopId, title:o.title, price:o.price, old:o.old, qty:ui.sheetQty, code:mkCode(), status:'pending', mine:true, userId:S.session, date:today(), created:Date.now(), from:o.from, to:o.to,
       pay:{status:'authorized', method:ui.method, amount, at:Date.now()}};
     S.res.push(r); save(); ui.booked = r; ui.sm = 'booked'; drawSheet(); render(); buzz();
   }, reduced ? 400 : 1300);
@@ -1239,7 +1351,7 @@ document.addEventListener('click', e => {
   if (d.rvsend) {
     const r = S.res.find(x => x.id === d.rvsend), st = ui.rv[d.rvsend];
     if (!r || !st || !st.stars) return;
-    const v = {id:uid(), shopId:r.shopId, resId:r.id, stars:st.stars, tags:st.tags.slice(), text:st.text.trim(), at:Date.now(), mine:true, reply:null};
+    const v = {id:uid(), shopId:r.shopId, resId:r.id, stars:st.stars, tags:st.tags.slice(), text:st.text.trim(), at:Date.now(), userId:S.session, name:(me() || {}).name || 'Client', reply:null};
     S.reviews.push(v); delete ui.rv[r.id]; save(); render(); buzz();
     toast('Merci, ton avis est publié.', () => { S.reviews = S.reviews.filter(x => x !== v); ui.rv[r.id] = st; save(); render(); });
     return;
@@ -1251,6 +1363,14 @@ document.addEventListener('click', e => {
     toast('Réponse publiée.', () => { ui.rp[v.id] = v.reply; v.reply = null; save(); renderPro(); });
     return;
   }
+  if (d.report) {
+    const v = S.reviews.find(x => x.id === d.report); if (!v) return;
+    v.reported = true; v.kept = false; logA(`Avis signalé par ${shopOf(v.shopId).name}`); save(); renderPro();
+    toast('Avis signalé : l\'équipe LocalDrop va le vérifier.');
+    return;
+  }
+  if (d.adm) return admAction(d.adm, d.id);
+  if (d.acct) return acctAction(d.acct);
   if (d.coming) {
     const r = S.res.find(x => x.id === d.coming); if (!r) return;
     r.coming = r.coming ? null : Date.now(); save(); render(); buzz(t);
@@ -1366,6 +1486,7 @@ $('#q').addEventListener('input', e => { ui.q = e.target.value; renderClient(fal
 $('#sort').addEventListener('change', e => { S.sort = e.target.value; save(); renderClient(true); });
 $('#diet').addEventListener('change', e => { ui.diet = e.target.value; renderClient(true); });
 $('#shop').addEventListener('change', e => {
+  if (e.target.value === '__new') { ui.newShop = true; renderPro(); scrollTo(0, 0); return; }
   S.merchant = e.target.value; save();
   $('#f-cat').value = shopOf(S.merchant).cat;
   render();
@@ -1470,9 +1591,460 @@ $('#bkIn').addEventListener('input', () => { if (restoreArmed) disarm(); });
 
 $('#reset').addEventListener('click', () => {
   const prev = S; S = seed(); S.onboarded = true; placeShops(prev.center || DEF_CENTER); S.me = prev.me; S.zoom = prev.zoom || 1;
+  S.users = prev.users; S.session = prev.session; S.log = prev.log; S.settings = prev.settings;
+  migrate();
+  S.users.forEach(x => { x.shopIds = (x.shopIds || []).filter(id => S.shops.some(s => s.id === id)); });
+  const u = me(); if (u) S.favs = u.favs = u.favs || [];
   save(); ui.cat = 'all'; ui.shopF = null; ui.rv = {}; ui.rp = {}; render(true);
   toast('Démo réinitialisée.', () => { S = prev; save(); render(); });
 });
+
+/* ---------- Connexion et inscription (simulées) ---------- */
+const PROV = {apple:'Apple', google:'Google', email:'e-mail'};
+const ROLE_L = {client:'Compte client', merchant:'Compte commerçant', admin:'Administrateur'};
+const reEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const findUser = em => S.users.find(u => u.email.toLowerCase() === String(em).trim().toLowerCase());
+const APPLE_SVG = '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.6c-.02-2.2 1.8-3.27 1.88-3.32-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.1 8.79.73 1.06 1.6 2.25 2.74 2.2 1.1-.04 1.51-.71 2.84-.71 1.33 0 1.7.71 2.86.69 1.18-.02 1.93-1.08 2.65-2.14.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.2 6.1c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.55 1.31-.56.65-1.05 1.69-.92 2.68.97.08 1.96-.49 2.57-1.23z"/></svg>';
+const GOOGLE_SVG = '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.4 9.1 5.4 12 5.4z"/></svg>';
+function logA(what, who) { S.log.unshift({at:Date.now(), who: who || (me() || {}).email || 'système', what}); if (S.log.length > 200) S.log.length = 200; }
+function pwScore(p) {
+  let s = 0;
+  if (p.length >= 8) s++;
+  if (p.length >= 12) s++;
+  if (/\d/.test(p) && /[a-z]/i.test(p)) s++;
+  if (/[^a-z0-9]/i.test(p) || (/[a-z]/.test(p) && /[A-Z]/.test(p))) s++;
+  return p.length < 8 ? 0 : Math.max(1, s);
+}
+const PW_L = ['Trop court', 'Faible', 'Moyen', 'Bon', 'Excellent'], PW_C = ['var(--red)', 'var(--red)', 'var(--orange)', 'var(--green)', 'var(--green)'];
+const pwMeter = p => { const s = pwScore(p); return `<div class="pwbar" style="--c:${PW_C[s]}">${[1, 2, 3, 4].map(i => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div><p class="meta" style="margin:4px 4px 0">${p ? PW_L[s] : '8 caractères minimum'}</p>`; };
+const gi = inner => `<div class="it" style="padding:0">${inner}</div>`;
+const pwInput = (id, auto, ph, val) => `<div class="pwrow"><input id="${id}" type="password" autocomplete="${auto}" placeholder="${ph}" aria-label="${ph}" value="${esc(val || '')}"><button type="button" class="lnk" data-a="peek" data-v="${id}">Afficher</button></div>`;
+
+function showAuth() { ui.auth = {step:'home', mode:'client'}; $('#auth').hidden = false; drawAuth(); }
+function drawAuth() {
+  const A = ui.auth, B = $('#authBody');
+  const back = `<div class="shead" style="margin:0"><button class="lnk" data-a="back" type="button">‹ Retour</button></div>`;
+  const err = `<p class="err" id="aErr" role="alert">${esc(A.err || '')}</p>`;
+  A.err = '';
+  let h = '';
+  if (A.step === 'home') {
+    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe LocalDrop.'}[A.mode];
+    const t = {client:'Bienvenue sur LocalDrop', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
+    h = `<div class="alogo"><i></i></div>
+      <h1 style="text-align:center;font-size:30px">${t}</h1>
+      <p class="sub" style="text-align:center;margin:6px 0 24px">${sub}</p>
+      <div style="display:grid;gap:10px">
+      ${A.mode !== 'admin' ? `<button class="btn apple full" data-a="oauth" data-v="apple" type="button">${APPLE_SVG}Continuer avec Apple</button>
+      <button class="btn google full" data-a="oauth" data-v="google" type="button">${GOOGLE_SVG}Continuer avec Google</button>` : ''}
+      <button class="btn ${A.mode === 'admin' ? 'dark' : 'sec'} full" data-a="go" data-v="email" type="button">${A.mode === 'admin' ? 'Se connecter' : 'Continuer avec un e-mail'}</button>
+      </div>
+      <div class="authlinks">${A.mode === 'client'
+        ? `<button class="lnk" data-a="mode" data-v="merchant" type="button">Tu es commerçant ? Inscris ton commerce</button><button class="lnk" style="color:var(--mute);font-weight:500" data-a="mode" data-v="admin" type="button">Administration</button>`
+        : `<button class="lnk" data-a="mode" data-v="client" type="button">‹ Espace client</button>`}</div>
+      ${S.users.some(u => u.demo) ? `<p class="month" style="margin:22px 4px 6px">Comptes d'exemple pour tester</p>
+      <div class="group">${S.users.filter(u => u.demo).map(u => `<button class="it lnk kv rowbtn" data-a="demo" data-v="${esc(u.id)}" type="button"><span style="color:var(--ink)">${ROLE_L[u.role]}</span><span class="meta" style="display:inline-flex;align-items:center">${esc(u.name)}${ICON.chev}</span></button>`).join('')}</div>` : ''}
+      <p class="test">Mode test : Apple et Google sont simulés, aucun e-mail n'est envoyé.</p>`;
+  } else if (A.step === 'oauth') {
+    const ap = A.provider === 'apple';
+    h = back + `<h2>Continuer avec ${ap ? 'Apple' : 'Google'}</h2>
+      <p class="meta">Simulation : dans la vraie app, ${ap ? 'Face ID confirme ton identifiant Apple' : 'tu choisis ton compte Google'} et ces informations sont remplies toutes seules.</p>
+      <form data-f="oauth"><div class="group" style="margin-top:14px">
+        ${gi(`<input id="a-name" placeholder="Prénom" autocomplete="given-name" aria-label="Prénom" value="${esc(A.name || 'Camille')}">`)}
+        ${gi(`<input id="a-email" type="email" autocapitalize="off" autocomplete="email" aria-label="E-mail" value="${esc(ap ? 'camille.test@icloud.com' : 'camille.test@gmail.com')}">`)}
+      </div>
+      ${ap ? `<div class="group checks" style="grid-template-columns:1fr;margin-top:10px"><label><input type="checkbox" id="a-hide">Masquer mon e-mail</label></div>` : ''}
+      ${err}<button class="btn ${ap ? 'apple' : 'google'} full">${ap ? APPLE_SVG : GOOGLE_SVG}Continuer</button></form>`;
+  } else if (A.step === 'email') {
+    h = back + `<h2>${A.mode === 'admin' ? 'Connexion administrateur' : 'Ton adresse e-mail'}</h2>
+      <p class="meta">${A.mode === 'admin' ? 'Un code de sécurité te sera demandé à chaque connexion.' : 'On regarde si tu as déjà un compte.'}</p>
+      <form data-f="email"><div class="group" style="margin-top:14px">${gi(`<input id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="nom@exemple.fr" aria-label="E-mail" value="${esc(A.email || '')}">`)}</div>
+      ${err}<button class="btn full">Continuer</button></form>`;
+  } else if (A.step === 'login') {
+    const u = findUser(A.email);
+    h = back + `<h2>Bon retour${u ? ', ' + esc(u.name) : ''}</h2>
+      <p class="meta">${esc(A.email)} · <button class="lnk" data-a="go" data-v="email" type="button" style="font-size:13px;min-height:0">Modifier</button></p>
+      <form data-f="login"><input type="email" autocomplete="username" value="${esc(A.email)}" hidden>
+      <div class="group" style="margin-top:14px">${gi(pwInput('a-pw', 'current-password', 'Mot de passe', A.prefill))}</div>
+      ${err}<button class="btn full">Se connecter</button></form>
+      <div class="authlinks"><button class="lnk" data-a="forgot" type="button">Mot de passe oublié ?</button></div>`;
+  } else if (A.step === 'signup') {
+    h = back + `<h2>Créer ton compte${A.mode === 'merchant' ? ' commerçant' : ''}</h2>
+      <p class="meta">${esc(A.email)}</p>
+      <form data-f="signup"><div class="group" style="margin-top:14px">
+        ${gi(`<input id="a-name" placeholder="Prénom" autocomplete="given-name" aria-label="Prénom" value="${esc(A.name || '')}">`)}
+        ${gi(pwInput('a-pw', 'new-password', 'Mot de passe'))}
+      </div><div id="pwm">${pwMeter('')}</div>
+      <div class="group checks" style="grid-template-columns:1fr;margin-top:12px"><label style="font-size:14px"><input type="checkbox" id="a-cgu">J'accepte les conditions d'utilisation et la politique de confidentialité (exemples)</label></div>
+      ${err}<button class="btn full">Créer mon compte</button></form>`;
+  } else if (A.step === 'verify') {
+    const left = Math.max(0, Math.ceil((A.resendAt - Date.now()) / 1000));
+    const what = {signup:'Vérifie ton e-mail', 'verify-login':'Vérifie ton e-mail', '2fa':'Code de sécurité', reset:'Réinitialiser le mot de passe'}[A.purpose];
+    h = back + `<h2>${what}</h2>
+      <p class="meta">Entre le code à 6 chiffres envoyé à <b style="color:var(--ink)">${esc(A.email)}</b>. Il est valable 10 minutes.</p>
+      <form data-f="verify"><div class="group" style="margin-top:14px">${gi(`<input id="a-code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Code à 6 chiffres">`)}</div>
+      ${err}<button class="btn full">Valider</button></form>
+      <div class="note">${ICON.info}<span>Mode test : aucun e-mail n'est envoyé. Ton code est <b style="color:var(--ink);letter-spacing:.08em">${A.code}</b>.</span></div>
+      <div class="authlinks"><button class="lnk" data-a="resend" type="button" id="aResend" ${left ? 'disabled style="color:var(--mute)"' : ''}>${left ? `Renvoyer le code dans ${left} s` : 'Renvoyer le code'}</button></div>`;
+  } else if (A.step === 'newpw') {
+    h = `<h2 style="margin-top:20px">Nouveau mot de passe</h2><p class="meta">${esc(A.email)}</p>
+      <form data-f="newpw"><div class="group" style="margin-top:14px">${gi(pwInput('a-pw', 'new-password', 'Nouveau mot de passe'))}</div><div id="pwm">${pwMeter('')}</div>
+      ${err}<button class="btn full">Enregistrer</button></form>`;
+  } else if (A.step === 'profile') {
+    const u = S.users.find(x => x.id === A.user) || {};
+    h = `<h2 style="margin-top:20px">Encore une petite étape</h2>
+      <p class="meta">Pour te montrer les offres qui te correspondent. Tu pourras tout changer dans ton profil.</p>
+      <form data-f="profile"><div class="group" style="margin-top:14px">
+        ${gi(`<input id="a-name" placeholder="Prénom" aria-label="Prénom" value="${esc(u.name || '')}">`)}
+        ${gi(`<input id="a-quarter" placeholder="Ton quartier, ex. Centre-ville" aria-label="Quartier">`)}
+      </div>
+      <label>Régime alimentaire</label>
+      <div class="group checks">${Object.entries(TAGS).map(([k, l]) => `<label><input type="checkbox" data-diet="${k}">${l}</label>`).join('')}</div>
+      <button class="btn full" style="margin-top:16px">C'est parti</button></form>
+      <div class="authlinks"><button class="lnk" data-a="skip" type="button">Passer</button></div>`;
+  }
+  B.innerHTML = h;
+  $('#auth').scrollTop = 0;
+}
+function sendCode(purpose) {
+  const A = ui.auth;
+  A.code = String(Math.floor(100000 + Math.random() * 900000));
+  A.codeExp = Date.now() + 10 * 60000; A.resendAt = Date.now() + 60000; A.purpose = purpose; A.codeFails = 0; A.step = 'verify';
+  drawAuth();
+  toast('Mode test : code envoyé à ' + A.email + '.');
+}
+function newUser(role, name, email, provider, pw) {
+  const salt = pw ? uid() : null;
+  const u = {id:'u-' + uid(), role, name, email, providers:[provider], salt, pw: pw ? hashPw(pw, salt) : null, verified: provider !== 'email',
+    created:Date.now(), quarter:'', diets:[], favs:[], shopIds:[], status:'active'};
+  S.users.push(u);
+  return u;
+}
+function finishLogin(u, isNew) {
+  const A = ui.auth;
+  if (u.status === 'suspended') { A.err = 'Ce compte est suspendu. Contacte le support LocalDrop.'; drawAuth(); return; }
+  u.lastLogin = Date.now();
+  if (isNew) logA(`Nouveau ${ROLE_L[u.role].toLowerCase()} via ${PROV[u.providers[0]]}`, u.email);
+  if (isNew && u.role === 'client') { A.user = u.id; A.step = 'profile'; save(); drawAuth(); return; }
+  setSession(u);
+}
+function setSession(u) {
+  S.session = u ? u.id : null; ui.delArm = false; ui.newShop = false;
+  if (u) {
+    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; ui.tab = HOME[u.role]; ui.cat = 'all'; ui.shopF = null;
+    if (u.role === 'admin') logA('Connexion administrateur', u.email);
+  }
+  save();
+  $('#auth').hidden = !!u;
+  if (!u) { ui.auth = {step:'home', mode:'client'}; drawAuth(); }
+  closeSheet(); render(true); scrollTo(0, 0);
+  if (u) toast(`Bonjour ${u.name} !`);
+}
+$('#auth').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const A = ui.auth, v = b.dataset.v;
+  switch (b.dataset.a) {
+    case 'mode': ui.auth = {step:'home', mode:v}; break;
+    case 'oauth': A.provider = v; A.step = 'oauth'; break;
+    case 'go': A.step = v; A.prefill = ''; break;
+    case 'back': A.step = {oauth:'home', email:'home', login:'email', signup:'email', newpw:'login', verify: A.purpose === 'signup' ? 'signup' : 'login'}[A.step] || 'home'; A.prefill = ''; break;
+    case 'peek': { const i = $('#' + v); if (!i) return; i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Afficher' : 'Masquer'; return; }
+    case 'forgot': if (!findUser(A.email)) { A.err = 'Aucun compte avec cet e-mail.'; break; } sendCode('reset'); return;
+    case 'resend': if (Date.now() >= A.resendAt) sendCode(A.purpose); return;
+    case 'demo': {
+      const u = S.users.find(x => x.id === v); if (!u) return;
+      if (u.role === 'admin') { const d = DEMO.find(x => x.id === u.id); ui.auth = {step:'login', mode:'admin', email:u.email, prefill: d ? d.pw : ''}; break; }
+      finishLogin(u); return;
+    }
+    case 'skip': { const u = S.users.find(x => x.id === A.user); if (u) setSession(u); return; }
+    default: return;
+  }
+  drawAuth();
+});
+$('#auth').addEventListener('input', e => {
+  if (e.target.id === 'a-pw' && $('#pwm')) $('#pwm').innerHTML = pwMeter(e.target.value);
+  if (e.target.id === 'a-code') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+});
+$('#auth').addEventListener('submit', e => {
+  e.preventDefault();
+  const A = ui.auth, f = e.target.dataset.f, val = id => ($('#' + id) || {}).value || '';
+  const fail = m => { const el = $('#aErr'); if (el) el.textContent = m; buzz(); };
+  if (f === 'email') {
+    const em = val('a-email').trim().toLowerCase();
+    if (!reEmail.test(em)) return fail('Entre une adresse e-mail valide, ex. nom@exemple.fr.');
+    A.email = em; const u = findUser(em);
+    if (A.mode === 'admin' && (!u || u.role !== 'admin')) return fail('Aucun compte administrateur avec cet e-mail.');
+    A.step = u ? 'login' : 'signup'; return drawAuth();
+  }
+  if (f === 'login') {
+    const u = findUser(A.email);
+    if (!u) { A.step = 'email'; return drawAuth(); }
+    if (A.lockUntil && Date.now() < A.lockUntil) return fail(`Trop d'essais. Réessaie dans ${Math.ceil((A.lockUntil - Date.now()) / 1000)} s.`);
+    if (!u.pw) return fail(`Ce compte a été créé avec ${u.providers.map(p => PROV[p]).join(' ou ')}. Utilise ce bouton, ou crée un mot de passe avec « Mot de passe oublié ».`);
+    if (hashPw(val('a-pw'), u.salt) !== u.pw) {
+      A.fails = (A.fails || 0) + 1;
+      if (A.fails >= 5) { A.fails = 0; A.lockUntil = Date.now() + 60000; return fail('Trop d\'essais. Réessaie dans 60 s.'); }
+      return fail(`Mot de passe incorrect.${A.fails >= 3 ? ' Encore ' + (5 - A.fails) + ' essai' + (5 - A.fails > 1 ? 's' : '') + '.' : ''}`);
+    }
+    A.fails = 0;
+    if (u.status === 'suspended') return fail('Ce compte est suspendu. Contacte le support LocalDrop.');
+    if (!u.verified) return sendCode('verify-login');
+    if (u.role === 'admin') return sendCode('2fa');
+    return finishLogin(u);
+  }
+  if (f === 'signup') {
+    const name = val('a-name').trim(), pw = val('a-pw');
+    A.name = name;
+    if (!name) return fail('Indique ton prénom.');
+    if (pw.length < 8) return fail('Le mot de passe doit faire au moins 8 caractères.');
+    if (!$('#a-cgu').checked) return fail('Accepte les conditions pour créer ton compte.');
+    if (findUser(A.email)) { A.step = 'login'; return drawAuth(); }
+    newUser(A.mode === 'merchant' ? 'merchant' : 'client', name, A.email, 'email', pw); save();
+    return sendCode('signup');
+  }
+  if (f === 'verify') {
+    const c = val('a-code');
+    if (Date.now() > A.codeExp) return fail('Ce code a expiré. Demande un nouveau code.');
+    if (A.codeFails >= 5) return fail('Trop d\'essais. Demande un nouveau code.');
+    if (c !== A.code) { A.codeFails++; return fail('Code incorrect. Vérifie les 6 chiffres.'); }
+    const u = findUser(A.email); if (!u) { A.step = 'home'; return drawAuth(); }
+    if (A.purpose === 'reset') { A.step = 'newpw'; return drawAuth(); }
+    u.verified = true; save();
+    return finishLogin(u, A.purpose === 'signup');
+  }
+  if (f === 'newpw') {
+    const pw = val('a-pw');
+    if (pw.length < 8) return fail('Le mot de passe doit faire au moins 8 caractères.');
+    const u = findUser(A.email);
+    u.salt = uid(); u.pw = hashPw(pw, u.salt); u.verified = true;
+    if (!u.providers.includes('email')) u.providers.push('email');
+    save(); toast('Mot de passe modifié.');
+    return finishLogin(u);
+  }
+  if (f === 'oauth') {
+    const name = val('a-name').trim();
+    let em = val('a-email').trim().toLowerCase();
+    A.name = name;
+    if (!name) return fail('Indique ton prénom.');
+    if ($('#a-hide') && $('#a-hide').checked) em = uid() + '@privaterelay.appleid.com';
+    if (!reEmail.test(em)) return fail('Entre une adresse e-mail valide.');
+    let u = findUser(em);
+    if (u) {
+      if (u.role === 'admin') return fail('Les comptes administrateur se connectent par e-mail.');
+      if (!u.providers.includes(A.provider)) u.providers.push(A.provider);
+      u.verified = true; save();
+      return finishLogin(u);
+    }
+    u = newUser(A.mode === 'merchant' ? 'merchant' : 'client', name, em, A.provider); save();
+    return finishLogin(u, true);
+  }
+  if (f === 'profile') {
+    const u = S.users.find(x => x.id === A.user); if (!u) return;
+    u.name = val('a-name').trim() || u.name; u.quarter = val('a-quarter').trim();
+    u.diets = [...document.querySelectorAll('#authBody [data-diet]:checked')].map(i => i.dataset.diet);
+    save(); return setSession(u);
+  }
+});
+setInterval(() => {
+  const b = $('#aResend'); if (!b || $('#auth').hidden) return;
+  const left = Math.max(0, Math.ceil((ui.auth.resendAt - Date.now()) / 1000));
+  b.disabled = !!left; b.style.color = left ? 'var(--mute)' : ''; b.textContent = left ? `Renvoyer le code dans ${left} s` : 'Renvoyer le code';
+}, 1000);
+
+/* ---------- Profil et compte ---------- */
+function renderAccount() {
+  const u = me(); if (!u) return;
+  $('#meClient').hidden = u.role !== 'client';
+  $('#account').innerHTML = `<div class="group" style="margin-bottom:6px"><div class="it acc"><div class="avatar" aria-hidden="true">${esc((u.name || '?').charAt(0).toUpperCase())}</div>
+    <div style="min-width:0"><div class="title">${esc(u.name)}</div><div class="meta" style="overflow:hidden;text-overflow:ellipsis">${esc(u.email)}</div>
+    <div class="tags"><span class="tag">${ROLE_L[u.role]}</span>${u.providers.map(p => `<span class="tag">via ${PROV[p]}</span>`).join('')}${u.demo ? '<span class="tag">Exemple</span>' : ''}</div></div></div></div>`;
+  if (!typing('#acctForm')) {
+    const cl = u.role === 'client';
+    $('#acctForm').innerHTML = gi(`<input id="p-name" placeholder="Prénom" aria-label="Prénom" value="${esc(u.name)}">`)
+      + (cl ? gi(`<input id="p-quarter" placeholder="Quartier" aria-label="Quartier" value="${esc(u.quarter || '')}">`)
+        + `<div class="it checks" style="padding:0">${Object.entries(TAGS).map(([k, l]) => `<label><input type="checkbox" data-pdiet="${k}" ${(u.diets || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>` : '')
+      + `<div class="it"><button class="btn sm" type="submit">Enregistrer</button></div>`;
+  }
+  $('#acctActions').innerHTML = `<button class="it lnk rowbtn" data-acct="export">Copier mes données</button>
+    <button class="it lnk rowbtn" data-acct="logout">Se déconnecter</button>
+    ${u.role === 'admin' ? '' : `<button class="it lnk rowbtn" data-acct="delete" style="color:var(--red)">${ui.delArm ? 'Confirmer : supprimer définitivement mon compte' : 'Supprimer mon compte'}</button>`}`;
+}
+$('#acctForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const u = me(); if (!u) return;
+  const n = $('#p-name').value.trim();
+  if (!n) { toast('Le prénom ne peut pas être vide.'); return; }
+  u.name = n;
+  if ($('#p-quarter')) u.quarter = $('#p-quarter').value.trim();
+  u.diets = [...document.querySelectorAll('#acctForm [data-pdiet]:checked')].map(i => i.dataset.pdiet);
+  ui.diet = u.diets[0] || '';
+  save(); if (document.activeElement) document.activeElement.blur(); render(); toast('Profil enregistré.');
+});
+async function acctAction(a) {
+  const u = me(); if (!u) return;
+  if (a === 'logout') { setSession(null); toast('Tu es déconnecté.'); return; }
+  if (a === 'export') {
+    const {pw, salt, ...compte} = u;
+    const data = JSON.stringify({compte, reservations:S.res.filter(isMine), avis:S.reviews.filter(v => v.userId === u.id)}, null, 2);
+    try { await navigator.clipboard.writeText(data); toast('Tes données sont copiées : colle-les dans une note.'); }
+    catch (e) { toast('Copie impossible sur cet appareil.'); }
+    return;
+  }
+  if (a === 'delete') {
+    if (!ui.delArm) { ui.delArm = true; renderAccount(); toast('Touche à nouveau pour confirmer. Cette action est définitive.'); return; }
+    ui.delArm = false;
+    S.res.forEach(r => {
+      if (r.userId !== u.id) return;
+      if (r.status === 'pending') {
+        r.status = 'cancelled'; r.cancelledBy = 'me';
+        if (r.pay && r.pay.status === 'authorized') r.pay.status = 'released';
+        const o = S.offers.find(x => x.id === r.offerId); if (o) o.qty += r.qty;
+      }
+      r.userId = null; r.mine = false;
+    });
+    S.reviews.forEach(v => { if (v.userId === u.id) { v.userId = null; v.name = 'Ancien client'; } });
+    S.shops.forEach(s => { if (s.owner === u.id) { s.owner = null; s.status = 'suspended'; s.boost = false; } });
+    S.users = S.users.filter(x => x !== u);
+    logA(`Compte supprimé par son titulaire`, u.email);
+    setSession(null); toast('Ton compte a été supprimé.');
+  }
+}
+
+/* ---------- Inscription d'un commerce ---------- */
+const shopForm = canCancel => `<h2 style="margin-top:4px">Inscris ton commerce</h2>
+  <p class="meta" style="margin:0 4px">L'équipe LocalDrop vérifie chaque commerce avant de le rendre visible aux clients.</p>
+  <form id="shopForm">
+    <label for="n-name">Nom du commerce</label><input id="n-name" maxlength="50" placeholder="ex. Boulangerie des Lilas">
+    <label for="n-addr">Adresse</label><input id="n-addr" maxlength="80" placeholder="ex. 4 rue des Lilas" autocomplete="street-address">
+    <label for="n-cat">Catégorie</label><select id="n-cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v.l}</option>`).join('')}</select>
+    <label for="n-siret">SIRET (14 chiffres)</label><input id="n-siret" inputmode="numeric" maxlength="17" placeholder="123 456 789 00012" autocomplete="off">
+    <label for="n-iban">IBAN pour recevoir tes ventes (facultatif pour l'instant)</label><input id="n-iban" placeholder="FR76 …" autocomplete="off" autocapitalize="characters">
+    <p class="meta" style="margin:6px 4px 0">Mode test : seuls les 4 derniers caractères de l'IBAN sont gardés.</p>
+    <p class="err" id="shopErr"></p>
+    <button class="btn full" type="submit">Envoyer ma demande</button>
+    ${canCancel ? '<button class="btn sec full" type="button" data-adm="cancelnew" style="margin-top:8px">Annuler</button>' : ''}
+  </form>`;
+document.addEventListener('submit', e => {
+  if (e.target.id === 'shopForm') {
+    e.preventDefault();
+    const u = me(); if (!u) return;
+    const v = id => $('#' + id).value.trim();
+    const siret = v('n-siret').replace(/\s/g, ''), iban = v('n-iban').replace(/\s/g, '').toUpperCase();
+    const err = !v('n-name') ? 'Indique le nom du commerce.'
+      : !v('n-addr') ? 'Indique l\'adresse du commerce.'
+      : !/^\d{14}$/.test(siret) ? 'Le SIRET doit faire 14 chiffres.'
+      : iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban) ? 'Cet IBAN n\'a pas le bon format.' : '';
+    $('#shopErr').textContent = err;
+    if (err) return;
+    const s = {id:'s' + uid(), name:v('n-name'), cat:v('n-cat'), addr:v('n-addr'), dist:150 + Math.round(Math.random() * 60) * 10, boost:false,
+      status:'pending', owner:u.id, siret, ibanEnd: iban ? iban.slice(-4) : '', created:Date.now()};
+    S.shops.push(s); u.shopIds = [...(u.shopIds || []), s.id]; S.merchant = s.id; ui.newShop = false;
+    placeShops(S.center || DEF_CENTER);
+    logA(`Demande d'inscription : ${s.name}`);
+    save(); if (document.activeElement) document.activeElement.blur();
+    $('#f-cat').value = s.cat;
+    render(); scrollTo(0, 0);
+    toast('Demande envoyée : LocalDrop va vérifier ton commerce.');
+  }
+  if (e.target.id === 'admSet') {
+    e.preventDefault();
+    const c = +$('#set-com').value, b = +$('#set-boost').value, m = Math.round(+$('#set-max').value);
+    if (!(c >= 0 && c <= 50) || !(b >= 0 && b <= 100) || !(m >= 0 && m <= 20)) { toast('Valeurs possibles : commission 0 à 50 %, Boost 0 à 100 €, 0 à 20 places.'); return; }
+    S.settings = {commission:c / 100, boostPrice:b, maxBoost:m}; applySettings();
+    logA(`Réglages : commission ${c} %, Boost ${eur(b)}, ${m} places`);
+    save(); if (document.activeElement) document.activeElement.blur(); render(); toast('Réglages enregistrés.');
+  }
+});
+
+/* ---------- Espace administrateur ---------- */
+const STL = {active:['Actif', 'ok'], pending:['À valider', 'wait'], refused:['Refusé', 'bad'], suspended:['Suspendu', 'bad']};
+function renderAdmin() {
+  const u = me(); if (!u || u.role !== 'admin') return;
+  const cap = S.res.filter(r => r.pay && r.pay.status === 'captured').reduce((t, r) => t + r.pay.amount, 0)
+    + S.res.filter(r => r.status === 'done' && r.pay && r.pay.status === 'counter').reduce((t, r) => t + r.price * r.qty, 0);
+  const held = S.res.filter(r => r.status === 'pending' && r.pay && r.pay.status === 'authorized').reduce((t, r) => t + r.pay.amount, 0);
+  const saved = S.res.filter(r => r.status === 'done' || r.status === 'noshow').reduce((t, r) => t + r.qty, 0);
+  const rv = S.reviews.filter(v => !v.hidden), avg = rv.length ? rv.reduce((t, v) => t + v.stars, 0) / rv.length : 0;
+  const boosts = S.shops.filter(s => s.boost && (s.status || 'active') === 'active').length;
+  const pend = S.shops.filter(s => s.status === 'pending');
+  const reported = S.reviews.filter(v => v.reported && !v.hidden);
+  const recent = S.res.slice().sort((a, b) => b.created - a.created).slice(0, 12);
+  const userOf = id => S.users.find(x => x.id === id);
+  $('#admin').innerHTML = `<div class="stats">${[
+      ['Volume des ventes', eur(cap)], [`Commissions (${+(COMMISSION * 100).toFixed(1)} %)`, eur(cap * COMMISSION), 'hl'],
+      [`Boost (${boosts} actif${boosts > 1 ? 's' : ''})`, eur(boosts * BOOST_PRICE) + '/mois'], ['Bloqué en attente', eur(held)],
+      ['Paniers sauvés', saved], ['Clients', S.users.filter(x => x.role === 'client').length],
+      ['Commerces actifs', S.shops.filter(s => (s.status || 'active') === 'active').length], ['Note moyenne', rv.length ? fmtAvg(avg) + ' ★' : '–']
+    ].map(([l, v, c]) => `<div class="stat ${c || ''}"><span>${l}</span><strong>${v}</strong></div>`).join('')}</div>
+
+    <h2>Commerces à valider${pend.length ? ` <span class="coming">${pend.length}</span>` : ''}</h2>
+    ${pend.length ? `<div class="group">${pend.map(s => { const o = userOf(s.owner); return `<div class="it">
+      <div class="title">${esc(s.name)}</div>
+      <div class="meta">${esc(CATS[s.cat].l)} · ${esc(s.addr)}<br>SIRET ${esc(s.siret || '–')} · IBAN ${s.ibanEnd ? '•••• ' + esc(s.ibanEnd) : 'pas encore donné'}${o ? '<br>' + esc(o.name) + ' · ' + esc(o.email) : ''}</div>
+      <div class="row"><button class="btn sm" data-adm="validate" data-id="${esc(s.id)}">Valider</button><button class="btn danger sm" data-adm="refuse" data-id="${esc(s.id)}">Refuser</button></div></div>`; }).join('')}</div>`
+      : emptyBox(ICON.check, 'Aucune demande en attente.')}
+
+    <h2>Avis signalés</h2>
+    ${reported.length ? `<div class="group">${reported.map(v => `<div class="it rv">
+      <div class="kv"><span>${starsHtml(v.stars)}</span><span class="meta">${esc(shopOf(v.shopId).name)}</span></div>
+      ${v.text ? `<div>${esc(v.text)}</div>` : ''}<div class="meta">Par ${esc(v.name || 'Client')} · signalé par le commerce</div>
+      <div class="row"><button class="btn danger sm" data-adm="hide" data-id="${esc(v.id)}">Masquer l'avis</button><button class="btn sec sm" data-adm="keep" data-id="${esc(v.id)}">Garder</button></div></div>`).join('')}</div>`
+      : emptyBox(ICON.check, 'Aucun avis signalé.')}
+
+    <h2>Réservations et remboursements</h2>
+    <div class="group">${recent.map(r => {
+      const p = r.pay || {status:'counter'}, cl = userOf(r.userId);
+      const act = p.status === 'captured' ? `<button class="btn danger sm" data-adm="refund" data-id="${esc(r.id)}">Rembourser</button>`
+        : r.status === 'pending' ? `<button class="btn danger sm" data-adm="void" data-id="${esc(r.id)}">Annuler</button>` : '';
+      const lab = r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par LocalDrop' : r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : LAB[r.status];
+      return `<div class="it mine"><div style="min-width:0"><div class="title">${esc(r.code)} · ${r.qty} × ${esc(r.title)}</div>
+        <div class="meta">${esc(shopOf(r.shopId).name)} · ${cl ? esc(cl.name) : 'Client d\'exemple'} · <span class="st ${r.status}">${lab}</span></div>
+        <div class="pay">${payLabel(r)}</div></div>${act}</div>`;
+    }).join('') || '<div class="it meta">Aucune réservation.</div>'}</div>
+
+    <h2>Commerces</h2>
+    <div class="group">${S.shops.map(s => { const st = s.status || 'active', [l, c] = STL[st] || ['', '']; return `<div class="it mine">
+      <div><div class="title">${esc(s.name)}</div><div class="meta"><span class="stt ${c}">${l}</span>${s.boost ? ' · Boost' : ''} · ${rating(s.id).count} avis</div></div>
+      ${st === 'active' ? `<button class="btn danger sm" data-adm="suspend" data-id="${esc(s.id)}">Suspendre</button>` : st === 'pending' ? '' : `<button class="btn sec sm" data-adm="activate" data-id="${esc(s.id)}">Réactiver</button>`}</div>`; }).join('')}</div>
+
+    <h2>Comptes</h2>
+    <div class="group">${S.users.map(x => `<div class="it mine"><div style="min-width:0"><div class="title">${esc(x.name)}</div>
+      <div class="meta" style="overflow-wrap:anywhere">${esc(x.email)}<br>${ROLE_L[x.role]} · via ${x.providers.map(p => PROV[p]).join(', ')}${x.verified ? '' : ' · <span class="stt wait">e-mail non vérifié</span>'}${x.status === 'suspended' ? ' · <span class="stt bad">Suspendu</span>' : ''}</div></div>
+      ${x.role === 'admin' ? '' : `<button class="btn ${x.status === 'suspended' ? 'sec' : 'danger'} sm" data-adm="${x.status === 'suspended' ? 'uon' : 'uoff'}" data-id="${esc(x.id)}">${x.status === 'suspended' ? 'Réactiver' : 'Suspendre'}</button>`}</div>`).join('')}</div>
+
+    <h2>Réglages</h2>
+    <form id="admSet" class="group">
+      <div class="it kv setrow"><label for="set-com">Commission (%)</label><input id="set-com" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${+(COMMISSION * 100).toFixed(1)}"></div>
+      <div class="it kv setrow"><label for="set-boost">Prix du Boost (€/mois)</label><input id="set-boost" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="${BOOST_PRICE}"></div>
+      <div class="it kv setrow"><label for="set-max">Places Boost</label><input id="set-max" type="number" inputmode="numeric" min="0" max="20" step="1" value="${MAX_BOOST}"></div>
+      <div class="it"><button class="btn sm" type="submit">Enregistrer les réglages</button></div>
+    </form>
+
+    <h2>Journal</h2>
+    <div class="group">${S.log.slice(0, 20).map(l => `<div class="it"><div>${esc(l.what)}</div><div class="meta">${new Date(l.at).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})} · ${esc(l.who)}</div></div>`).join('') || '<div class="it meta">Aucune action pour l\'instant.</div>'}</div>`;
+}
+function admAction(a, id) {
+  if (a === 'cancelnew') { ui.newShop = false; renderPro(); return; }
+  const u = me(); if (!u || u.role !== 'admin') return;
+  const s = S.shops.find(x => x.id === id), v = S.reviews.find(x => x.id === id), r = S.res.find(x => x.id === id), x = S.users.find(y => y.id === id);
+  let msg = '';
+  if (a === 'validate' && s) { s.status = 'active'; msg = `${s.name} est validé et visible par les clients.`; logA(`Commerce validé : ${s.name}`); }
+  else if (a === 'refuse' && s) { s.status = 'refused'; msg = `Inscription de ${s.name} refusée.`; logA(`Commerce refusé : ${s.name}`); }
+  else if (a === 'suspend' && s) { s.status = 'suspended'; s.boost = false; msg = `${s.name} est suspendu : ses offres sont masquées.`; logA(`Commerce suspendu : ${s.name}`); }
+  else if (a === 'activate' && s) { s.status = 'active'; msg = `${s.name} est réactivé.`; logA(`Commerce réactivé : ${s.name}`); }
+  else if (a === 'hide' && v) { v.hidden = true; msg = 'Avis masqué.'; logA(`Avis masqué (${shopOf(v.shopId).name})`); }
+  else if (a === 'keep' && v) { v.reported = false; msg = 'Avis conservé.'; logA(`Avis conservé après signalement (${shopOf(v.shopId).name})`); }
+  else if (a === 'refund' && r && r.pay && r.pay.status === 'captured') { r.pay.status = 'refunded'; r.pay.refundedAt = Date.now(); msg = `${eur(r.pay.amount)} remboursés au client (simulation).`; logA(`Remboursement ${r.code} : ${eur(r.pay.amount)}`); }
+  else if (a === 'void' && r && r.status === 'pending') {
+    r.status = 'cancelled'; r.cancelledBy = 'admin';
+    if (r.pay && r.pay.status === 'authorized') r.pay.status = 'released';
+    const o = S.offers.find(y => y.id === r.offerId); if (o) o.qty += r.qty;
+    msg = `Réservation ${r.code} annulée.`; logA(`Réservation annulée : ${r.code}`);
+  }
+  else if (a === 'uoff' && x) { x.status = 'suspended'; msg = `Compte de ${x.name} suspendu.`; logA(`Compte suspendu : ${x.email}`); }
+  else if (a === 'uon' && x) { x.status = 'active'; msg = `Compte de ${x.name} réactivé.`; logA(`Compte réactivé : ${x.email}`); }
+  else return;
+  save(); render(); toast(msg);
+}
 
 /* ---------- Guide de démarrage ---------- */
 {
@@ -1481,7 +2053,7 @@ $('#reset').addEventListener('click', () => {
   const idx = () => Math.round(sl.scrollLeft / Math.max(1, sl.clientWidth));
   const sync = () => { dots.forEach((d, k) => d.classList.toggle('on', k === cur)); $('#onbNext').textContent = cur === dots.length - 1 ? 'Commencer' : 'Continuer'; };
   const go = i => { cur = Math.max(0, Math.min(dots.length - 1, i)); lock = Date.now(); sl.scrollTo({left:cur * sl.clientWidth, behavior: reduced ? 'auto' : 'smooth'}); sync(); };
-  const finish = () => { ov.hidden = true; S.onboarded = true; save(); };
+  const finish = () => { ov.hidden = true; S.onboarded = true; save(); if (!me()) showAuth(); };
   sl.addEventListener('scroll', () => { if (Date.now() - lock > 700) { cur = idx(); sync(); } }, {passive:true});
   $('#onbNext').addEventListener('click', () => { if (cur >= dots.length - 1) finish(); else go(cur + 1); });
   $('#onbSkip').addEventListener('click', finish);
@@ -1499,6 +2071,7 @@ function tick() {
   renderClient(false);
   if (!typing('#v-res')) renderRes();
   if (!typing('#v-pro')) renderPro();
+  if (!typing('#v-admin')) renderAdmin();
   if (ui.sm === 'offer') drawSheet();
 }
 setInterval(tick, 30000);
@@ -1520,7 +2093,7 @@ addEventListener('claude:export', e => e.detail.setRows('#offers', visibleOffers
 
 /* Mise à jour forcée : l'iPhone garde parfois l'ancienne page en cache.
    À l'ouverture et au retour dans l'app, on lit version.json sans cache ; si elle a changé, on recharge. */
-const VERSION = '1.5';
+const VERSION = '1.6';
 $('#ver').textContent = VERSION;
 {
   let busy = false;
@@ -1567,6 +2140,8 @@ function start(data) {
   if (!ui.draft['f-cat']) $('#f-cat').value = shopOf(S.merchant).cat;
   applyZoom();
   render(false);
+  $('#auth').hidden = !!me();
+  if (!me()) drawAuth();
   $('#offers').classList.add('group'); $('#offers').innerHTML = skel(4);
   setTimeout(() => renderClient(true), reduced ? 0 : 300);
 }
