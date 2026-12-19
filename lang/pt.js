@@ -918,4 +918,5 @@ p:{"0":"{t1}, {2}, {3}",
 "123":"Um cliente comunica um problema: código {1}",
 "124":"{1} cancelou a tua reserva: nada foi cobrado.",
 "125":"{1} repôs a tua reserva.",
-"126":"O VoisiDrop devolveu-te {1}: {2}"}});
+"126":"O VoisiDrop devolveu-te {1}: {2}",
+"127":"Não foi possível. Tenta de novo. ({1})"}});

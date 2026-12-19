@@ -261,7 +261,7 @@ begin
     else update vd.scheds set last = d where id = c.id; end if;
   end loop;
   if (select cleaned <> d from vd.settings) then
-    update vd.settings set cleaned = d;
+    update vd.settings set cleaned = d where id = 1; -- Supabase refuse un update sans where
     z := to_char(vd.loc() - interval '40 days', 'YYYY-MM-DD');
     delete from vd.pushes where at < n - 172800000;
     delete from vd.messages where at < n - 90 * 86400000::bigint;
@@ -544,7 +544,7 @@ begin
       if not vd.can(u, 'settings') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
       if not coalesce(vd.num(p, 'commission') between 0 and 0.5 and vd.num(p, 'boostPrice') between 0 and 100 and vd.num(p, 'maxBoost') between 0 and 20, false) then
         raise exception 'Valeurs possibles : commission 0 à 50 %%, Boost 0 à 100 €, 0 à 20 places.'; end if;
-      update vd.settings set commission = vd.num(p, 'commission'), boost_price = round(vd.num(p, 'boostPrice'), 2), max_boost = vd.num(p, 'maxBoost')::int;
+      update vd.settings set commission = vd.num(p, 'commission'), boost_price = round(vd.num(p, 'boostPrice'), 2), max_boost = vd.num(p, 'maxBoost')::int where id = 1;
       perform vd.say(u, 'Réglages : commission ' || replace(trim_scale(vd.num(p, 'commission') * 100)::text, '.', ',') || ' %, Boost ' || vd.fr(vd.num(p, 'boostPrice')) || ', ' || vd.num(p, 'maxBoost')::int || ' places', 'settings'); return;
     elsif k = 'adm_message' then
       if not vd.can(u, 'message') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
@@ -667,7 +667,7 @@ begin
         select * into u from vd.users where id = u.id;
         perform vd.act(u, o);
       exception when others then
-        e := e || jsonb_build_object('o', o ->> 'o', 'id', o ->> 'id', 'msg', case when sqlstate = 'P0001' then sqlerrm else 'Action impossible. Réessaie.' end);
+        e := e || jsonb_build_object('o', o ->> 'o', 'id', o ->> 'id', 'msg', case when sqlstate = 'P0001' then sqlerrm else 'Action impossible. Réessaie. (' || sqlstate || ')' end);
         if sqlstate <> 'P0001' then raise warning 'vd_push %: %', o ->> 'o', sqlerrm; end if;
       end;
     end loop;

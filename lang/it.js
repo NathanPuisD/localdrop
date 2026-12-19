@@ -918,4 +918,5 @@ p:{"0":"{t1}, {2}, {3}",
 "123":"Un cliente segnala un problema: codice {1}",
 "124":"{1} ha annullato la tua prenotazione: nessun addebito.",
 "125":"{1} ha ripristinato la tua prenotazione.",
-"126":"VoisiDrop ti ha rimborsato {1}: {2}"}});
+"126":"VoisiDrop ti ha rimborsato {1}: {2}",
+"127":"Operazione non riuscita. Riprova. ({1})"}});

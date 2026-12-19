@@ -918,4 +918,5 @@ p:{"0":"{t1}, {2}, {3}",
 "123":"Bir müşteri sorun bildirdi: kod {1}",
 "124":"{1} rezervasyonunu iptal etti: hiçbir tutar çekilmedi.",
 "125":"{1} rezervasyonunu geri getirdi.",
-"126":"VoisiDrop sana {1} iade etti: {2}"}});
+"126":"VoisiDrop sana {1} iade etti: {2}",
+"127":"İşlem yapılamadı. Yeniden dene. ({1})"}});

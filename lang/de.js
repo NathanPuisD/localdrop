@@ -918,4 +918,5 @@ p:{"0":"{t1}, {2}, {3}",
 "123":"Ein Kunde meldet ein Problem: Code {1}",
 "124":"{1} hat deine Reservierung storniert: Es wurde nichts abgebucht.",
 "125":"{1} hat deine Reservierung wiederhergestellt.",
-"126":"VoisiDrop hat dir {1} erstattet: {2}"}});
+"126":"VoisiDrop hat dir {1} erstattet: {2}",
+"127":"Das hat nicht geklappt. Versuche es erneut. ({1})"}});

@@ -918,7 +918,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '3.0.1';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '3.0.2';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1980,7 +1980,8 @@ const ENR = [
   [/^Un client signale un problème : code (.+)$/, m => `A customer reports a problem: code ${m[1]}`],
   [/^(.+) a annulé ta réservation : rien n'a été prélevé\.$/, m => `${m[1]} cancelled your booking: nothing was charged.`],
   [/^(.+) a rétabli ta réservation\.$/, m => `${m[1]} restored your booking.`],
-  [/^VoisiDrop t'a remboursé (.+) : (.+)$/, m => `VoisiDrop refunded you ${m[1]}: ${m[2]}`]
+  [/^VoisiDrop t'a remboursé (.+) : (.+)$/, m => `VoisiDrop refunded you ${m[1]}: ${m[2]}`],
+  [/^Action impossible\. Réessaie\. \((.+)\)$/, m => `That didn't work. Try again. (${m[1]})`]
 ];
 
 /* Autres langues : un fichier lang/xx.js par langue, chargé seulement si besoin. Ce qui n'est pas traduit s'affiche en anglais. */

@@ -918,4 +918,5 @@ p:{"0":"{t1}, {2}, {3}",
 "123":"Un cliente avisa de un problema: código {1}",
 "124":"{1} ha cancelado tu reserva: no se ha cobrado nada.",
 "125":"{1} ha restablecido tu reserva.",
-"126":"VoisiDrop te ha devuelto {1}: {2}"}});
+"126":"VoisiDrop te ha devuelto {1}: {2}",
+"127":"No se ha podido hacer. Inténtalo de nuevo. ({1})"}});

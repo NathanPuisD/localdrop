@@ -918,4 +918,5 @@ p:{"0":"{t1}, {2}, {3}",
 "123":"Een klant meldt een probleem: code {1}",
 "124":"{1} heeft je reservering geannuleerd: er is niets afgeschreven.",
 "125":"{1} heeft je reservering hersteld.",
-"126":"VoisiDrop heeft je {1} terugbetaald: {2}"}});
+"126":"VoisiDrop heeft je {1} terugbetaald: {2}",
+"127":"Dat lukte niet. Probeer het opnieuw. ({1})"}});

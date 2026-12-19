@@ -918,4 +918,5 @@ p:{"0":"{t1}, {2}, {3}",
 "123":"Klient zgłasza problem: kod {1}",
 "124":"{1} anuluje Twoją rezerwację: nic nie pobrano.",
 "125":"{1} przywraca Twoją rezerwację.",
-"126":"VoisiDrop zwraca Ci {1}: {2}"}});
+"126":"VoisiDrop zwraca Ci {1}: {2}",
+"127":"Nie udało się. Spróbuj ponownie. ({1})"}});

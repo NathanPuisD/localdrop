@@ -30,7 +30,7 @@ window.VDNET = (() => {
     if (r.ok) return j;
     const c = (j && (j.error_code || j.code)) || '';
     if (r.status >= 500) throw new Err('Le serveur ne répond pas. Réessaie dans un instant.', 'net');
-    throw new Err(MSG[c] || (c === 'P0001' && j.message) || (r.status === 429 ? MSG.over_request_rate_limit : 'Action impossible. Réessaie.'), r.status === 401 ? 'auth' : c || r.status);
+    throw new Err(MSG[c] || (c === 'P0001' && j.message) || (r.status === 429 ? MSG.over_request_rate_limit : 'Action impossible. Réessaie. (' + (c || r.status) + ')'), r.status === 401 ? 'auth' : c || r.status);
   }
   let auth = on ? get(AK) : null;
   function keep(j) {
