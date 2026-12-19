@@ -428,6 +428,32 @@ h1{font-weight:800}
 .shophead .slogo{width:72px;height:72px;box-shadow:0 0 0 4px var(--bg),0 4px 12px rgb(0 0 0/.15)}
 .shophead h2{margin:0 0 4px;font-size:22px}
 .sheet .shead.float{position:absolute;top:14px;right:16px;z-index:2;margin:0}
+/* v2.0 */
+header{position:relative}
+.bell{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top,0px));width:40px;height:40px;border-radius:50%;border:0;background:var(--fill);display:grid;place-items:center;padding:0}
+.bell svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bell .badge{top:-3px;left:auto;right:-3px}
+.msg{text-align:left}.msg:disabled{opacity:1}.msg .unread{font-weight:700}
+.note.warn{background:color-mix(in srgb,var(--red) 12%,var(--surf));color:var(--ink)}
+.note.warn svg{color:var(--red)}
+.chips.wrap{flex-wrap:wrap;margin:0;padding:8px 0 2px}
+.lnk.small{font-size:14px;font-weight:500;color:var(--mute)}
+a.btn,a.lnk{text-decoration:none}
+a.it.kv.lnk{color:var(--ink);justify-content:space-between}
+.issimg{width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:block;margin:8px 0}
+.imgbox{display:grid;place-items:center;margin-bottom:14px}
+.imgbox img{max-width:100%;max-height:56vh;border-radius:12px;box-shadow:0 4px 18px rgb(0 0 0/.18)}
+.gbar{height:8px;border-radius:8px;background:var(--fill);overflow:hidden;margin-top:12px}
+.gbar i{display:block;height:100%;background:var(--green);border-radius:8px;transition:width .4s ease}
+.refcode{font-size:22px;font-weight:800;letter-spacing:.08em}
+.guide{margin-top:12px}
+.guide .rowbtn{gap:12px}
+.gn{width:26px;height:26px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.gn.on{background:var(--green);color:#fff}
+details summary{font-size:16px;cursor:pointer;min-height:28px}
+#off{margin-top:8px}
+#scanH,#pubH,#posterH,#pub{scroll-margin-top:calc(56px + env(safe-area-inset-top,0px))}
+.rowbtn[data-x=impact] svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-color-scheme:dark){
   .art img,.hero img,.fph img,.bph img,.thumb img,.shopcover img{filter:brightness(.88) saturate(.95)}
   .ticket,.fcard{box-shadow:none;outline:.5px solid var(--sep)}
@@ -459,8 +485,10 @@ h1{font-weight:800}
 <header class="z">
   <h1 id="h1">Offres</h1>
   <p class="sub" id="hsub"></p>
+  <button class="bell" id="bell" type="button" data-x="inbox" aria-label="Messages" hidden></button>
 </header>
 <main>
+  <div class="note" id="off" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 4-2.4M19 12a10 10 0 0 0-5-2.7M12 19v.5"/></svg><span>Tu es hors ligne. Tes réservations et tes QR codes restent disponibles.</span></div>
   <section id="v-client">
     <div class="z">
       <div class="seg three" role="group" aria-label="Affichage">
@@ -520,11 +548,18 @@ h1{font-weight:800}
     <div id="meClient">
     <div class="level" id="level"></div>
     <div class="stats" id="mestats"></div>
+    <div id="goal"></div>
     <h2>Badges</h2>
     <div class="badges" id="badges"></div>
     </div>
     <h2>Mon profil</h2>
     <form id="acctForm" class="group"></form>
+    <div id="refBox"></div>
+    <h2>Langue</h2>
+    <div class="seg" role="group" aria-label="Langue" id="langSeg" style="margin-top:0" data-nt>
+      <button type="button" data-x="lang" data-v="fr" aria-pressed="true">Français</button>
+      <button type="button" data-x="lang" data-v="en" aria-pressed="false">English</button>
+    </div>
     <h2>Taille du texte</h2>
     <div class="seg three" role="group" aria-label="Taille du texte" id="zoomSeg" style="margin-top:0">
       <button data-zoom="1" aria-pressed="true">Normal</button>
@@ -553,10 +588,12 @@ h1{font-weight:800}
     <label for="shop">Commerce</label>
     <div class="group"><select id="shop"></select></div>
     <div id="proBanner"></div>
+    <div id="guide"></div>
     <div class="stats" id="stats"></div>
     <div id="proCharts"></div>
 
-    <h2>Valider un retrait</h2>
+    <div id="proIssues"></div>
+    <h2 id="scanH">Valider un retrait</h2>
     <div class="group" id="codeBox">
       <div class="it">
         <button class="btn dark full" id="scanBtn" type="button"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Scanner le QR code du client</button>
@@ -569,8 +606,11 @@ h1{font-weight:800}
       <div id="pending"></div>
     </div>
 
+    <div id="redo"></div>
+
     <h2>Mes offres en cours</h2>
     <div class="group" id="myoffers"></div>
+    <div id="scheds"></div>
 
     <h2>Remettre en vente</h2>
     <div class="group" id="past"></div>
@@ -578,8 +618,10 @@ h1{font-weight:800}
     <h2>Avis clients</h2>
     <div id="proReviews"></div>
 
-    <h2>Publier un invendu</h2>
-    <form id="pub">
+    <h2 id="pubH">Publier un invendu</h2>
+    <p class="meta" style="margin:0 4px">Modèles tout prêts :</p>
+    <div class="chips wrap" id="tplRow"></div>
+    <form id="pub" style="margin-top:10px">
       <div class="group">
         <input id="f-title" placeholder="Produit, ex. 6 croissants au beurre" maxlength="60" required aria-label="Produit">
         <div class="it" style="padding:0"><textarea id="f-desc" maxlength="160" placeholder="Détails (facultatif)" aria-label="Détails"></textarea></div>
@@ -601,6 +643,8 @@ h1{font-weight:800}
         <label><input type="checkbox" id="f-t-halal">Halal</label>
         <label><input type="checkbox" id="f-t-sg">Sans gluten</label>
       </div>
+      <label>Allergènes (obligatoire)</label>
+      <div class="group checks" id="f-allerg"></div>
       <div class="two">
         <div><label for="f-old">Prix normal (€)</label><input id="f-old" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
         <div><label for="f-price">Prix VoisiDrop (€)</label><input id="f-price" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
@@ -609,13 +653,29 @@ h1{font-weight:800}
         <div><label for="f-from">Retrait de</label><input id="f-from" type="time" value="18:30" required></div>
         <div><label for="f-to">Jusqu'à</label><input id="f-to" type="time" value="19:30" required></div>
       </div>
-      <label>Aperçu : ce que verront les clients</label>
-      <div id="pubPreview"></div>
       <label for="f-qty">Quantité</label>
       <input id="f-qty" type="number" inputmode="numeric" min="1" max="99" value="3" required>
+      <label>Ce que tu gagnes</label>
+      <div class="group"><div class="it" id="advice" aria-live="polite"></div></div>
+      <label>Programmation</label>
+      <div class="group checks" style="grid-template-columns:1fr"><label><input type="checkbox" id="f-sch">Publier ce panier automatiquement</label></div>
+      <div id="schBox" hidden>
+        <label>Jours</label>
+        <div class="chips wrap" id="f-days"></div>
+        <label for="f-at">Heure de publication</label>
+        <input id="f-at" type="time" value="18:00">
+      </div>
+      <label>Aperçu : ce que verront les clients</label>
+      <div id="pubPreview"></div>
       <p class="err" id="pubErr"></p>
       <button class="btn full" type="submit" id="pubBtn" style="margin-top:6px">Publier l'offre</button>
     </form>
+
+    <h2>Relevé du mois</h2>
+    <div class="group" id="releve"></div>
+
+    <h2 id="posterH">Affiche pour ta vitrine</h2>
+    <div class="group"><div class="it"><p style="margin:0 0 10px">Une affiche avec un QR code, pour que tes clients découvrent tes invendus.</p><button class="btn dark full" type="button" data-x="poster">Créer mon affiche</button></div></div>
 
     <h2>Être mis en avant</h2>
     <div class="group" id="boost"></div>
@@ -680,19 +740,21 @@ const LIB = {
   jsqr: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
   qrgen: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
 };
+let LANG = 'fr', LOC = 'fr-FR', DEC = ',';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
-const eur = n => (Math.round(n*100)/100).toLocaleString('fr-FR', {style:'currency', currency:'EUR'});
+const eur = n => (Math.round(n*100)/100).toLocaleString(LOC, {style:'currency', currency:'EUR'});
 const uid = () => Math.random().toString(36).slice(2, 10);
 const mkCode = () => Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h*60 + m; };
 const fromMin = m => { m = Math.max(0, Math.min(1439, Math.round(m))); return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); };
 const nowMin = () => { const d = new Date(); return d.getHours()*60 + d.getMinutes(); };
-const hhmm = ts => new Date(ts).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+const hhmm = ts => new Date(ts).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'});
 const dur = m => m < 60 ? m + ' min' : Math.floor(m/60) + ' h' + (m%60 ? ' ' + String(m%60).padStart(2,'0') : '');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let COMMISSION = 0.10, BOOST_PRICE = 4.99, MAX_BOOST = 3;
+const dec1 = n => n.toFixed(1).replace('.', DEC);
 const KG_PER_ITEM = 0.3, CO2_PER_KG = 2.5, REVIEW_WINDOW = 48 * 3600 * 1000;
 const ICON = {
   heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -709,6 +771,7 @@ const ICON = {
   info: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>'
 };
 const TAGS = {vege:'Végétarien', vegan:'Vegan', halal:'Halal', sg:'Sans gluten'};
+const ALLERG = {gluten:'Gluten', lait:'Lait', oeuf:'Œufs', coque:'Fruits à coque', arach:'Arachides', soja:'Soja', sesame:'Sésame', poisson:'Poisson', crust:'Crustacés', moll:'Mollusques', celeri:'Céleri', mout:'Moutarde', sulf:'Sulfites', lupin:'Lupin'};
 const RV_TAGS = ['Généreux', 'Très frais', 'Accueil sympa', 'Bon rapport qualité-prix', 'Bien emballé'];
 const METHODS = {applepay:{l:'Apple Pay', logo:'<span class="mlogo ap">Pay</span>'}, card:{l:'Carte •••• 4242', logo:'<span class="mlogo cb">CB</span>'}};
 
@@ -745,6 +808,856 @@ const UNS = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w || 480}&q=
 const imgTag = src => `<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
 const shopLogo = s => `<div class="slogo" style="background:color-mix(in srgb,${CATS[s.cat] ? CATS[s.cat].c : '#c9864f'} 24%,var(--surf))">${art(s.cat)}</div>`;
 
+/* ---------- Langue : l'app est écrite en français, l'anglais est appliqué à l'affichage ---------- */
+const EN = {
+  "Les invendus de ton quartier":"Your neighbourhood's unsold food",
+  "Installe VoisiDrop : touche":"Install VoisiDrop: tap",
+  "Partager":"Share",
+  "puis":"then",
+  "Sur l'écran d'accueil":"Add to Home Screen",
+  "Masquer":"Hide",
+  "Offres":"Offers",
+  "Liste":"List",
+  "Carte":"Map",
+  "Photos":"Photos",
+  "Affichage":"View",
+  "Rechercher":"Search",
+  "Rechercher une offre":"Search offers",
+  "Trier par":"Sort by",
+  "Recommandé":"Recommended",
+  "Fin du retrait":"Pickup end",
+  "Distance":"Distance",
+  "Prix":"Price",
+  "Réduction":"Discount",
+  "Mieux notés":"Top rated",
+  "Régime alimentaire":"Diet",
+  "Tous régimes":"All diets",
+  "Végétarien":"Vegetarian",
+  "Vegan":"Vegan",
+  "Halal":"Halal",
+  "Sans gluten":"Gluten-free",
+  "Commerces et offres d'exemple, enregistrés sur ce téléphone. Photos d'exemple : Unsplash. Glisse une offre pour l'ajouter aux favoris, tire la liste pour l'actualiser.":"Sample shops and offers, saved on this phone. Sample photos: Unsplash. Swipe an offer to add it to favourites, pull the list to refresh.",
+  "Carte des commerces":"Map of shops",
+  "Me localiser":"Find me",
+  "Commerces d'exemple placés autour de ta position, ou de Paris si tu ne te localises pas.":"Sample shops placed around your location, or around Paris if you don't share it.",
+  "En cours":"Current",
+  "Historique":"History",
+  "Mes économies":"My savings",
+  "économisés grâce aux invendus":"saved thanks to unsold food",
+  "Badges":"Badges",
+  "Mon profil":"My profile",
+  "Langue":"Language",
+  "Taille du texte":"Text size",
+  "Normal":"Normal",
+  "Grand":"Large",
+  "Très grand":"Extra large",
+  "Sauvegarde":"Backup",
+  "Copie ce code et garde-le dans tes Notes : il permet de retrouver toutes tes données de test après une réinstallation.":"Copy this code and keep it in your Notes: it brings back all your test data after a reinstall.",
+  "Copier ma sauvegarde":"Copy my backup",
+  "Colle ici un code de sauvegarde":"Paste a backup code here",
+  "Code de sauvegarde à restaurer":"Backup code to restore",
+  "Restaurer":"Restore",
+  "Aide":"Help",
+  "Revoir le guide de démarrage":"See the welcome guide again",
+  "Compte":"Account",
+  "Mode test : comptes, e-mails et paiements simulés, aucun argent réel.":"Test mode: accounts, emails and payments are simulated, no real money.",
+  "Réinitialiser la démo":"Reset the demo",
+  "Version":"Version",
+  "Commerce":"Shop",
+  "Valider un retrait":"Confirm a pickup",
+  "Scanner le QR code du client":"Scan the customer's QR code",
+  "Ou tape le code, ex. K7PX":"Or type the code, e.g. K7PX",
+  "Code de retrait":"Pickup code",
+  "Valider":"Confirm",
+  "Mes offres en cours":"My live offers",
+  "Remettre en vente":"Sell again",
+  "Avis clients":"Customer reviews",
+  "Publier un invendu":"Post unsold food",
+  "Produit, ex. 6 croissants au beurre":"Product, e.g. 6 butter croissants",
+  "Produit":"Product",
+  "Détails (facultatif)":"Details (optional)",
+  "Détails":"Details",
+  "Photo (facultatif)":"Photo (optional)",
+  "Aperçu de la photo":"Photo preview",
+  "Enlever la photo":"Remove photo",
+  "Catégorie":"Category",
+  "Boulangerie":"Bakery",
+  "Pâtisserie":"Pastry shop",
+  "Pizzeria":"Pizzeria",
+  "Traiteur":"Deli",
+  "Primeur":"Greengrocer",
+  "Étiquettes alimentaires":"Food labels",
+  "Prix normal (€)":"Regular price (€)",
+  "Prix VoisiDrop (€)":"VoisiDrop price (€)",
+  "Retrait de":"Pickup from",
+  "Jusqu'à":"Until",
+  "Aperçu : ce que verront les clients":"Preview: what customers will see",
+  "Quantité":"Quantity",
+  "Publier l'offre":"Post the offer",
+  "Être mis en avant":"Get featured",
+  "Réservations":"Bookings",
+  "Profil":"Profile",
+  "Admin":"Admin",
+  "Détail":"Details",
+  "Scanner un QR code":"Scan a QR code",
+  "Scanner le QR code":"Scan the QR code",
+  "Fermer":"Close",
+  "Prendre une photo du QR code":"Take a photo of the QR code",
+  "QR code de retrait":"Pickup QR code",
+  "Connexion":"Sign in",
+  "Guide de démarrage":"Welcome guide",
+  "Les invendus près de toi":"Unsold food near you",
+  "Chaque soir, les commerces de ton quartier publient ce qu'il leur reste, à prix réduit.":"Every evening, shops in your neighbourhood post what they have left, at a reduced price.",
+  "Réserve et paie en ligne":"Book and pay online",
+  "Le montant est seulement bloqué. Il n'est prélevé qu'au moment du retrait.":"The amount is only held. You are charged when you pick up.",
+  "Montre ton QR code":"Show your QR code",
+  "Le commerçant le scanne, tu récupères ton panier. Ensuite, laisse un avis.":"The shop scans it and you get your bag. Then leave a review.",
+  "Continuer":"Continue",
+  "Commencer":"Get started",
+  "Passer":"Skip",
+  "Annuler":"Cancel",
+  "Généreux":"Generous",
+  "Très frais":"Very fresh",
+  "Accueil sympa":"Friendly welcome",
+  "Bon rapport qualité-prix":"Good value",
+  "Bien emballé":"Well packed",
+  "Carte •••• 4242":"Card •••• 4242",
+  "6 croissants au beurre":"6 butter croissants",
+  "Cuits ce matin, parfaits réchauffés 3 min au four.":"Baked this morning, perfect after 3 min in the oven.",
+  "2 baguettes tradition":"2 traditional baguettes",
+  "De la dernière fournée.":"From the last batch.",
+  "Pizza margherita entière":"Whole margherita pizza",
+  "Pâte maison, à réchauffer.":"Homemade dough, to reheat.",
+  "Panier fruits et légumes 3 kg":"3 kg fruit and veg bag",
+  "Fruits un peu abîmés mais délicieux : pommes, tomates, courgettes.":"Slightly bruised but delicious: apples, tomatoes, courgettes.",
+  "2 parts de lasagnes":"2 portions of lasagne",
+  "Faites maison aujourd'hui.":"Homemade today.",
+  "Box 4 pâtisseries":"Box of 4 pastries",
+  "Éclairs, tartelettes, selon le reste du jour.":"Éclairs, tartlets, depending on what's left.",
+  "Salade composée":"Mixed salad",
+  "Quinoa, feta, crudités.":"Quinoa, feta, raw vegetables.",
+  "5 pains au chocolat":"5 pains au chocolat",
+  "1 pain de campagne":"1 country loaf",
+  "Sponsorisé":"Sponsored",
+  "Bientôt fini":"Ending soon",
+  "Dernier":"Last one",
+  "Nouveau":"New",
+  "Top commerce":"Top shop",
+  "Terminée":"Ended",
+  "Tout":"All",
+  "Favoris":"Favourites",
+  "Favori":"Favourite",
+  "Retirer":"Remove",
+  "Épuisé":"Sold out",
+  "1 restant":"1 left",
+  "Tout voir":"See all",
+  "Ce soir près de toi":"Tonight near you",
+  "Toutes les offres":"All offers",
+  "Essaie un autre mot, ou regarde toutes les offres.":"Try another word, or browse all offers.",
+  "Effacer la recherche":"Clear search",
+  "Tes commerces favoris n'ont pas d'offre en ce moment.":"Your favourite shops have no offers right now.",
+  "Voir toutes les offres":"See all offers",
+  "Aucun favori pour l'instant.":"No favourites yet.",
+  "Touche le cœur d'une offre pour suivre un commerce.":"Tap the heart on an offer to follow a shop.",
+  "Découvrir les offres":"Browse offers",
+  "Voir tous les régimes":"See all diets",
+  "Pas d'offre ici pour le moment.":"No offers here right now.",
+  "Aucune offre en ce moment.":"No offers right now.",
+  "Les commerces publient surtout en fin de journée.":"Shops mostly post at the end of the day.",
+  "Actualiser":"Refresh",
+  "À retirer":"To pick up",
+  "Récupéré":"Picked up",
+  "Annulé":"Cancelled",
+  "Non récupéré":"Not picked up",
+  "À noter":"To review",
+  "Comment était ton panier ?":"How was your bag?",
+  "Note":"Rating",
+  "1 étoile":"1 star",
+  "Un commentaire ? (facultatif)":"A comment? (optional)",
+  "Commentaire":"Comment",
+  "Publier l'avis":"Post review",
+  "Avis vérifié : seuls les clients qui ont récupéré leur panier peuvent noter.":"Verified review: only customers who picked up their bag can rate.",
+  "En route":"On the way",
+  "Le commerçant sait que tu arrives.":"The shop knows you're coming.",
+  "Touche le QR code pour l'agrandir au comptoir":"Tap the QR code to enlarge it at the counter",
+  "Je ne viens plus tout de suite":"I'm not coming right now",
+  "J'arrive":"I'm on my way",
+  "Le créneau a commencé : la réservation ne peut plus être annulée.":"The pickup window has started: the booking can no longer be cancelled.",
+  "Aucune réservation en cours.":"No current bookings.",
+  "Choisis un panier près de chez toi.":"Choose a bag near you.",
+  "Voir les offres":"See offers",
+  "Annulé par le commerce":"Cancelled by the shop",
+  "Annulé par VoisiDrop":"Cancelled by VoisiDrop",
+  "Tes réservations passées apparaîtront ici, mois par mois.":"Your past bookings will appear here, month by month.",
+  "Nouveau sauveur":"New saver",
+  "Sauveur débutant":"Beginner saver",
+  "Sauveur confirmé":"Experienced saver",
+  "Héros anti-gaspi":"Food-waste hero",
+  "Légende du quartier":"Local legend",
+  "Paniers sauvés":"Bags saved",
+  "Argent économisé":"Money saved",
+  "Nourriture sauvée":"Food saved",
+  "CO₂ évité":"CO₂ avoided",
+  "Premier panier":"First bag",
+  "Réserver une fois":"Book once",
+  "Explorateur":"Explorer",
+  "3 commerces différents":"3 different shops",
+  "Fidèle":"Loyal",
+  "3 paniers au même endroit":"3 bags at the same place",
+  "Oiseau de nuit":"Night owl",
+  "Réserver après 21 h":"Book after 9 pm",
+  "Économe":"Thrifty",
+  "20 € économisés":"€20 saved",
+  "5 kg sauvés":"5 kg saved",
+  "Sauver 5 kg":"Save 5 kg",
+  "Habitué":"Regular",
+  "Suivre 3 commerces":"Follow 3 shops",
+  "Critique":"Critic",
+  "Laisser 3 avis":"Leave 3 reviews",
+  "Ambassadeur":"Ambassador",
+  "Parrainer un ami":"Refer a friend",
+  "+ Ajouter un commerce":"+ Add a shop",
+  "En attente de validation.":"Awaiting approval.",
+  "L'équipe VoisiDrop vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.":"The VoisiDrop team is checking your shop. You can already prepare your offers: they will be visible once approved.",
+  "Inscription refusée.":"Registration refused.",
+  "Contacte le support VoisiDrop pour en savoir plus.":"Contact VoisiDrop support to find out more.",
+  "Commerce suspendu.":"Shop suspended.",
+  "Tes offres ne sont plus visibles. Contacte le support VoisiDrop.":"Your offers are no longer visible. Contact VoisiDrop support.",
+  "Paniers remis aujourd'hui":"Bags handed over today",
+  "Encaissé":"Collected",
+  "Tu reçois":"You receive",
+  "Bloqué en attente de retrait":"Held until pickup",
+  "Plus de stock : annuler et rembourser":"Out of stock: cancel and refund",
+  "Remis":"Handed over",
+  "Retirer l'offre":"Remove offer",
+  "Retirer une unité":"Remove one",
+  "Ajouter une unité":"Add one",
+  "Aucune offre en cours. Les offres se ferment toutes seules à la fin du créneau de retrait.":"No live offers. Offers close on their own at the end of the pickup window.",
+  "Remettre ce soir":"Sell again tonight",
+  "Tes offres terminées apparaîtront ici : tu pourras les remettre en vente en un clic.":"Your ended offers will appear here: you can sell them again in one tap.",
+  "Signalé à la modération":"Reported to moderators",
+  "Signaler cet avis":"Report this review",
+  "Ta réponse":"Your reply",
+  "Répondre publiquement (une seule fois)":"Reply publicly (once only)",
+  "Réponse à l'avis":"Reply to the review",
+  "Publier la réponse":"Post reply",
+  "Pas encore d'avis.":"No reviews yet.",
+  "Ils arrivent après chaque retrait validé.":"They come in after each confirmed pickup.",
+  "Boost actif":"Boost active",
+  "Désactiver le Boost":"Turn off Boost",
+  "Boost":"Boost",
+  "/mois":"/month",
+  "Activer le Boost (test)":"Turn on Boost (test)",
+  "Auj.":"Today",
+  "Aujourd'hui":"Today",
+  "Ventes de la semaine":"This week's sales",
+  "Ventes des 7 derniers jours":"Sales over the last 7 days",
+  "Barres claires : jours d'exemple. Touche une barre pour le détail.":"Light bars: sample days. Tap a bar for details.",
+  "Touche une barre pour le détail.":"Tap a bar for details.",
+  "Paniers du jour":"Today's bags",
+  "Récupérés":"Picked up",
+  "En attente":"Waiting",
+  "Non récupérés":"Not picked up",
+  "Annulés":"Cancelled",
+  "Pas encore de panier aujourd'hui.":"No bags yet today.",
+  "Nom du produit":"Product name",
+  "Montre ton QR code au comptoir.":"Show your QR code at the counter.",
+  "Ton compte et tes réglages.":"Your account and settings.",
+  "Mon commerce":"My shop",
+  "Publie, valide les retraits, encaisse.":"Post, confirm pickups, get paid.",
+  "Administration":"Administration",
+  "Vue d'ensemble de VoisiDrop.":"VoisiDrop overview.",
+  "Chargement de la carte…":"Loading the map…",
+  "La carte a besoin d'une connexion internet.":"The map needs an internet connection.",
+  "Pas d'offre en ce moment.":"No offers right now.",
+  "Suivi":"Following",
+  "Suivre":"Follow",
+  "Avis":"Reviews",
+  "La localisation n'est pas disponible sur cet appareil.":"Location is not available on this device.",
+  "Recherche de ta position…":"Finding your location…",
+  "Position trouvée : les commerces d'exemple sont placés autour de toi.":"Location found: the sample shops are placed around you.",
+  "Position refusée ou introuvable. Autorise-la dans Réglages, Safari, Localisation.":"Location denied or not found. Allow it in Settings, Safari, Location.",
+  "‹ Retour":"‹ Back",
+  "C'est réservé":"It's booked",
+  "Voir mes réservations":"See my bookings",
+  "Paiement en cours":"Payment in progress",
+  "Paiement en cours…":"Payment in progress…",
+  "Ne ferme pas l'app.":"Don't close the app.",
+  "Paiement":"Payment",
+  "Retrait":"Pickup",
+  "Prix normal":"Regular price",
+  "Total":"Total",
+  "Moyen de paiement":"Payment method",
+  "Le montant est":"The amount is",
+  "bloqué":"held",
+  "Mode test : paiement simulé, aucun argent réel n'est débité.":"Test mode: simulated payment, no real money is charged.",
+  "Retrait aujourd'hui":"Pickup today",
+  "Adresse":"Address",
+  "Disponibles":"Available",
+  "Pas encore d'avis":"No reviews yet",
+  "Moins":"Less",
+  "Plus":"More",
+  "Les réservations se font avec un compte client.":"Bookings need a customer account.",
+  "Le créneau de retrait est terminé.":"The pickup window has ended.",
+  "Cette offre est épuisée.":"This offer is sold out.",
+  "Avis récents":"Recent reviews",
+  "Toi":"You",
+  "vérifié":"verified",
+  "Réponse du commerce":"Reply from the shop",
+  "Pas encore d'avis pour ce commerce.":"No reviews for this shop yet.",
+  "Les avis arrivent après chaque retrait validé.":"Reviews come in after each confirmed pickup.",
+  "QR code indisponible sans connexion : donne le code ci-dessus.":"QR code unavailable offline: give the code instead.",
+  "Ce QR code n'est pas un code VoisiDrop.":"This QR code is not a VoisiDrop code.",
+  "Préparation de la caméra…":"Starting the camera…",
+  "Le scanner a besoin d'une connexion internet la première fois. Tape le code à la place.":"The scanner needs the internet the first time. Type the code instead.",
+  "Place le QR code du client dans le cadre.":"Place the customer's QR code in the frame.",
+  "Caméra indisponible ou refusée. Prends une photo du QR code, ou tape le code.":"Camera unavailable or denied. Take a photo of the QR code, or type the code.",
+  "Pas de connexion : tape le code à la place.":"No connection: type the code instead.",
+  "Aucun QR code trouvé sur la photo. Réessaie de plus près.":"No QR code found in the photo. Try again closer up.",
+  "Photo illisible.":"Unreadable photo.",
+  "Entre le code à 4 caractères du client.":"Enter the customer's 4-character code.",
+  "Code introuvable pour ce commerce aujourd'hui.":"Code not found for this shop today.",
+  "Ce code a déjà été utilisé.":"This code has already been used.",
+  "Le créneau de cette réservation est terminé.":"This booking's pickup window has ended.",
+  "Cette réservation a été annulée.":"This booking was cancelled.",
+  "Message copié : colle-le dans une conversation.":"Message copied: paste it into a chat.",
+  "Trop tard pour republier aujourd'hui, réessaie demain.":"Too late to post again today, try tomorrow.",
+  "Cette offre n'est plus disponible.":"This offer is no longer available.",
+  "Paiement annulé : l'offre n'est plus disponible. Rien n'a été bloqué.":"Payment cancelled: the offer is no longer available. Nothing was held.",
+  "Merci, ton avis est publié.":"Thanks, your review is posted.",
+  "Écris ta réponse avant de la publier.":"Write your reply before posting it.",
+  "Réponse publiée.":"Reply posted.",
+  "Avis signalé : l'équipe VoisiDrop va le vérifier.":"Review reported: the VoisiDrop team will check it.",
+  "Le commerçant ne te voit plus en route.":"The shop no longer sees you on the way.",
+  "Le créneau a commencé : cette réservation ne peut plus être annulée.":"The pickup window has started: this booking can no longer be cancelled.",
+  "Réservation annulée.":"Booking cancelled.",
+  "L'offre n'est plus disponible.":"The offer is no longer available.",
+  "Boost activé (simulation, aucun paiement).":"Boost on (simulation, no payment).",
+  "Boost désactivé.":"Boost off.",
+  "Offre retirée.":"Offer removed.",
+  "Cette photo n'a pas pu être lue, essaie une autre.":"This photo could not be read, try another one.",
+  "Donne un nom au produit.":"Give the product a name.",
+  "Indique les deux prix.":"Enter both prices.",
+  "Le prix VoisiDrop doit être plus bas que le prix normal.":"The VoisiDrop price must be lower than the regular price.",
+  "La quantité doit être d'au moins 1.":"The quantity must be at least 1.",
+  "L'heure de fin doit être après l'heure de début.":"The end time must be after the start time.",
+  "Ce créneau est déjà passé : choisis une heure de fin plus tard.":"This window has already passed: choose a later end time.",
+  "La mémoire de l'app est pleine : retire d'anciennes offres avec photo, ou publie sans photo.":"The app's storage is full: remove old offers with photos, or post without a photo.",
+  "Offre publiée : elle est visible dans l'onglet Offres.":"Offer posted: it is visible in the Offers tab.",
+  "Sauvegarde copiée : colle-la dans tes Notes pour la garder.":"Backup copied: paste it into your Notes to keep it.",
+  "Copie automatique impossible : le code est dans la case, copie-le à la main.":"Automatic copy failed: the code is in the box, copy it by hand.",
+  "Ce code de sauvegarde n'est pas valide. Vérifie que tu l'as collé en entier.":"This backup code is not valid. Check that you pasted all of it.",
+  "Confirmer : remplacer mes données actuelles":"Confirm: replace my current data",
+  "Pas assez de place sur ce téléphone pour cette sauvegarde.":"Not enough space on this phone for this backup.",
+  "Sauvegarde restaurée.":"Backup restored.",
+  "Démo réinitialisée.":"Demo reset.",
+  "Compte client":"Customer account",
+  "Compte commerçant":"Shop account",
+  "Administrateur":"Administrator",
+  "Trop court":"Too short",
+  "Faible":"Weak",
+  "Moyen":"Fair",
+  "Bon":"Good",
+  "Excellent":"Excellent",
+  "8 caractères minimum":"At least 8 characters",
+  "Afficher":"Show",
+  "Les invendus de ton quartier, à prix réduit.":"Your neighbourhood's unsold food, at a reduced price.",
+  "Vends tes invendus du soir et réduis le gaspillage.":"Sell your evening leftovers and cut waste.",
+  "Accès réservé à l'équipe VoisiDrop.":"VoisiDrop team only.",
+  "Bienvenue sur VoisiDrop":"Welcome to VoisiDrop",
+  "Espace commerçant":"Shop area",
+  "Continuer avec Apple":"Continue with Apple",
+  "Continuer avec Google":"Continue with Google",
+  "Continuer avec un e-mail":"Continue with email",
+  "Se connecter":"Sign in",
+  "Tu es commerçant ? Inscris ton commerce":"Own a shop? Register it",
+  "‹ Espace client":"‹ Customer area",
+  "Comptes d'exemple pour tester":"Sample accounts for testing",
+  "Équipe VoisiDrop":"VoisiDrop team",
+  "Mode test : Apple et Google sont simulés, aucun e-mail n'est envoyé.":"Test mode: Apple and Google are simulated, no email is sent.",
+  "Simulation : dans la vraie app, Face ID confirme ton identifiant Apple et ces informations sont remplies toutes seules.":"Simulation: in the real app, Face ID confirms your Apple ID and this information is filled in for you.",
+  "Simulation : dans la vraie app, tu choisis ton compte Google et ces informations sont remplies toutes seules.":"Simulation: in the real app, you choose your Google account and this information is filled in for you.",
+  "Prénom":"First name",
+  "E-mail":"Email",
+  "Masquer mon e-mail":"Hide my email",
+  "Connexion administrateur":"Administrator sign-in",
+  "Ton adresse e-mail":"Your email address",
+  "Un code de sécurité te sera demandé à chaque connexion.":"You will be asked for a security code at each sign-in.",
+  "On regarde si tu as déjà un compte.":"We'll check whether you already have an account.",
+  "nom@exemple.fr":"name@example.com",
+  "Bon retour":"Welcome back",
+  "Modifier":"Edit",
+  "Mot de passe":"Password",
+  "Mot de passe oublié ?":"Forgot your password?",
+  "Créer ton compte":"Create your account",
+  "Créer ton compte commerçant":"Create your shop account",
+  "J'accepte les conditions d'utilisation et la politique de confidentialité (exemples)":"I accept the terms of use and the privacy policy (samples)",
+  "Créer mon compte":"Create my account",
+  "Vérifie ton e-mail":"Check your email",
+  "Code de sécurité":"Security code",
+  "Réinitialiser le mot de passe":"Reset password",
+  "Entre le code à 6 chiffres envoyé à":"Enter the 6-digit code sent to",
+  ". Il est valable 10 minutes.":". It is valid for 10 minutes.",
+  "Code à 6 chiffres":"6-digit code",
+  "Mode test : aucun e-mail n'est envoyé. Ton code est":"Test mode: no email is sent. Your code is",
+  "Renvoyer le code":"Resend the code",
+  "Nouveau mot de passe":"New password",
+  "Enregistrer":"Save",
+  "Encore une petite étape":"One last step",
+  "Pour te montrer les offres qui te correspondent. Tu pourras tout changer dans ton profil.":"To show you offers that suit you. You can change everything in your profile.",
+  "Ton quartier, ex. Centre-ville":"Your neighbourhood, e.g. City centre",
+  "Quartier":"Neighbourhood",
+  "C'est parti":"Let's go",
+  "Ce compte est suspendu. Contacte le support VoisiDrop.":"This account is suspended. Contact VoisiDrop support.",
+  "Aucun compte avec cet e-mail.":"No account with this email.",
+  "Entre une adresse e-mail valide, ex. nom@exemple.fr.":"Enter a valid email address, e.g. name@example.com.",
+  "Aucun compte administrateur avec cet e-mail.":"No administrator account with this email.",
+  "Trop d'essais. Réessaie dans 60 s.":"Too many attempts. Try again in 60 s.",
+  "Indique ton prénom.":"Enter your first name.",
+  "Le mot de passe doit faire au moins 8 caractères.":"The password must be at least 8 characters.",
+  "Accepte les conditions pour créer ton compte.":"Accept the terms to create your account.",
+  "Ce code a expiré. Demande un nouveau code.":"This code has expired. Request a new one.",
+  "Trop d'essais. Demande un nouveau code.":"Too many attempts. Request a new code.",
+  "Code incorrect. Vérifie les 6 chiffres.":"Wrong code. Check the 6 digits.",
+  "Mot de passe modifié.":"Password changed.",
+  "Entre une adresse e-mail valide.":"Enter a valid email address.",
+  "Les comptes administrateur se connectent par e-mail.":"Administrator accounts sign in by email.",
+  "via e-mail":"via email",
+  "Exemple":"Sample",
+  "Niveau":"Level",
+  "Niveau maximum atteint, bravo !":"Top level reached, well done!",
+  "Copier mes données":"Copy my data",
+  "Se déconnecter":"Sign out",
+  "Confirmer : supprimer définitivement mon compte":"Confirm: permanently delete my account",
+  "Supprimer mon compte":"Delete my account",
+  "Le prénom ne peut pas être vide.":"The first name can't be empty.",
+  "Profil enregistré.":"Profile saved.",
+  "Tu es déconnecté.":"You are signed out.",
+  "Tes données sont copiées : colle-les dans une note.":"Your data is copied: paste it into a note.",
+  "Copie impossible sur cet appareil.":"Copying is not possible on this device.",
+  "Touche à nouveau pour confirmer. Cette action est définitive.":"Tap again to confirm. This can't be undone.",
+  "Ton compte a été supprimé.":"Your account has been deleted.",
+  "Inscris ton commerce":"Register your shop",
+  "L'équipe VoisiDrop vérifie chaque commerce avant de le rendre visible aux clients.":"The VoisiDrop team checks every shop before customers can see it.",
+  "Nom du commerce":"Shop name",
+  "ex. Boulangerie des Lilas":"e.g. Boulangerie des Lilas",
+  "ex. 4 rue des Lilas":"e.g. 4 rue des Lilas",
+  "SIRET (14 chiffres)":"SIRET number (14 digits)",
+  "IBAN pour recevoir tes ventes (facultatif pour l'instant)":"IBAN to receive your sales (optional for now)",
+  "Mode test : seuls les 4 derniers caractères de l'IBAN sont gardés.":"Test mode: only the last 4 characters of the IBAN are kept.",
+  "Envoyer ma demande":"Send my request",
+  "Indique le nom du commerce.":"Enter the shop name.",
+  "Indique l'adresse du commerce.":"Enter the shop address.",
+  "Le SIRET doit faire 14 chiffres.":"The SIRET number must have 14 digits.",
+  "Cet IBAN n'a pas le bon format.":"This IBAN is not in the right format.",
+  "Demande envoyée : VoisiDrop va vérifier ton commerce.":"Request sent: VoisiDrop will check your shop.",
+  "Valeurs possibles : commission 0 à 50 %, Boost 0 à 100 €, 0 à 20 places.":"Allowed values: commission 0 to 50%, Boost €0 to €100, 0 to 20 slots.",
+  "Réglages enregistrés.":"Settings saved.",
+  "Actif":"Active",
+  "À valider":"To approve",
+  "Refusé":"Refused",
+  "Suspendu":"Suspended",
+  "▲ nouveau aujourd'hui":"▲ new today",
+  "= comme hier":"= same as yesterday",
+  "Volume des ventes":"Sales volume",
+  "Bloqué en attente":"Held",
+  "Clients":"Customers",
+  "Client":"Customer",
+  "Client d'exemple":"Sample customer",
+  "Commerces actifs":"Active shops",
+  "Note moyenne":"Average rating",
+  "Commerces à valider":"Shops to approve",
+  "pas encore donné":"not given yet",
+  "Refuser":"Refuse",
+  "Aucune demande en attente.":"No pending requests.",
+  "Avis signalés":"Reported reviews",
+  "signalé par le commerce":"reported by the shop",
+  "Masquer l'avis":"Hide review",
+  "Garder":"Keep",
+  "Aucun avis signalé.":"No reported reviews.",
+  "Réservations et remboursements":"Bookings and refunds",
+  "Rembourser":"Refund",
+  "Aucune réservation.":"No bookings.",
+  "Commerces":"Shops",
+  "Suspendre":"Suspend",
+  "Réactiver":"Reactivate",
+  "Comptes":"Accounts",
+  "e-mail non vérifié":"email not verified",
+  "Réglages":"Settings",
+  "Commission (%)":"Commission (%)",
+  "Prix du Boost (€/mois)":"Boost price (€/month)",
+  "Places Boost":"Boost slots",
+  "Enregistrer les réglages":"Save settings",
+  "Journal":"Log",
+  "Aucune action pour l'instant.":"No activity yet.",
+  "Avis masqué.":"Review hidden.",
+  "Avis conservé.":"Review kept.",
+  "Ancien client":"Former customer",
+  "système":"system",
+  "Tu es hors ligne. Tes réservations et tes QR codes restent disponibles.":"You are offline. Your bookings and QR codes are still available.",
+  "Messages":"Messages",
+  "Allergènes (obligatoire)":"Allergens (required)",
+  "Allergènes":"Allergens",
+  "Gluten":"Gluten",
+  "Lait":"Milk",
+  "Œufs":"Eggs",
+  "Fruits à coque":"Tree nuts",
+  "Arachides":"Peanuts",
+  "Soja":"Soya",
+  "Sésame":"Sesame",
+  "Poisson":"Fish",
+  "Crustacés":"Crustaceans",
+  "Mollusques":"Molluscs",
+  "Céleri":"Celery",
+  "Moutarde":"Mustard",
+  "Sulfites":"Sulphites",
+  "Lupin":"Lupin",
+  "Aucun de ces 14 allergènes":"None of these 14 allergens",
+  "Ce que tu gagnes":"What you earn",
+  "Programmation":"Scheduling",
+  "Publier ce panier automatiquement":"Post this bag automatically",
+  "Jours":"Days",
+  "Heure de publication":"Posting time",
+  "Modèles tout prêts :":"Ready-made templates:",
+  "Relevé du mois":"Monthly statement",
+  "Affiche pour ta vitrine":"Poster for your window",
+  "Une affiche avec un QR code, pour que tes clients découvrent tes invendus.":"A poster with a QR code, so customers discover your unsold food.",
+  "Créer mon affiche":"Create my poster",
+  "Attention à tes allergies":"Watch out for your allergies",
+  "Allergènes non indiqués":"Allergens not listed",
+  "Demande au commerçant avant de réserver.":"Ask the shop before booking.",
+  "Non indiqués : demande au commerçant":"Not listed: ask the shop",
+  "Aucun des 14 déclaré par le commerce":"None of the 14 declared by the shop",
+  "Itinéraire":"Directions",
+  "Itinéraire à pied":"Walking directions",
+  "Calendrier":"Calendar",
+  "Ajouter au calendrier":"Add to calendar",
+  "Retrait VoisiDrop":"VoisiDrop pickup",
+  "Commerce fermé":"Shop closed",
+  "Panier non conforme":"Bag not as described",
+  "Produit abîmé ou périmé":"Damaged or expired product",
+  "Allergène non signalé":"Undeclared allergen",
+  "Autre problème":"Other problem",
+  "Un problème ?":"A problem?",
+  "Problème en cours d'examen":"Problem under review",
+  "Problème réglé : remboursé":"Problem solved: refunded",
+  "Demande refusée":"Request refused",
+  "Demande refusée.":"Request refused.",
+  "Photo du problème":"Photo of the problem",
+  "Si tu n'es pas d'accord, ne fais rien : VoisiDrop tranchera.":"If you disagree, do nothing: VoisiDrop will decide.",
+  "Problèmes signalés":"Reported problems",
+  "Aucun message pour l'instant.":"No messages yet.",
+  "Active l'alerte d'un commerce pour savoir quand il publie.":"Turn on a shop's alert to know when it posts.",
+  "Mes alertes":"My alerts",
+  "Arrêter":"Stop",
+  "Ouvre la fiche d'un commerce, puis touche « M'alerter ».":"Open a shop's page, then tap “Alert me”.",
+  "Mode test : les messages s'affichent seulement dans l'app, sur ce téléphone.":"Test mode: messages only show inside the app, on this phone.",
+  "Signaler un problème":"Report a problem",
+  "Explique en quelques mots":"Explain in a few words",
+  "Ce qui s'est passé":"What happened",
+  "Le commerce ou VoisiDrop examine ta demande.":"The shop or VoisiDrop will review your request.",
+  "Envoyer la demande":"Send request",
+  "Image impossible à créer sans connexion. Réessaie avec internet.":"The image can't be created offline. Try again with internet.",
+  "Nos invendus du soir":"Tonight's unsold food",
+  "à petit prix":"at a small price",
+  "Scanne, réserve, viens chercher ton panier":"Scan, book, come and get your bag",
+  "J'ai sauvé":"I saved",
+  "paniers de la poubelle":"bags from the bin",
+  "panier de la poubelle":"bag from the bin",
+  "économisés":"saved",
+  "Objectif du mois":"Monthly goal",
+  "Objectif atteint, bravo !":"Goal reached, well done!",
+  "Encore 1 panier à sauver":"1 more bag to save",
+  "Baisser l'objectif":"Lower the goal",
+  "Augmenter l'objectif":"Raise the goal",
+  "Partager mon impact":"Share my impact",
+  "Parrainage":"Referrals",
+  "Parraine un autre commerçant : vous gagnez chacun 1 mois de Boost.":"Refer another shop: you each get 1 month of Boost.",
+  "Invite tes amis et gagne le badge Ambassadeur.":"Invite your friends and earn the Ambassador badge.",
+  "1 filleul":"1 referral",
+  "Pas encore de filleul":"No referrals yet",
+  "Tu as été parrainé. Merci !":"You were referred. Thank you!",
+  "J'ai un code":"I have a code",
+  "Code de parrainage":"Referral code",
+  "dim":"Sun",
+  "lun":"Mon",
+  "mar":"Tue",
+  "mer":"Wed",
+  "jeu":"Thu",
+  "ven":"Fri",
+  "sam":"Sat",
+  "4 viennoiseries du jour":"4 pastries of the day",
+  "Croissants, pains au chocolat, selon ce qu'il reste.":"Croissants, pains au chocolat, depending on what's left.",
+  "2 pains du jour":"2 loaves of the day",
+  "De la fournée du jour.":"From today's batch.",
+  "2 sandwichs du midi":"2 lunch sandwiches",
+  "Préparés ce matin.":"Made this morning.",
+  "Box de 4 pâtisseries":"Box of 4 pastries",
+  "Assortiment selon le reste du jour.":"Assortment depending on what's left.",
+  "3 parts de gâteau":"3 slices of cake",
+  "Faites maison.":"Homemade.",
+  "Pizza entière du jour":"Whole pizza of the day",
+  "À réchauffer 5 min au four.":"Reheat 5 min in the oven.",
+  "4 parts de pizza":"4 slices of pizza",
+  "2 plats du jour":"2 dishes of the day",
+  "Faits maison, à réchauffer.":"Homemade, to reheat.",
+  "Assortiment de salades":"Assorted salads",
+  "Préparées ce matin.":"Made this morning.",
+  "Un peu abîmés mais très bons.":"Slightly bruised but very good.",
+  "2 kg de fruits bien mûrs":"2 kg of very ripe fruit",
+  "Parfaits en compote ou en smoothie.":"Perfect for compote or smoothies.",
+  "Vente (€)":"Sale (€)",
+  "Commission (€)":"Commission (€)",
+  "Pour toi (€)":"For you (€)",
+  "Choisis un modèle de panier":"Choose a bag template",
+  "Publie ton premier panier":"Post your first bag",
+  "Valide un retrait (scan ou code)":"Confirm a pickup (scan or code)",
+  "Mets l'affiche dans ta vitrine":"Put the poster in your window",
+  "Tout est prêt, bravo !":"All set, well done!",
+  "Bien démarrer":"Getting started",
+  "Masquer le guide":"Hide the guide",
+  "Comme la dernière fois ?":"Same as last time?",
+  "Republier ce panier":"Post this bag again",
+  "Paniers programmés":"Scheduled bags",
+  "Tous les jours":"Every day",
+  "Supprimer":"Delete",
+  "Pause":"Pause",
+  "Reprendre":"Resume",
+  "Mode test : la publication se fait quand l'app est ouverte sur ce téléphone.":"Test mode: posting happens when the app is open on this phone.",
+  "Mois du relevé":"Statement month",
+  "Paniers vendus":"Bags sold",
+  "Ventes":"Sales",
+  "Commission":"Commission",
+  "Remboursé aux clients":"Refunded to customers",
+  "Pour toi":"For you",
+  "Télécharger le relevé (Excel)":"Download statement (Excel)",
+  "Relevé indicatif, ce n'est pas une facture.":"For information only, this is not an invoice.",
+  "Entre tes deux prix pour voir ce que tu gagnes.":"Enter both prices to see what you earn.",
+  "Tu gagnes par panier":"You earn per bag",
+  "Si tout est vendu":"If everything sells",
+  "Réduction un peu faible pour un invendu.":"A bit of a small discount for unsold food.",
+  "Grosse réduction : tu peux sans doute demander plus.":"Big discount: you can probably ask for more.",
+  "Bonne réduction.":"Good discount.",
+  "Programmer ce panier":"Schedule this bag",
+  "Tu es sur la liste d'attente.":"You're on the waiting list.",
+  "Tu n'es plus sur la liste d'attente.":"You're no longer on the waiting list.",
+  "Tu es sur la liste d'attente. On te prévient si un panier se libère.":"You're on the waiting list. We'll tell you if a bag becomes available.",
+  "Tout est parti. On peut te prévenir si un panier se libère.":"All gone. We can tell you if a bag becomes available.",
+  "Quitter la liste d'attente":"Leave the waiting list",
+  "Me prévenir":"Notify me",
+  "Alerte activée":"Alert on",
+  "M'alerter":"Alert me",
+  "Choisis le type de problème.":"Choose the type of problem.",
+  "Explique le problème en quelques mots.":"Explain the problem in a few words.",
+  "Cette réservation ne peut plus être signalée.":"This booking can no longer be reported.",
+  "Demande envoyée sans la photo : mémoire pleine.":"Request sent without the photo: storage full.",
+  "La mémoire de l'app est pleine.":"The app's storage is full.",
+  "Demande envoyée.":"Request sent.",
+  "Client remboursé (simulation).":"Customer refunded (simulation).",
+  "Sauve d'abord ton premier panier.":"Save your first bag first.",
+  "Mon impact":"My impact",
+  "Partager l'image":"Share the image",
+  "Image créée sur ton téléphone.":"Image created on your phone.",
+  "Rejoins-moi sur VoisiDrop pour vendre tes invendus du soir.":"Join me on VoisiDrop to sell your evening leftovers.",
+  "Rejoins-moi sur VoisiDrop : les invendus du quartier à prix cassés.":"Join me on VoisiDrop: local unsold food at low prices.",
+  "Mon code":"My code",
+  "Entre un code de parrainage.":"Enter a referral code.",
+  "Code introuvable. En mode test, le parrain doit être sur ce téléphone.":"Code not found. In test mode, the referrer must be on this phone.",
+  "C'est ton propre code.":"That's your own code.",
+  "Ce code est pour un autre type de compte.":"This code is for another type of account.",
+  "Vous êtes déjà parrain et filleul.":"You have already referred this person.",
+  "Parrainage validé : 1 mois de Boost offert.":"Referral confirmed: 1 free month of Boost.",
+  "Parrainage validé, merci !":"Referral confirmed, thank you!",
+  "Boost offert activé pour 30 jours.":"Free Boost on for 30 days.",
+  "Boost offert actif":"Free Boost active",
+  "Utiliser mon mois offert":"Use my free month",
+  "1 panier remis en vente.":"1 bag back on sale.",
+  "Modèle rempli : vérifie les prix et coche les allergènes.":"Template filled in: check the prices and tick the allergens.",
+  "Programmation supprimée.":"Schedule deleted.",
+  "Partager ou imprimer":"Share or print",
+  "Format A4. Le QR code ouvre VoisiDrop.":"A4 format. The QR code opens VoisiDrop.",
+  "Coche les allergènes, ou « Aucun de ces 14 allergènes ».":"Tick the allergens, or “None of these 14 allergens”.",
+  "Ce panier est noté « Sans gluten » mais contient du gluten.":"This bag is labelled “Gluten-free” but contains gluten.",
+  "Ce panier est noté « Vegan » mais contient un produit animal.":"This bag is labelled “Vegan” but contains an animal product.",
+  "Choisis au moins un jour de publication.":"Choose at least one posting day.",
+  "L'heure de publication doit être avant la fin du retrait.":"The posting time must be before the pickup ends.",
+  "Panier programmé, et publié pour ce soir.":"Bag scheduled, and posted for tonight.",
+  "Panier programmé.":"Bag scheduled.",
+  "Mes allergies":"My allergies",
+  "L'app te prévient si un panier en contient. Ces infos restent sur ton téléphone.":"The app warns you if a bag contains any. This information stays on your phone.",
+  "M'alerter des prochains paniers":"Alert me about new bags",
+  "Activé":"On",
+  "Désactivé":"Off"
+};
+const ENR = [
+  [/^(.+), ([^,]+), (€[\d.]+)$/, m => `${tr(m[1])}, ${m[2]}, ${m[3]}`],
+  [/^\d+ [^,]+, \d+ en attente.*$/, m => m[0].replace('non récupérés', 'not picked up').replace('récupérés', 'picked up').replace('en attente', 'waiting').replace('annulés', 'cancelled')],
+  [/^(\d+) offres? près de toi ce soir$/, m => `${m[1]} offer${m[1] === '1' ? '' : 's'} near you tonight`],
+  [/^Retrait dans (.+)$/, m => `Pickup in ${m[1]}`],
+  [/^Plus que (.+)$/, m => `${m[1]} left`],
+  [/^(\d+) restants$/, m => `${m[1]} left`],
+  [/^(\d+) sur 5$/, m => `${m[1]} out of 5`],
+  [/^(\d+) étoiles$/, m => `${m[1]} stars`],
+  [/^(Retirer|Ajouter) (.+) (?:des|aux) favoris$/, m => m[1] === 'Retirer' ? `Remove ${m[2]} from favourites` : `Add ${m[2]} to favourites`],
+  [/^Rien ne correspond à « (.+) »\.$/, m => `Nothing matches “${m[1]}”.`],
+  [/^Aucune offre « (.+) » pour le moment\.$/, m => `No “${tr(m[1].charAt(0).toUpperCase() + m[1].slice(1)).toLowerCase()}” offers right now.`],
+  [/^(\S+) bloqués, prélevés au retrait$/, m => `${m[1]} held, charged at pickup`],
+  [/^(\S+) bloqués pendant l'examen$/, m => `${m[1]} held during the review`],
+  [/^(\S+) payés$/, m => `${m[1]} paid`],
+  [/^(\S+) débloqués, rien n'a été prélevé$/, m => `${m[1]} released, nothing was charged`],
+  [/^(\S+) remboursés$/, m => `${m[1]} refunded`],
+  [/^(\S+) à payer au comptoir$/, m => `${m[1]} to pay at the counter`],
+  [/^(\S+) à encaisser au comptoir$/, m => `${m[1]} to collect at the counter`],
+  [/^Payé en ligne, (\S+) bloqués$/, m => `Paid online, ${m[1]} held`],
+  [/^depuis (.+)$/, m => `for ${m[1]}`],
+  [/^Retrait (\d\d:\d\d.*)$/i, m => `Pickup ${m[1]}`],
+  [/^Aujourd'hui, (.+)$/, m => `Today, ${m[1]}`],
+  [/^Afficher le QR code de (.+) en grand$/, m => `Show QR code ${m[1]} full size`],
+  [/^Taille actuelle : environ (\d+) Ko(.*)\.$/, m => `Current size: about ${m[1]} KB${m[2] ? ', photos included' : ''}.`],
+  [/^Commission VoisiDrop \((.+) %\)$/, m => `VoisiDrop commission (${m[1]}%)`],
+  [/^Commissions \((.+) %\)$/, m => `Commission (${m[1]}%)`],
+  [/^Boost \((\d+) actifs?\)$/, m => `Boost (${m[1]} active)`],
+  [/^(\S+)\/mois$/, m => `${m[1]}/month`],
+  [/^(\S+) au lieu de (\S+)$/, m => `${m[1]} instead of ${m[2]}`],
+  [/^(\d+) pièces?$/, m => `${m[1]} item${m[1] === '1' ? '' : 's'}`],
+  [/^(\d+) avis vérifiés?$/, m => `${m[1]} verified review${m[1] === '1' ? '' : 's'}`],
+  [/^(\d+) avis$/, m => `${m[1]} review${m[1] === '1' ? '' : 's'}`],
+  [/^(.+) apparaît en tête de liste avec la mention « Sponsorisé »\. (\S+) € par mois, sans engagement\.$/, m => `${m[1]} appears at the top of the list, marked “Sponsored”. €${m[2]} per month, no commitment.`],
+  [/^En tête de liste du quartier, sans engagement\. (\d+) commerces au plus à la fois(.*)\.$/, m => `Top of the neighbourhood list, no commitment. ${m[1]} shops at most at a time${m[2] ? ': all slots are taken, you will join the queue' : ''}.`],
+  [/^([\d.,]+) €$/, m => `€${m[1]}`],
+  [/^(.+) : (\S+), (\d+) paniers?( \(exemple\))?$/, m => `${tr(m[1])}: ${m[2]}, ${m[3]} bag${m[3] === '1' ? '' : 's'}${m[4] ? ' (sample)' : ''}`],
+  [/^(Récupérés|En attente|Non récupérés|Annulés) : (\d+)$/, m => `${EN[m[1]]}: ${m[2]}`],
+  [/^Messages : (\d+)$/, m => `Messages: ${m[1]}`],
+  [/^(\d+) offres? en ce moment, dès (\S+)$/, m => `${m[1]} offer${m[1] === '1' ? '' : 's'} now, from ${m[2]}`],
+  [/^(\d+) offres? ce soir$/, m => `${m[1]} offer${m[1] === '1' ? '' : 's'} tonight`],
+  [/^(\S+) bloqués$/, m => `${m[1]} held`],
+  [/^avec (.+)\. Ils seront prélevés quand le commerçant scannera ton QR code\. Annulation gratuite jusqu'à (.+)\.$/, m => `with ${tr(m[1])}. You will be charged when the shop scans your QR code. Free cancellation until ${m[2]}.`],
+  [/^, pas prélevé\. Il n'est prélevé que lorsque le commerçant scanne ton QR code\. Annulation gratuite jusqu'à (.+)\. Si tu ne viens pas, le panier est dû\.$/, m => `, not charged. You are only charged when the shop scans your QR code. Free cancellation until ${m[1]}. If you don't come, you still pay for the bag.`],
+  [/^Payer avec Apple Pay · (\S+)$/, m => `Pay with Apple Pay · ${m[1]}`],
+  [/^Payer · (\S+)$/, m => `Pay · ${m[1]}`],
+  [/^Réserver · (\S+)$/, m => `Book · ${m[1]}`],
+  [/^Ce code est pour (.+), pas pour ce commerce\.$/, m => `This code is for ${m[1]}, not for this shop.`],
+  [/^Retrait (\w+) validé · (\S+) prélevés, (\S+) pour toi\.$/, m => `Pickup ${m[1]} confirmed · ${m[2]} charged, ${m[3]} for you.`],
+  [/^Retrait (\w+) validé · (\S+) à encaisser\.$/, m => `Pickup ${m[1]} confirmed · ${m[2]} to collect.`],
+  [/^Remis en vente : (.+), retrait (.+)\.$/, m => `Back on sale: ${tr(m[1])}, pickup ${m[2]}.`],
+  [/^(.+) ajouté aux favoris\.$/, m => `${m[1]} added to favourites.`],
+  [/^(.+) retiré des favoris\.$/, m => `${m[1]} removed from favourites.`],
+  [/^(.+) sait que tu es en route\.$/, m => `${m[1]} knows you're on the way.`],
+  [/^Réservation annulée : (\S+) débloqués\.$/, m => `Booking cancelled: ${m[1]} released.`],
+  [/^Réservation (\w+) annulée, le client est remboursé\.$/, m => `Booking ${m[1]} cancelled, the customer is refunded.`],
+  [/^Réservation (\w+) annulée\.$/, m => `Booking ${m[1]} cancelled.`],
+  [/^Publier l'offre à −(\d+) %$/, m => `Post the offer at −${m[1]}%`],
+  [/^Bon retour, (.+)$/, m => `Welcome back, ${m[1]}`],
+  [/^Renvoyer le code dans (\d+) s$/, m => `Resend the code in ${m[1]} s`],
+  [/^Mode test : code envoyé à (.+)\.$/, m => `Test mode: code sent to ${m[1]}.`],
+  [/^Bonjour (.+) !$/, m => `Hello ${m[1]}!`],
+  [/^Trop d'essais\. Réessaie dans (\d+) s\.$/, m => `Too many attempts. Try again in ${m[1]} s.`],
+  [/^Ce compte a été créé avec (.+)\. Utilise ce bouton, ou crée un mot de passe avec « Mot de passe oublié »\.$/, m => `This account was created with ${m[1].replace(' ou ', ' or ')}. Use that button, or create a password with “Forgot your password?”.`],
+  [/^Mot de passe incorrect\.(?: Encore (\d+) essais?\.)?$/, m => `Wrong password.${m[1] ? ` ${m[1]} attempt${m[1] === '1' ? '' : 's'} left.` : ''}`],
+  [/^Niveau (\d+), (\d+) % vers le suivant$/, m => `Level ${m[1]}, ${m[2]}% to the next one`],
+  [/^Encore (\d+) paniers? pour devenir « (.+) »$/, m => `${m[1]} more bag${m[1] === '1' ? '' : 's'} to become “${tr(m[2])}”`],
+  [/^Encore (\d+) paniers à sauver$/, m => `${m[1]} more bags to save`],
+  [/^([▲▼] \d+) % vs hier$/, m => `${m[1]}% vs yesterday`],
+  [/^Par (.+)$/, m => `By ${tr(m[1])}`],
+  [/^via (.+)$/, m => `via ${m[1].replace('e-mail', 'email')}`],
+  [/^IBAN (.+)$/, m => `IBAN ${tr(m[1])}`],
+  [/^(.+) est validé et visible par les clients\.$/, m => `${m[1]} is approved and visible to customers.`],
+  [/^Inscription de (.+) refusée\.$/, m => `Registration of ${m[1]} refused.`],
+  [/^(.+) est suspendu : ses offres sont masquées\.$/, m => `${m[1]} is suspended: its offers are hidden.`],
+  [/^Compte de (.+) suspendu\.$/, m => `${m[1]}'s account is suspended.`],
+  [/^Compte de (.+) réactivé\.$/, m => `${m[1]}'s account is active again.`],
+  [/^(.+) est réactivé\.$/, m => `${m[1]} is active again.`],
+  [/^(\S+) remboursés au client \(simulation\)\.$/, m => `${m[1]} refunded to the customer (simulation).`],
+  [/^Contient : (.+)$/, m => `Contains: ${m[1].toLowerCase()}`],
+  [/^(.+) vient de publier : (.+)$/, m => `${m[1]} just posted: ${tr(m[2])}`],
+  [/^Un panier s'est libéré : (.+)$/, m => `A bag is available again: ${tr(m[1])}`],
+  [/^Ta demande est acceptée : (.+) rendus\.$/, m => `Your request is accepted: ${m[1].replace(/^([\d.,]+) €$/, (x, n) => '€' + n.replace(',', '.'))} returned.`],
+  [/^Ta demande a été refusée : (.+)$/, m => `Your request was refused: ${tr(m[1])}`],
+  [/^Si elle est acceptée, tu récupères (\S+)\.$/, m => `If it is accepted, you get ${m[1]} back.`],
+  [/^(\d+) filleuls$/, m => `${m[1]} referrals`],
+  [/^(.+) a utilisé ton code de parrainage\.$/, m => `${m[1]} used your referral code.`],
+  [/^Alerte activée : (.+)$/, m => `Alert on: ${m[1]}`],
+  [/^Alerte arrêtée : (.+)$/, m => `Alert off: ${m[1]}`],
+  [/^Republier les (\d+) paniers$/, m => `Post all ${m[1]} bags again`],
+  [/^(\d+) paniers remis en vente\.$/, m => `${m[1]} bags back on sale.`],
+  [/^publié à (.+)$/, m => `posted at ${m[1]}`],
+  [/^(\d+) en attente$/, m => `${m[1]} waiting`],
+  [/^Mettre (\S+) \(moitié prix\)$/, m => `Set ${m[1]} (half price)`],
+  [/^Jusqu'au (.+), grâce au parrainage\.$/, m => `Until ${m[1]}, thanks to your referral.`],
+  [/^([−▲▼]? ?[\d.,]+) %$/, m => `${m[1]}%`],
+  [/^(\d+) × (.+)$/, m => `${m[1]} × ${tr(m[2])}`],
+  [/^Commerce (validé|refusé|suspendu|réactivé) : (.+)$/, m => `Shop ${{validé:'approved', refusé:'refused', suspendu:'suspended', réactivé:'reactivated'}[m[1]]}: ${m[2]}`],
+  [/^Compte (suspendu|réactivé) : (.+)$/, m => `Account ${m[1] === 'suspendu' ? 'suspended' : 'reactivated'}: ${m[2]}`],
+  [/^Demande d'inscription : (.+)$/, m => `Registration request: ${m[1]}`],
+  [/^Nouveau compte (client|commerçant) via (.+)$/, m => `New ${m[1] === 'client' ? 'customer' : 'shop'} account via ${m[2].replace('e-mail', 'email')}`],
+  [/^Compte supprimé par son titulaire$/, () => 'Account deleted by its owner'],
+  [/^Problème signalé : (.+)$/, m => `Problem reported: ${m[1]}`],
+  [/^Problème (\w+) : (remboursé|refusé)$/, m => `Problem ${m[1]}: ${m[2] === 'refusé' ? 'refused' : 'refunded'}`],
+  [/^Remboursement (\w+) : (.+)$/, m => `Refund ${m[1]}: ${m[2]}`],
+  [/^Réservation annulée : (\w+)$/, m => `Booking cancelled: ${m[1]}`],
+  [/^Avis (signalé par|masqué|conservé après signalement) \(?(.+?)\)?$/, m => `Review ${{'signalé par':'reported by', masqué:'hidden:'}[m[1]] || 'kept:'} ${m[2]}`],
+  [/^Réglages : commission (.+) %, Boost (.+), (\d+) places$/, m => `Settings: commission ${m[1]}%, Boost ${m[2]}, ${m[3]} slots`]
+];
+
+const trMemo = new Map();
+function trOne(s) {
+  if (Object.hasOwn(EN, s)) return EN[s];
+  for (const [re, f] of ENR) { const m = re.exec(s); if (m) return f(m); }
+  return null;
+}
+function tr(raw) {
+  if (!/[A-Za-zÀ-ÿ€%]/.test(raw)) return raw;
+  if (trMemo.has(raw)) return trMemo.get(raw);
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw), c = m[2].replace(/\s+/g, ' ');
+  let r = trOne(c);
+  if (r === null && /·/.test(c)) r = c.split(/( ?· ?)/).map(x => /^ ?· ?$/.test(x) || !x ? x : trOne(x) ?? x).join('');
+  const out = r === null ? raw : m[1] + r + m[3];
+  if (trMemo.size > 4000) trMemo.clear();
+  trMemo.set(raw, out);
+  return out;
+}
+const T = s => LANG === 'en' ? tr(s) : s;
+function langVars() { LANG = S.lang === 'en' ? 'en' : 'fr'; LOC = LANG === 'en' ? 'en-GB' : 'fr-FR'; DEC = LANG === 'en' ? '.' : ','; document.documentElement.lang = LANG; }
+const orig = new WeakMap(), ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+function eachText(root, f) {
+  const ok = p => p && !p.closest('script,style,textarea,[data-nt]');
+  if (root.nodeType === 3) { if (ok(root.parentElement)) f(root, '', root.data, v => { root.data = v; }); return; }
+  if (root.nodeType !== 1) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = root; n; n = w.nextNode()) {
+    if (n.nodeType === 3) { if (ok(n.parentElement)) f(n, '', n.data, v => { n.data = v; }); }
+    else for (const a of ATTRS) if (n.hasAttribute(a) && !n.closest('[data-nt]')) f(n, a, n.getAttribute(a), v => n.setAttribute(a, v));
+  }
+}
+function toEn(root) {
+  eachText(root, (n, a, v, set) => {
+    const o = orig.get(n) || {}; if (o[a] && o[a].en === v) return;
+    const en = tr(v); if (en === v) return;
+    o[a] = {fr:v, en}; orig.set(n, o); set(en);
+  });
+}
+const toFr = root => eachText(root, (n, a, v, set) => { const o = orig.get(n); if (o && o[a] && o[a].en === v) set(o[a].fr); });
+const langObs = new MutationObserver(ms => {
+  for (const m of ms) {
+    if (m.type === 'childList') m.addedNodes.forEach(toEn);
+    else if (m.type === 'characterData') toEn(m.target);
+    else eachText(m.target, (n, a, v, set) => { if (n === m.target && a === m.attributeName) { const en = tr(v), o = orig.get(n) || {}; if (en !== v) { o[a] = {fr:v, en}; orig.set(n, o); set(en); } } });
+  }
+});
+function langStart() {
+  langObs.disconnect();
+  document.querySelectorAll('#langSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === LANG)));
+  if (LANG !== 'en') return;
+  toEn(document.body);
+  langObs.observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:ATTRS});
+}
+function setLang(l) {
+  S.lang = l; save(); langObs.disconnect(); toFr(document.body); langVars();
+  $('#acctForm').innerHTML = ''; drawDays();
+  if (!$('#auth').hidden) drawAuth();
+  render(); updPreview(); pubLabel(); langStart();
+}
+
 const libs = {};
 function lib(src, css) {
   if (libs[src]) return libs[src];
@@ -759,6 +1672,7 @@ function lib(src, css) {
 /* Démo : créneaux placés autour de l'heure actuelle pour que les offres d'exemple restent visibles */
 const SEEDT = {o1:[-20,60], o2:[10,75], o3:[90,150], o4:[-40,25], o5:[30,100], o6:[0,45], o7:[20,90]};
 const SEEDTAGS = {o1:['vege'], o2:['vege','vegan'], o3:['vege'], o4:['vege','vegan','halal','sg'], o5:[], o6:['vege'], o7:['vege','sg']};
+const SEEDALG = {o1:['gluten','lait','oeuf'], o2:['gluten'], o3:['gluten','lait'], o4:[], o5:['gluten','lait','oeuf','celeri'], o6:['gluten','lait','oeuf','coque'], o7:['lait']};
 function retime(o) {
   const n = nowMin(), [a, b] = SEEDT[o.id] || [0, 60];
   let f = Math.round(Math.min(n + a, 1380) / 5) * 5, t = Math.round(Math.min(n + b, 1439) / 5) * 5;
@@ -791,14 +1705,14 @@ function seed() {
   const R = (o, qty, code, status, payStatus) => ({id:uid(), offerId:o.id, shopId:o.shopId, title:o.title, price:o.price, old:o.old, qty, code, status, mine:false, date:d, created:now - 3600e3, from:o.from, to:o.to,
     doneAt: status === 'done' ? now - 1800e3 : null, pay:{status:payStatus, method:'card', amount:o.price * qty, at:now - 3600e3, capturedAt: payStatus === 'captured' ? now - 1800e3 : null}});
   const res = [R(o1, 1, 'M4TR', 'done', 'captured'), R(o2, 2, 'Z8QB', 'done', 'captured'), R(o1, 1, 'K7PX', 'pending', 'authorized')];
-  return {shops, offers, res, reviews:[], merchant:'s1', seedDay:d, favs:['s1'], photos:{}, sort:'reco', zoom:1, onboarded:false};
+  return {shops, offers, res, reviews:[], merchant:'s1', seedDay:d, favs:['s1'], photos:{}, sort:'reco', zoom:1, onboarded:false, lang:/^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en'};
 }
 
 function load() {
   try { const r = JSON.parse(localStorage.getItem(K)); if (r && Array.isArray(r.shops)) return r; } catch (e) {}
   return seed();
 }
-function save() { try { localStorage.setItem(K, JSON.stringify(S)); return true; } catch (e) { return false; } }
+function save() { stockWatch(); try { localStorage.setItem(K, JSON.stringify(S)); return true; } catch (e) { return false; } }
 
 const DEF_CENTER = [48.8566, 2.3522];
 function placeShops(c) {
@@ -821,8 +1735,9 @@ function settle() {
     const over = r.date < today() || (to && toMin(to) <= nowMin() && r.date === today()) || (!to && !o);
     if (!over) return;
     r.status = 'noshow'; changed = true;
-    if (r.pay && r.pay.status === 'authorized') { r.pay.status = 'captured'; r.pay.capturedAt = Date.now(); }
+    if (r.pay && r.pay.status === 'authorized' && !(S.issues || []).some(i => i.resId === r.id && i.status === 'open')) { r.pay.status = 'captured'; r.pay.capturedAt = Date.now(); }
   });
+  S.shops.forEach(s => { if (s.boostUntil && s.boostUntil < Date.now()) { s.boost = false; delete s.boostUntil; changed = true; } });
   return changed;
 }
 
@@ -866,34 +1781,43 @@ let S;
 function migrate() {
   S.favs = S.favs || []; S.photos = S.photos || {}; S.sort = S.sort || 'reco'; S.zoom = S.zoom || 1; S.reviews = S.reviews || [];
   if (S.onboarded === undefined) S.onboarded = true;
-  S.offers.forEach(o => { if (!o.tags) o.tags = o.seed ? (SEEDTAGS[o.id] || []) : []; if (o.seed && !o.img && PH[o.id]) o.img = PH[o.id]; });
+  S.offers.forEach(o => { if (!o.tags) o.tags = o.seed ? (SEEDTAGS[o.id] || []) : []; if (o.seed && !o.img && PH[o.id]) o.img = PH[o.id]; if (o.seed) o.allerg = SEEDALG[o.id]; });
+  S.scheds = S.scheds || []; S.issues = S.issues || []; S.lang = S.lang || 'fr';
+  /* Deux paniers d'hier, pour montrer « Comme la dernière fois » */
+  const yd = new Date(); yd.setDate(yd.getDate() - 1);
+  const yk = yd.getFullYear() + '-' + String(yd.getMonth()+1).padStart(2,'0') + '-' + String(yd.getDate()).padStart(2,'0');
+  if (S.shops.some(s => s.id === 's1')) [['h1', '5 pains au chocolat', 6.5, 3, ['gluten', 'lait', 'oeuf'], 3], ['h2', '1 pain de campagne', 4.2, 2, ['gluten'], 2]].forEach(([id, title, old, price, allerg, qty]) => {
+    const h = S.offers.find(o => o.id === id);
+    if (h) h.date = yk; else S.offers.push({id, hist:true, shopId:'s1', cat:'boul', title, desc:'', old, price, qty:0, qty0:qty, date:yk, from:'18:30', to:'19:30', seed:false, created:Date.now() - 864e5, tags:['vege'], allerg});
+  });
   S.res.forEach(r => {
     if (!r.pay) r.pay = {status:'counter', amount:r.price * r.qty};
     if (!r.from) { const o = S.offers.find(x => x.id === r.offerId); if (o && o.date === r.date) { r.from = o.from; r.to = o.to; } }
     if (r.status === 'done' && !r.doneAt) r.doneAt = r.created;
   });
   if (S.seedDay !== today()) {
-    S.offers.forEach(o => { if (o.seed) { o.date = today(); o.qty = o.qty0; retime(o); } });
+    S.offers.forEach(o => { if (o.seed) { o.wait = []; o.date = today(); o.qty = o.qty0; retime(o); } });
     S.res = S.res.filter(r => r.userId || r.mine || r.date === today());
     S.seedDay = today();
   }
-  S.offers.forEach(o => { if (o.seed && toMin(o.to) <= nowMin()) { retime(o); o.qty = o.qty0; } });
+  S.offers.forEach(o => { if (o.seed && toMin(o.to) <= nowMin()) { o.wait = []; retime(o); o.qty = o.qty0; } });
   S.res.forEach(r => { if (!r.userId && !r.mine && r.status === 'pending') { const o = S.offers.find(x => x.id === r.offerId); if (o && o.seed) { r.from = o.from; r.to = o.to; } } });
   if (S.shops.some(s => s.lat === undefined)) placeShops(S.center || DEF_CENTER);
-  const used = new Set(S.offers.map(o => o.photo).filter(Boolean));
+  const used = new Set([...S.offers, ...S.issues, ...S.scheds.map(c => c.tpl)].map(o => o.photo).filter(Boolean));
   for (const k of Object.keys(S.photos)) if (!used.has(k)) delete S.photos[k];
   ensureUsers(); applySettings();
   settle();
 }
 S = load();
 migrate();
+langVars();
 save();
 
-const ui = {tab:'client', view:S.view === 'big' ? 'big' : 'list', cat:'all', diet:'', shopF:null, q:'', sm:null, sid:null, sheetQty:1, method:'applepay', booked:null, draft:{}, rv:{}, rp:{}, auth:{step:'home', mode:'client'}, newShop:false, delArm:false};
+const ui = {tab:'client', view:S.view === 'big' ? 'big' : 'list', cat:'all', diet:'', shopF:null, q:'', sm:null, sid:null, sheetQty:1, method:'applepay', booked:null, draft:{}, rv:{}, rp:{}, auth:{step:'home', mode:'client'}, newShop:false, delArm:false, days:[], relM:'', iss:null, img:null, deep:new URLSearchParams(location.search).get('shop')};
 let draftPhoto = null;
 const shopOf = id => S.shops.find(s => s.id === id) || {name:'Commerce', dist:0, addr:'', cat:'trait'};
 const pct = o => Math.round((1 - o.price / o.old) * 100);
-const fmtDist = m => m < 1000 ? m + ' m' : (m/1000).toFixed(1).replace('.', ',') + ' km';
+const fmtDist = m => m < 1000 ? m + ' m' : (m/1000).toFixed(1).replace('.', DEC) + ' km';
 const isLive = o => o.date === today() && toMin(o.to) > nowMin();
 const isFav = id => S.favs.includes(id);
 const pic = (o, w) => o.photo && S.photos[o.photo] ? `<img src="${esc(S.photos[o.photo])}" alt="">` : art(o.cat) + (o.img ? imgTag(UNS(o.img, w)) : '');
@@ -906,6 +1830,8 @@ function ringSvg(o) {
 const timerHtml = o => { const tm = timer(o); return `<span class="timer ${tm.cls}">${ringSvg(o)}${tm.txt}</span>`; };
 function badgeList(o, b) {
   const out = [], n = nowMin(), r = rating(o.shopId);
+  const cf = myConflicts(o);
+  if (cf.length) out.push(`<span class="pill hot">Contient : ${esc(allergNames(cf))}</span>`);
   if (b) out.push('<span class="pill spon">Sponsorisé</span>');
   if (o.qty > 0 && isLive(o) && n >= toMin(o.from) && toMin(o.to) - n <= 30) out.push('<span class="pill hot">Bientôt fini</span>');
   if (o.qty === 1 && isLive(o)) out.push('<span class="pill last">Dernier</span>');
@@ -918,7 +1844,7 @@ function rating(shopId) {
   const rs = S.reviews.filter(v => v.shopId === shopId && !v.hidden);
   return {count: rs.length, avg: rs.length ? rs.reduce((t, v) => t + v.stars, 0) / rs.length : 0, list: rs};
 }
-const fmtAvg = a => a.toFixed(1).replace('.', ',');
+const fmtAvg = a => a.toFixed(1).replace('.', DEC);
 const rateHtml = id => { const r = rating(id); return r.count ? ` · <span class="rate">${ICON.star}${fmtAvg(r.avg)}</span> (${r.count})` : ''; };
 const starsHtml = n => `<span class="stars" aria-label="${n} sur 5">${[1,2,3,4,5].map(i => ICON.star.replace('<svg', `<svg class="${i <= Math.round(n) ? 'on' : ''}"`)).join('')}</span>`;
 function timer(o) {
@@ -931,7 +1857,7 @@ const canCancel = r => r.status === 'pending' && r.date === today() && r.from &&
 function payLabel(r) {
   const p = r.pay || {status:'counter'};
   return {
-    authorized: `${ICON.lock}${eur(p.amount)} bloqués, prélevés au retrait`,
+    authorized: `${ICON.lock}${eur(p.amount)} ${r.status === 'noshow' ? 'bloqués pendant l\'examen' : 'bloqués, prélevés au retrait'}`,
     captured: `${ICON.check}${eur(p.amount)} payés`,
     released: `${ICON.undo}${eur(p.amount)} débloqués, rien n'a été prélevé`,
     refunded: `${ICON.undo}${eur(p.amount)} remboursés`,
@@ -964,7 +1890,7 @@ function visibleOffers() {
     .filter(o => !ui.shopF || o.shopId === ui.shopF)
     .filter(o => ui.cat === 'all' || (ui.cat === 'fav' ? isFav(o.shopId) : o.cat === ui.cat))
     .filter(o => !ui.diet || (o.tags || []).includes(ui.diet))
-    .filter(o => !q || (o.title + ' ' + shopOf(o.shopId).name + ' ' + CATS[o.cat].l).toLowerCase().includes(q))
+    .filter(o => !q || (o.title + ' ' + shopOf(o.shopId).name + ' ' + CATS[o.cat].l + ' ' + T(o.title) + ' ' + T(CATS[o.cat].l)).toLowerCase().includes(q))
     .map(o => ({o, b: boosted.includes(o.shopId)}))
     .sort((a, b) => (b.o.qty > 0) - (a.o.qty > 0) || by(a, b));
 }
@@ -1083,6 +2009,9 @@ function renderRes() {
       <div class="tk-act">
         ${r.coming ? `<button class="btn sec sm" data-coming="${esc(r.id)}">Je ne viens plus tout de suite</button>` : `<button class="btn sm" data-coming="${esc(r.id)}">J'arrive</button>`}
         ${cc ? `<button class="btn danger sm" data-cancel="${esc(r.id)}">Annuler</button>` : ''}
+        ${routeBtn(s)}
+        ${r.from ? `<button class="btn sec sm" data-x="ics" data-v="${esc(r.id)}">${CAL}Calendrier</button>` : ''}
+        ${issueBtn(r)}${issueTxt(r)}
       </div>
       ${cc ? '' : `<p class="meta" style="text-align:center;margin:-4px 16px 14px">Le créneau a commencé : la réservation ne peut plus être annulée.</p>`}
     </div>`;
@@ -1090,13 +2019,13 @@ function renderRes() {
   cur.forEach(r => renderQR($('#tq-' + r.id), r.code, 4));
 
   const months = {};
-  past.forEach(r => { const k = new Date(r.created).toLocaleDateString('fr-FR', {month:'long', year:'numeric'}); (months[k] = months[k] || []).push(r); });
+  past.forEach(r => { const k = new Date(r.created).toLocaleDateString(LOC, {month:'long', year:'numeric'}); (months[k] = months[k] || []).push(r); });
   $('#history').innerHTML = past.length ? Object.entries(months).map(([m, rs], i) => `<p class="month" ${i ? '' : 'style="margin-top:0"'}>${m.charAt(0).toUpperCase() + m.slice(1)}</p><div class="group">` + rs.map(r => {
     const rv = S.reviews.find(v => v.resId === r.id);
     const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par VoisiDrop' : LAB[r.status] || r.status;
     const ho = S.offers.find(x => x.id === r.offerId), hs = shopOf(r.shopId), hc = ho ? ho.cat : hs.cat;
-    return `<div class="it hist" style="--inset:76px"><div class="thumb" style="--c:${CATS[hc] ? CATS[hc].c : '#c9864f'}">${ho ? pic(ho, 120) : art(hc)}</div><div style="min-width:0"><div class="title">${r.qty} × ${esc(r.title)}</div><div class="meta">${esc(shopOf(r.shopId).name)} · ${new Date(r.created).toLocaleDateString('fr-FR', {weekday:'short', day:'numeric'})}</div>
-      <div class="pay">${payLabel(r)}</div>${rv ? `<div style="margin-top:2px">${starsHtml(rv.stars)}</div>` : ''}</div>
+    return `<div class="it hist" style="--inset:76px"><div class="thumb" style="--c:${CATS[hc] ? CATS[hc].c : '#c9864f'}">${ho ? pic(ho, 120) : art(hc)}</div><div style="min-width:0"><div class="title">${r.qty} × ${esc(r.title)}</div><div class="meta">${esc(shopOf(r.shopId).name)} · ${new Date(r.created).toLocaleDateString(LOC, {weekday:'short', day:'numeric'})}</div>
+      <div class="pay">${payLabel(r)}</div>${rv ? `<div style="margin-top:2px">${starsHtml(rv.stars)}</div>` : ''}${issueTxt(r)}${issueBtn(r)}</div>
       <div style="text-align:right"><div class="st ${r.status}">${lab}</div></div></div>`;
   }).join('') + '</div>').join('') : emptyBox('ticket', 'Tes réservations passées apparaîtront ici, mois par mois.');
 
@@ -1115,6 +2044,7 @@ const BADGE_ART = {
   regular: '<path d="M13 22l11-9 11 9v13H13z" fill="#fff"/><rect x="21" y="27" width="6" height="8" fill="#1b1a17"/><path d="M24 22.5c-2.4-1.6-3-3-2.4-4 .5-.9 1.7-.9 2.4 0 .7-.9 1.9-.9 2.4 0 .6 1-.1 2.4-2.4 4z" fill="#e5533c"/>',
   critic: '<path d="M12 14h24a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H22l-6 5v-5h-4a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2z" fill="#fff"/><path d="M24 17l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5z" fill="#ffc928"/>'
 };
+BADGE_ART.amb = '<path d="M12 21v7h5l12 7V14l-12 7z" fill="#fff"/><path d="M17 28l2 8h4l-2-6" fill="#1b1a17"/><path d="M33 19q4 5 0 11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>';
 const MEDAL = (c, on, k) => `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${on ? c : '#c7c7cc'}"/><circle cx="24" cy="24" r="22" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/><path d="M8 18a17 17 0 0 1 14-12" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>${BADGE_ART[k] || ''}</svg>`;
 function renderMe() {
   const mine = S.res.filter(r => isMine(r) && r.status !== 'cancelled');
@@ -1129,7 +2059,7 @@ function renderMe() {
   $('#level').hidden = true;
   $('#mestats').innerHTML = [
     ['Paniers sauvés', n], ['Argent économisé', eur(saved)],
-    ['Nourriture sauvée', '≈ ' + kg.toFixed(1).replace('.', ',') + ' kg'], ['CO₂ évité', '≈ ' + co2.toFixed(1).replace('.', ',') + ' kg']
+    ['Nourriture sauvée', '≈ ' + kg.toFixed(1).replace('.', DEC) + ' kg'], ['CO₂ évité', '≈ ' + co2.toFixed(1).replace('.', DEC) + ' kg']
   ].map(([l, v]) => `<div class="stat"><span>${l}</span><strong>${v}</strong></div>`).join('');
   const per = {}; mine.forEach(r => per[r.shopId] = (per[r.shopId] || 0) + 1);
   const myRv = S.reviews.filter(v => v.userId && v.userId === S.session).length;
@@ -1141,12 +2071,13 @@ function renderMe() {
     ['Économe', '20 € économisés', saved >= 20, '#e0892b', 'saver'],
     ['5 kg sauvés', 'Sauver 5 kg', kg >= 5, '#2fa66a', 'kg'],
     ['Habitué', 'Suivre 3 commerces', S.favs.length >= 3, '#e5533c', 'regular'],
-    ['Critique', 'Laisser 3 avis', myRv >= 3, '#9a6bd6', 'critic']
+    ['Critique', 'Laisser 3 avis', myRv >= 3, '#9a6bd6', 'critic'],
+    ['Ambassadeur', 'Parrainer un ami', !!me() && refCount(me()) >= 1, '#2b9fb8', 'amb']
   ];
   $('#badges').innerHTML = B.map(([t, d, on, c, k]) => `<div class="bdg${on ? '' : ' off'}">${MEDAL(c, on, k)}<b>${t}</b>${d}</div>`).join('');
   let size = 0; try { size = (localStorage.getItem(K) || '').length; } catch (e) {}
   $('#bkInfo').textContent = 'Taille actuelle : environ ' + Math.max(1, Math.round(size / 1024)) + ' Ko' + (Object.keys(S.photos).length ? ', photos comprises.' : '.');
-  renderAccount();
+  renderAccount(); renderGoal();
 }
 
 function renderPro() {
@@ -1182,10 +2113,10 @@ function renderPro() {
     [`Commission VoisiDrop (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
     ['Tu reçois', eur(cashed - com), 'hl'],
     ['Bloqué en attente de retrait', eur(held)],
-    ['Nourriture sauvée', '≈ ' + (items * KG_PER_ITEM).toFixed(1).replace('.', ',') + ' kg']
+    ['Nourriture sauvée', '≈ ' + (items * KG_PER_ITEM).toFixed(1).replace('.', DEC) + ' kg']
   ].map(([l, v, c]) => `<div class="stat ${c || ''}"><span>${l}</span><strong>${v}</strong></div>`).join('');
   $('#proCharts').innerHTML = proCharts(shop, mine);
-  updPreview();
+  updPreview(); renderProExtra(shop);
 
   const pend = mine.filter(r => r.status === 'pending').sort((a, b) => (b.coming || 0) - (a.coming || 0));
   $('#pending').innerHTML = pend.map(r => `<div class="it mine">
@@ -1196,7 +2127,7 @@ function renderPro() {
 
   const live = S.offers.filter(o => o.shopId === S.merchant && isLive(o));
   $('#myoffers').innerHTML = live.length ? live.map(o => { const tm = timer(o); return `<div class="it mine">
-      <div><div class="title">${esc(o.title)}</div><div class="meta">${eur(o.price)} au lieu de ${eur(o.old)} · ${esc(o.from)}–${esc(o.to)} · <span class="timer ${tm.cls}">${tm.txt}</span></div>${tagsHtml(o)}
+      <div><div class="title">${esc(o.title)}</div><div class="meta">${eur(o.price)} au lieu de ${eur(o.old)} · ${esc(o.from)}–${esc(o.to)} · <span class="timer ${tm.cls}">${tm.txt}</span>${(o.wait || []).length ? ` · <span>${o.wait.length} en attente</span>` : ''}</div>${tagsHtml(o)}
         <button class="lnk" style="color:var(--red);font-weight:500;font-size:14px" data-del="${esc(o.id)}">Retirer l'offre</button></div>
       <div class="step"><button data-qty="${esc(o.id)}" data-d="-1" aria-label="Retirer une unité">−</button><b>${o.qty}</b><button data-qty="${esc(o.id)}" data-d="1" aria-label="Ajouter une unité">+</button></div>
     </div>`; }).join('') : '<div class="it meta">Aucune offre en cours. Les offres se ferment toutes seules à la fin du créneau de retrait.</div>';
@@ -1214,7 +2145,7 @@ function renderPro() {
   const rt = rating(S.merchant);
   $('#proReviews').innerHTML = rt.count ? `<div class="group"><div class="it avg"><strong>${fmtAvg(rt.avg)}</strong><div>${starsHtml(rt.avg)}<div class="meta">${rt.count} avis vérifié${rt.count > 1 ? 's' : ''}</div></div></div>` +
     rt.list.slice().sort((a, b) => b.at - a.at).map(v => `<div class="it rv">
-      <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${new Date(v.at).toLocaleDateString('fr-FR', {day:'numeric', month:'short'})}</span></div>
+      <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${new Date(v.at).toLocaleDateString(LOC, {day:'numeric', month:'short'})}</span></div>
       ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
       ${v.text ? `<div>${esc(v.text)}</div>` : ''}
       <div>${v.reported ? '<span class="meta">Signalé à la modération</span>' : `<button class="lnk" style="color:var(--mute);font-weight:500;font-size:14px" data-report="${esc(v.id)}">Signaler cet avis</button>`}</div>
@@ -1223,10 +2154,10 @@ function renderPro() {
 
   const boostedCount = S.shops.filter(s => s.boost).length;
   $('#boost').innerHTML = shop.boost
-    ? `<div class="it"><h3>Boost actif</h3><p class="meta" style="margin:0 0 10px">${esc(shop.name)} apparaît en tête de liste avec la mention « Sponsorisé ». ${BOOST_PRICE.toLocaleString('fr-FR')} € par mois, sans engagement.</p><button class="btn sec full" data-boost="off">Désactiver le Boost</button></div>`
-    : `<div class="it"><div class="kv" style="margin-bottom:4px"><h3 style="margin:0">Boost</h3><strong style="font-size:20px">${BOOST_PRICE.toLocaleString('fr-FR')} €<span class="meta" style="font-weight:400">/mois</span></strong></div>
+    ? shop.boostUntil ? `<div class="it"><h3>Boost offert actif</h3><p class="meta" style="margin:0">Jusqu'au ${new Date(shop.boostUntil).toLocaleDateString(LOC, {day:'numeric', month:'long'})}, grâce au parrainage.</p></div>` : `<div class="it"><h3>Boost actif</h3><p class="meta" style="margin:0 0 10px">${esc(shop.name)} apparaît en tête de liste avec la mention « Sponsorisé ». ${BOOST_PRICE.toLocaleString(LOC)} € par mois, sans engagement.</p><button class="btn sec full" data-boost="off">Désactiver le Boost</button></div>`
+    : `<div class="it"><div class="kv" style="margin-bottom:4px"><h3 style="margin:0">Boost</h3><strong style="font-size:20px">${BOOST_PRICE.toLocaleString(LOC)} €<span class="meta" style="font-weight:400">/mois</span></strong></div>
        <p class="meta" style="margin:0 0 10px">En tête de liste du quartier, sans engagement. ${MAX_BOOST} commerces au plus à la fois${boostedCount >= MAX_BOOST ? ' : les places sont prises, tu passeras en file d\'attente' : ''}.</p>
-       <button class="btn full" data-boost="on">Activer le Boost (test)</button></div>`;
+       ${u.credit ? `<button class="btn full" data-x="boostfree">Utiliser mon mois offert</button>` : '<button class="btn full" data-boost="on">Activer le Boost (test)</button>'}</div>`;
 }
 
 /* ---------- Graphiques commerçant ---------- */
@@ -1243,7 +2174,7 @@ function proCharts(shop, todayRes) {
       + rs.filter(r => r.status === 'done' && r.pay && r.pay.status === 'counter').reduce((n, r) => n + r.price * r.qty, 0);
     let nb = rs.filter(r => r.status === 'done' || r.status === 'noshow').length, ex = false;
     if (i > 0 && !v && isDemo) { v = DEMO_WEEK[(6 - i + shop.id.charCodeAt(1)) % 6] * (shop.id === 's1' ? 1 : .7); nb = Math.round(v / 4); ex = demoUsed = true; }
-    days.push({lab: i === 0 ? 'Auj.' : d.toLocaleDateString('fr-FR', {weekday:'short'}).replace('.', ''), full: i === 0 ? 'Aujourd\'hui' : d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'short'}), v, nb, ex, today: i === 0});
+    days.push({lab: i === 0 ? 'Auj.' : d.toLocaleDateString(LOC, {weekday:'short'}).replace('.', ''), full: i === 0 ? 'Aujourd\'hui' : d.toLocaleDateString(LOC, {weekday:'long', day:'numeric', month:'short'}), v, nb, ex, today: i === 0});
   }
   const max = Math.max(10, ...days.map(x => x.v)), W = 320, H = 130, base = 108, top = 18, bw = 30, gap = (W - bw * 7) / 6;
   const total = days.reduce((t, x) => t + x.v, 0), imax = days.reduce((m, x, i) => x.v > days[m].v ? i : m, 0);
@@ -1273,6 +2204,7 @@ function updPreview() {
   const o = {id:'preview', shopId:S.merchant, cat:v('f-cat'), title:v('f-title') || 'Nom du produit', old: old > 0 ? old : 10, price: price > 0 ? price : (old > 0 ? old / 2 : 5),
     qty: Math.max(1, Math.round(+v('f-qty')) || 1), from:v('f-from') || '18:30', to:v('f-to') || '19:30', date:today(), tags:Object.keys(TAGS).filter(k => $('#f-t-' + k).checked), created:Date.now()};
   if (draftPhoto) { S.photos.__prev = draftPhoto; o.photo = '__prev'; }
+  updAdvice();
   box.innerHTML = `<div class="group preview" aria-hidden="true">${cardHtml(o, false, 0, false)}</div>`;
   delete S.photos.__prev;
 }
@@ -1302,7 +2234,7 @@ function render(anim) {
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#h1').textContent = HEADS[ui.tab][0]; $('#barTitle').textContent = HEADS[ui.tab][0];
   if (HEADS[ui.tab][1]) $('#hsub').textContent = HEADS[ui.tab][1];
-  renderChips(); renderClient(anim); renderRes(); renderMe(); renderPro(); renderAdmin();
+  renderChips(); renderClient(anim); renderRes(); renderMe(); renderPro(); renderAdmin(); renderBell();
 }
 addEventListener('scroll', () => $('#bar').classList.toggle('on', scrollY > 44), {passive:true});
 
@@ -1356,6 +2288,7 @@ function showShopCard(id) {
     <div class="meta">${offs.length ? offs.length + ' offre' + (offs.length > 1 ? 's' : '') + ' en ce moment, dès ' + eur(Math.min(...offs.map(o => o.price))) : 'Pas d\'offre en ce moment.'}${rt.count ? ' · ' + fmtAvg(rt.avg) + ' ★ (' + rt.count + ')' : ''}</div>
     <div class="row"><button class="btn sm" data-shopf="${esc(id)}">Voir les offres</button>
     <button class="favbig" data-fav="${esc(id)}" aria-pressed="${isFav(id)}">${ICON.heart}${isFav(id) ? 'Suivi' : 'Suivre'}</button>
+    ${routeBtn(s)}
     <button class="btn sec sm" data-shopsheet="${esc(id)}">Avis</button></div></div></div>`;
 }
 $('#locate').addEventListener('click', () => {
@@ -1398,6 +2331,7 @@ const head = (t, back) => `<div class="shead">${back ? `<button class="lnk" data
 function drawSheet() {
   const B = $('#sheetBody');
   if (ui.sm === 'shop') return drawShopSheet(B);
+  if (SHEETS[ui.sm]) return SHEETS[ui.sm](B);
   const o = S.offers.find(x => x.id === ui.sid);
   if (!o && ui.sm !== 'booked') return closeSheet();
   const s = o ? shopOf(o.shopId) : null;
@@ -1411,7 +2345,7 @@ function drawSheet() {
       <div class="big">${esc(r.code)}</div>
       <div class="qr" id="sheetQr"></div>
       <div class="note">${ICON.lock}<span><b style="color:var(--ink)">${eur(r.pay.amount)} bloqués</b> avec ${METHODS[r.pay.method].l}. Ils seront prélevés quand le commerçant scannera ton QR code. Annulation gratuite jusqu'à ${esc(r.from)}.</span></div>
-      <div class="row"><button class="btn full" data-go="res">Voir mes réservations</button><button class="btn sec full" data-close>Continuer</button></div>`;
+      <div class="row"><button class="btn sec full" data-x="ics" data-v="${esc(r.id)}">${CAL}Ajouter au calendrier</button><button class="btn full" data-go="res">Voir mes réservations</button><button class="btn sec full" data-close>Continuer</button></div>`;
     renderQR($('#sheetQr'), r.code, 6);
     return;
   }
@@ -1421,8 +2355,8 @@ function drawSheet() {
   }
   if (ui.sm === 'pay') {
     const n = ui.sheetQty, total = o.price * n;
-    B.innerHTML = `${head('Paiement', 'offer')}
-      <div class="group">
+    B.innerHTML = `${head('Paiement', 'offer')}${allergNote(o)}
+      <div class="group" style="margin-top:12px">
         <div class="it kv"><span>Produit</span><span style="text-align:right">${n} × ${esc(o.title)}</span></div>
         <div class="it kv"><span>Commerce</span><span>${esc(s.name)}</span></div>
         <div class="it kv"><span>Retrait</span><span>Aujourd'hui, ${esc(o.from)}–${esc(o.to)}</span></div>
@@ -1445,18 +2379,21 @@ function drawSheet() {
     </div>
     <h2 style="margin:4px 0 4px;font-size:24px">${esc(o.title)}</h2>
     ${o.desc ? `<p style="margin:0 0 6px">${esc(o.desc)}</p>` : ''}
-    ${tagsHtml(o)}
+    ${tagsHtml(o)}${allergNote(o)}
     <div class="group" style="margin-top:14px">
       <div class="it kv"><span>Retrait aujourd'hui</span><span>${esc(o.from)}–${esc(o.to)} · ${timerHtml(o)}</span></div>
-      <div class="it kv"><span>Adresse</span><span>${esc(s.addr)}</span></div>
+      ${allergRow(o)}
+      <div class="it kv"><span>Adresse</span><span style="text-align:right">${esc(s.addr)}</span></div>
+      <a class="it kv lnk rowbtn" href="${mapUrl(s)}" target="_blank" rel="noopener"><span>Itinéraire à pied</span>${ICON.chev}</a>
       <div class="it kv"><span>Disponibles</span><span>${o.qty > 0 ? o.qty : 'Épuisé'}</span></div>
       <button class="it kv lnk" data-shopsheet="${esc(o.shopId)}" style="width:100%;font-weight:400;font-size:16px"><span>Avis</span><span>${rt.count ? `${starsHtml(rt.avg)} ${fmtAvg(rt.avg)} (${rt.count})` : 'Pas encore d\'avis'} ${ICON.chev}</span></button>
+      ${isClient() ? `<button class="it kv lnk" data-x="alert" data-v="${esc(o.shopId)}" style="width:100%;font-weight:400;font-size:16px"><span>M'alerter des prochains paniers</span><span>${(me().alerts || []).includes(o.shopId) ? 'Activé' : 'Désactivé'}</span></button>` : ''}
     </div>
     <div class="kv" style="margin-top:16px">
       <div class="price" style="justify-items:start;text-align:left"><strong style="font-size:26px">${eur(o.price)}</strong><span><s>${eur(o.old)}</s> <span class="off">−${pct(o)} %</span></span></div>
       ${live ? `<div class="step"><button data-sq="-1" aria-label="Moins">−</button><b>${n}</b><button data-sq="1" aria-label="Plus">+</button></div>` : ''}
     </div>
-    ${live && isClient() ? `<button class="btn full" style="margin-top:14px" data-book>Réserver · ${eur(o.price * n)}</button>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}
+    ${live && isClient() ? `<button class="btn full" style="margin-top:14px" data-book>Réserver · ${eur(o.price * n)}</button>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : isLive(o) && isClient() ? (w => `<div class="note">${ICON.info}<span>${w ? 'Tu es sur la liste d\'attente. On te prévient si un panier se libère.' : 'Tout est parti. On peut te prévenir si un panier se libère.'}</span></div><button class="btn ${w ? 'sec' : ''} full" style="margin-top:10px" data-x="wait" data-v="${esc(o.id)}">${w ? 'Quitter la liste d\'attente' : 'Me prévenir'}</button>`)((o.wait || []).includes(S.session)) : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}
     <button class="btn sec full" style="margin-top:8px" data-share="${esc(o.id)}">${ICON.share}Partager</button>`;
 }
 function drawShopSheet(B) {
@@ -1469,11 +2406,13 @@ function drawShopSheet(B) {
     <div class="shophead">${shopLogo(s)}<div style="min-width:0;padding-bottom:2px"><h2>${esc(s.name)}</h2></div></div>
     <p class="meta" style="margin:8px 0 12px">${esc(CATS[s.cat] ? CATS[s.cat].l : '')} · ${esc(s.addr)} · ${fmtDist(s.dist)}</p>
     <div class="row" style="margin:0 0 14px">${offs.length ? `<button class="btn sm" data-shopf="${esc(s.id)}">${offs.length} offre${offs.length > 1 ? 's' : ''} ce soir</button>` : '<span class="meta">Pas d\'offre en ce moment.</span>'}
-      <button class="favbig" data-fav="${esc(s.id)}" aria-pressed="${isFav(s.id)}">${ICON.heart}${isFav(s.id) ? 'Suivi' : 'Suivre'}</button></div>
+      <button class="favbig" data-fav="${esc(s.id)}" aria-pressed="${isFav(s.id)}">${ICON.heart}${isFav(s.id) ? 'Suivi' : 'Suivre'}</button>
+      ${isClient() ? (on => `<button class="favbig" data-x="alert" data-v="${esc(s.id)}" aria-pressed="${on}">${on ? 'Alerte activée' : 'M\'alerter'}</button>`)((me().alerts || []).includes(s.id)) : ''}
+      ${routeBtn(s)}</div>
     ${rt.count ? `<div class="group"><div class="it avg"><strong>${fmtAvg(rt.avg)}</strong><div>${starsHtml(rt.avg)}<div class="meta">${rt.count} avis vérifié${rt.count > 1 ? 's' : ''}</div></div></div>
       ${tops.length ? `<div class="it">${tops.map(([t, c]) => `<div class="tbar"><span>${esc(t)}</span><span class="meta" style="text-align:right">${c}</span><div style="grid-column:1/-1"><i style="width:${Math.round(c / rt.count * 100)}%"></i></div></div>`).join('')}</div>` : ''}</div>
       <h2>Avis récents</h2><div class="group">${rt.list.slice().sort((a, b) => b.at - a.at).map(v => `<div class="it rv">
-        <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${v.userId && v.userId === S.session ? 'Toi · ' : esc(v.name || 'Client') + ' · vérifié · '}${new Date(v.at).toLocaleDateString('fr-FR', {day:'numeric', month:'short'})}</span></div>
+        <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${v.userId && v.userId === S.session ? 'Toi · ' : esc(v.name || 'Client') + ' · vérifié · '}${new Date(v.at).toLocaleDateString(LOC, {day:'numeric', month:'short'})}</span></div>
         ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
         ${v.text ? `<div>${esc(v.text)}</div>` : ''}
         ${v.reply ? `<div class="reply"><b>Réponse du commerce</b><br>${esc(v.reply)}</div>` : ''}</div>`).join('')}</div>`
@@ -1569,7 +2508,7 @@ $('#scanFile').addEventListener('change', async e => {
 /* Validation d'un retrait : le paiement bloqué est prélevé */
 function hand(r) {
   const before = {status:r.status, pay:{...r.pay}, doneAt:r.doneAt};
-  r.status = 'done'; r.doneAt = Date.now();
+  r.status = 'done'; r.doneAt = Date.now(); gset('scan');
   if (r.pay && r.pay.status === 'authorized') { r.pay.status = 'captured'; r.pay.capturedAt = Date.now(); }
   save(); render(); buzz(); flash();
   const paid = before.pay.status === 'authorized' ? `${eur(r.pay.amount)} prélevés, ${eur(r.pay.amount * (1 - COMMISSION))} pour toi` : `${eur(r.price * r.qty)} à encaisser`;
@@ -1609,14 +2548,9 @@ $('#toastAct').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = 
 function again(id) {
   const o = S.offers.find(x => x.id === id);
   if (!o) return;
-  const n = nowMin(); let f = toMin(o.from), t = toMin(o.to);
-  if (t <= n) {
-    const d = Math.max(30, t - f);
-    f = Math.ceil((n + 5) / 15) * 15; t = Math.min(f + d, 1439);
-    if (t - f < 15) { toast('Trop tard pour republier aujourd\'hui, réessaie demain.'); return; }
-  }
-  const c = {...o, id:uid(), date:today(), qty:o.qty0 || o.qty || 1, qty0:o.qty0 || o.qty || 1, from:fromMin(f), to:fromMin(t), seed:false, created:Date.now()};
-  S.offers.push(c); save(); render();
+  const c = cloneTonight(o);
+  if (!c) { toast('Trop tard pour republier aujourd\'hui, réessaie demain.'); return; }
+  S.offers.push(c); published(c); save(); render();
   toast(`Remis en vente : ${c.title}, retrait ${c.from}–${c.to}.`, () => { S.offers = S.offers.filter(x => x !== c); save(); render(); });
 }
 
@@ -1664,6 +2598,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button, .veil, [data-o], input[data-method]');
   if (!t) return;
   const d = t.dataset;
+  if (d.x) return extra(d.x, d.v, t);
   if (t.id === 'veil' || 'close' in d) return closeSheet();
   if (d.method) { ui.method = d.method; drawSheet(); return; }
   if (d.fav) return toggleFav(d.fav, t);
@@ -1749,7 +2684,7 @@ document.addEventListener('click', e => {
   if (d.done) { const r = S.res.find(x => x.id === d.done); if (r && r.status === 'pending') hand(r); return; }
   if (d.again) { buzz(t); again(d.again); return; }
   if (d.boost) {
-    const s = shopOf(S.merchant); s.boost = d.boost === 'on'; save(); render(); buzz();
+    const s = shopOf(S.merchant); s.boost = d.boost === 'on'; delete s.boostUntil; save(); render(); buzz();
     toast(s.boost ? 'Boost activé (simulation, aucun paiement).' : 'Boost désactivé.'); return;
   }
   if (d.qty) {
@@ -1883,37 +2818,47 @@ const FIELDS = ['f-title', 'f-cat', 'f-desc', 'f-old', 'f-price', 'f-qty', 'f-fr
 $('#pub').addEventListener('input', e => {
   if (FIELDS.includes(e.target.id)) ui.draft[e.target.id] = e.target.value;
   updPreview();
-  const old = +$('#f-old').value, p = +$('#f-price').value;
-  $('#pubBtn').textContent = old > 0 && p > 0 && p < old ? `Publier l'offre à −${Math.round((1 - p/old) * 100)} %` : 'Publier l\'offre';
+  pubLabel();
 });
 $('#pub').addEventListener('submit', e => {
   e.preventDefault();
   const v = id => $('#' + id).value.trim();
-  const old = +v('f-old'), price = +v('f-price'), qty = Math.round(+v('f-qty'));
+  const old = +v('f-old'), price = +v('f-price'), qty = Math.round(+v('f-qty')), sch = $('#f-sch').checked, allerg = pickedAllerg(), tags = Object.keys(TAGS).filter(k => $('#f-t-' + k).checked);
   const err = !v('f-title') ? 'Donne un nom au produit.'
     : !(old > 0 && price > 0) ? 'Indique les deux prix.'
     : price >= old ? 'Le prix VoisiDrop doit être plus bas que le prix normal.'
     : !(qty >= 1) ? 'La quantité doit être d\'au moins 1.'
     : v('f-to') <= v('f-from') ? 'L\'heure de fin doit être après l\'heure de début.'
-    : toMin(v('f-to')) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.' : '';
+    : !sch && toMin(v('f-to')) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.'
+    : !allerg.length && !$('#f-a-none').checked ? 'Coche les allergènes, ou « Aucun de ces 14 allergènes ».'
+    : tags.includes('sg') && allerg.includes('gluten') ? 'Ce panier est noté « Sans gluten » mais contient du gluten.'
+    : tags.includes('vegan') && allerg.some(k => ['lait', 'oeuf', 'poisson', 'crust', 'moll'].includes(k)) ? 'Ce panier est noté « Vegan » mais contient un produit animal.'
+    : sch && !ui.days.length ? 'Choisis au moins un jour de publication.'
+    : sch && !(v('f-at') && v('f-at') < v('f-to')) ? 'L\'heure de publication doit être avant la fin du retrait.' : '';
   $('#pubErr').textContent = err;
   if (err) return;
-  const tags = Object.keys(TAGS).filter(k => $('#f-t-' + k).checked);
-  const o = {id:uid(), shopId:S.merchant, cat:v('f-cat'), title:v('f-title'), desc:v('f-desc'), old, price, qty, qty0:qty, from:v('f-from'), to:v('f-to'), date:today(), seed:false, created:Date.now(), tags};
+  const o = {id:uid(), shopId:S.merchant, cat:v('f-cat'), title:v('f-title'), desc:v('f-desc'), old, price, qty, qty0:qty, from:v('f-from'), to:v('f-to'), date:today(), seed:false, created:Date.now(), tags, allerg};
   let pid = null;
   if (draftPhoto) { pid = uid(); S.photos[pid] = draftPhoto; o.photo = pid; }
-  S.offers.push(o);
+  let now = [];
+  if (sch) {
+    const {id, shopId, qty0, date, seed, created, ...tpl} = o;
+    S.scheds.push({id:uid(), shopId:S.merchant, tpl, days:ui.days.slice(), at:v('f-at'), on:true, last:''});
+    now = runSched();
+  } else { S.offers.push(o); published(o); }
   if (!save()) {
-    S.offers.pop(); if (pid) delete S.photos[pid];
+    if (sch) { S.scheds.pop(); S.offers = S.offers.filter(x => !now.includes(x)); } else S.offers.pop(); if (pid) delete S.photos[pid];
     $('#pubErr').textContent = 'La mémoire de l\'app est pleine : retire d\'anciennes offres avec photo, ou publie sans photo.';
     return;
   }
   $('#f-title').value = ''; $('#f-desc').value = ''; $('#f-old').value = ''; $('#f-price').value = '';
   Object.keys(TAGS).forEach(k => { $('#f-t-' + k).checked = false; });
+  [...Object.keys(ALLERG), 'none'].forEach(k => { $('#f-a-' + k).checked = false; });
+  $('#f-sch').checked = false; $('#schBox').hidden = true; ui.days = []; drawDays();
   setPhoto(null);
-  ui.draft = {}; $('#pubBtn').textContent = 'Publier l\'offre';
+  ui.draft = {}; pubLabel();
   render(); buzz();
-  toast('Offre publiée : elle est visible dans l\'onglet Offres.');
+  toast(!sch ? 'Offre publiée : elle est visible dans l\'onglet Offres.' : now.length ? 'Panier programmé, et publié pour ce soir.' : 'Panier programmé.');
 });
 
 /* ---------- Sauvegarde ---------- */
@@ -1943,7 +2888,7 @@ $('#bkIn').addEventListener('input', () => { if (restoreArmed) disarm(); });
 
 $('#reset').addEventListener('click', () => {
   const prev = S; S = seed(); S.onboarded = true; placeShops(prev.center || DEF_CENTER); S.me = prev.me; S.zoom = prev.zoom || 1;
-  S.users = prev.users; S.session = prev.session; S.log = prev.log; S.settings = prev.settings;
+  S.lang = prev.lang; S.users = prev.users; S.session = prev.session; S.log = prev.log; S.settings = prev.settings;
   migrate();
   S.users.forEach(x => { x.shopIds = (x.shopIds || []).filter(id => S.shops.some(s => s.id === id)); });
   const u = me(); if (u) S.favs = u.favs = u.favs || [];
@@ -1995,7 +2940,8 @@ function drawAuth() {
         : `<button class="lnk" data-a="mode" data-v="client" type="button">‹ Espace client</button>`}</div>
       ${S.users.some(u => u.demo) ? `<p class="month" style="margin:22px 4px 6px">Comptes d'exemple pour tester</p>
       <div class="group">${S.users.filter(u => u.demo).map(u => `<button class="it lnk kv rowbtn" data-a="demo" data-v="${esc(u.id)}" type="button"><span style="color:var(--ink)">${ROLE_L[u.role]}</span><span class="meta" style="display:inline-flex;align-items:center">${esc(u.name)}${ICON.chev}</span></button>`).join('')}</div>` : ''}
-      <p class="test">Mode test : Apple et Google sont simulés, aucun e-mail n'est envoyé.</p>`;
+      <p class="test">Mode test : Apple et Google sont simulés, aucun e-mail n'est envoyé.</p>
+      <div class="authlinks" data-nt><button class="lnk" type="button" data-x="lang" data-v="${LANG === 'en' ? 'fr' : 'en'}">${LANG === 'en' ? 'Français' : 'English'}</button></div>`;
   } else if (A.step === 'oauth') {
     const ap = A.provider === 'apple';
     h = back + `<h2>Continuer avec ${ap ? 'Apple' : 'Google'}</h2>
@@ -2082,7 +3028,7 @@ function finishLogin(u, isNew) {
 function setSession(u) {
   S.session = u ? u.id : null; ui.delArm = false; ui.newShop = false;
   if (u) {
-    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; ui.tab = HOME[u.role]; ui.cat = 'all'; ui.shopF = null;
+    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; ui.tab = HOME[u.role]; ui.cat = 'all'; ui.shopF = S.shops.some(s => s.id === ui.deep) ? ui.deep : null; ui.deep = null;
     if (u.role === 'admin') logA('Connexion administrateur', u.email);
   }
   save();
@@ -2217,7 +3163,8 @@ function renderAccount() {
     const cl = u.role === 'client';
     $('#acctForm').innerHTML = gi(`<input id="p-name" placeholder="Prénom" aria-label="Prénom" value="${esc(u.name)}">`)
       + (cl ? gi(`<input id="p-quarter" placeholder="Quartier" aria-label="Quartier" value="${esc(u.quarter || '')}">`)
-        + `<div class="it checks" style="padding:0">${Object.entries(TAGS).map(([k, l]) => `<label><input type="checkbox" data-pdiet="${k}" ${(u.diets || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>` : '')
+        + `<div class="it checks" style="padding:0">${Object.entries(TAGS).map(([k, l]) => `<label><input type="checkbox" data-pdiet="${k}" ${(u.diets || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
+        <details class="it" ${(u.allergies || []).length ? 'open' : ''}><summary>Mes allergies</summary><p class="meta" style="margin:4px 0 0">L'app te prévient si un panier en contient. Ces infos restent sur ton téléphone.</p><div class="checks" style="margin:0 -16px">${Object.entries(ALLERG).map(([k, l]) => `<label><input type="checkbox" data-pal="${k}" ${(u.allergies || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></details>` : '')
       + `<div class="it"><button class="btn sm" type="submit">Enregistrer</button></div>`;
   }
   $('#acctActions').innerHTML = `<button class="it lnk rowbtn" data-acct="export">Copier mes données</button>
@@ -2233,6 +3180,7 @@ $('#acctForm').addEventListener('submit', e => {
   if ($('#p-quarter')) u.quarter = $('#p-quarter').value.trim();
   u.diets = [...document.querySelectorAll('#acctForm [data-pdiet]:checked')].map(i => i.dataset.pdiet);
   ui.diet = u.diets[0] || '';
+  if (u.role === 'client') u.allergies = [...document.querySelectorAll('#acctForm [data-pal]:checked')].map(i => i.dataset.pal);
   save(); if (document.activeElement) document.activeElement.blur(); render(); toast('Profil enregistré.');
 });
 async function acctAction(a) {
@@ -2320,7 +3268,7 @@ function renderAdmin() {
   const held = S.res.filter(r => r.status === 'pending' && r.pay && r.pay.status === 'authorized').reduce((t, r) => t + r.pay.amount, 0);
   const saved = S.res.filter(r => r.status === 'done' || r.status === 'noshow').reduce((t, r) => t + r.qty, 0);
   const rv = S.reviews.filter(v => !v.hidden), avg = rv.length ? rv.reduce((t, v) => t + v.stars, 0) / rv.length : 0;
-  const boosts = S.shops.filter(s => s.boost && (s.status || 'active') === 'active').length;
+  const boosts = S.shops.filter(s => s.boost && !s.boostUntil && (s.status || 'active') === 'active').length;
   const pend = S.shops.filter(s => s.status === 'pending');
   const reported = S.reviews.filter(v => v.reported && !v.hidden);
   const recent = S.res.slice().sort((a, b) => b.created - a.created).slice(0, 12);
@@ -2345,6 +3293,8 @@ function renderAdmin() {
       <div class="meta">${esc(CATS[s.cat].l)} · ${esc(s.addr)}<br>SIRET ${esc(s.siret || '–')} · IBAN ${s.ibanEnd ? '•••• ' + esc(s.ibanEnd) : 'pas encore donné'}${o ? '<br>' + esc(o.name) + ' · ' + esc(o.email) : ''}</div>
       <div class="row"><button class="btn sm" data-adm="validate" data-id="${esc(s.id)}">Valider</button><button class="btn danger sm" data-adm="refuse" data-id="${esc(s.id)}">Refuser</button></div></div>`; }).join('')}</div>`
       : emptyBox(ICON.check, 'Aucune demande en attente.')}
+
+    ${issuesHtml((S.issues || []).filter(i => i.status === 'open'), true)}
 
     <h2>Avis signalés</h2>
     ${reported.length ? `<div class="group">${reported.map(v => `<div class="it rv">
@@ -2383,7 +3333,7 @@ function renderAdmin() {
     </form>
 
     <h2>Journal</h2>
-    <div class="group">${S.log.slice(0, 20).map(l => `<div class="it"><div>${esc(l.what)}</div><div class="meta">${new Date(l.at).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})} · ${esc(l.who)}</div></div>`).join('') || '<div class="it meta">Aucune action pour l\'instant.</div>'}</div>`;
+    <div class="group">${S.log.slice(0, 20).map(l => `<div class="it"><div>${esc(l.what)}</div><div class="meta">${new Date(l.at).toLocaleString(LOC, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})} · ${esc(l.who)}</div></div>`).join('') || '<div class="it meta">Aucune action pour l\'instant.</div>'}</div>`;
 }
 function admAction(a, id) {
   if (a === 'cancelnew') { ui.newShop = false; renderPro(); return; }
@@ -2396,6 +3346,7 @@ function admAction(a, id) {
   else if (a === 'activate' && s) { s.status = 'active'; msg = `${s.name} est réactivé.`; logA(`Commerce réactivé : ${s.name}`); }
   else if (a === 'hide' && v) { v.hidden = true; msg = 'Avis masqué.'; logA(`Avis masqué (${shopOf(v.shopId).name})`); }
   else if (a === 'keep' && v) { v.reported = false; msg = 'Avis conservé.'; logA(`Avis conservé après signalement (${shopOf(v.shopId).name})`); }
+  else if ((a === 'refund' || a === 'void') && r && (S.issues || []).some(i => i.resId === r.id && i.status === 'open')) { decide(S.issues.find(i => i.resId === r.id && i.status === 'open'), true, 'admin'); msg = 'Client remboursé (simulation).'; }
   else if (a === 'refund' && r && r.pay && r.pay.status === 'captured') { r.pay.status = 'refunded'; r.pay.refundedAt = Date.now(); msg = `${eur(r.pay.amount)} remboursés au client (simulation).`; logA(`Remboursement ${r.code} : ${eur(r.pay.amount)}`); }
   else if (a === 'void' && r && r.status === 'pending') {
     r.status = 'cancelled'; r.cancelledBy = 'admin';
@@ -2426,12 +3377,404 @@ function admAction(a, id) {
   if (!S.onboarded) setTimeout(window.showOnb, reduced ? 800 : 1400);
 }
 
+/* ---------- v2.0 : allergènes, alertes, problèmes, programmation, relevé, affiche, parrainage ---------- */
+const sheetRow = (l, v) => `<div class="it kv"><span>${l}</span><span style="text-align:right">${v}</span></div>`;
+const allergNames = a => a.map(k => T(ALLERG[k] || '')).filter(Boolean).join(', ');
+const myConflicts = o => { const u = me(); return u && u.role === 'client' ? (o.allerg || []).filter(k => (u.allergies || []).includes(k)) : []; };
+const hasAllergies = () => isClient() && (me().allergies || []).length > 0;
+function allergNote(o) {
+  const c = myConflicts(o);
+  if (c.length) return `<div class="note warn">${ICON.info}<span><b>Attention à tes allergies</b><br>Contient : ${esc(allergNames(c))}</span></div>`;
+  if (hasAllergies() && !o.allerg) return `<div class="note warn">${ICON.info}<span><b>Allergènes non indiqués</b><br>Demande au commerçant avant de réserver.</span></div>`;
+  return '';
+}
+const allergRow = o => sheetRow('Allergènes', !o.allerg ? 'Non indiqués : demande au commerçant' : o.allerg.length ? esc(allergNames(o.allerg)) : 'Aucun des 14 déclaré par le commerce');
+
+/* Itinéraire : Plans sur iPhone, Google Maps ailleurs */
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function mapUrl(s) {
+  const to = encodeURIComponent(/^s[1-5]$/.test(s.id || '') && s.lat ? s.lat.toFixed(6) + ',' + s.lng.toFixed(6) : s.addr);
+  return isIOS ? `https://maps.apple.com/?daddr=${to}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${to}&travelmode=walking`;
+}
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/></svg>';
+const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>';
+const routeBtn = s => `<a class="btn sec sm" href="${mapUrl(s)}" target="_blank" rel="noopener">${PIN}Itinéraire</a>`;
+
+/* Fichiers : feuille de partage sur téléphone, téléchargement sinon */
+async function giveFile(blob, name, share) {
+  const f = new File([blob], name, {type:blob.type});
+  if (share && matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[f]})) {
+    try { await navigator.share({files:[f]}); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function shareText(text) {
+  try { if (navigator.share) { await navigator.share({title:'VoisiDrop', text}); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Message copié : colle-le dans une conversation.'); }
+  catch (e) { toast(text); }
+}
+function icsFor(r) {
+  const s = shopOf(r.shopId), x = v => String(v).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const dt = h => r.date.replace(/-/g, '') + 'T' + h.replace(':', '') + '00';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VoisiDrop//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + r.id + '@voisidrop',
+    'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), 'DTSTART:' + dt(r.from), 'DTEND:' + dt(r.to),
+    'SUMMARY:' + x(T('Retrait VoisiDrop') + ' : ' + s.name), 'LOCATION:' + x(s.addr), 'DESCRIPTION:' + x(`${r.qty} × ${T(r.title)}. ${T('Code de retrait')} : ${r.code}`),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M', 'DESCRIPTION:' + x(T('Retrait VoisiDrop')), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+}
+
+/* Messages dans l'app (cloche). Les vraies notifications demanderont un serveur. */
+function notify(userId, txt, offerId) {
+  const u = (S.users || []).find(x => x.id === userId); if (!u) return;
+  u.inbox = [{id:uid(), at:Date.now(), txt, offerId: offerId || null, read:false}, ...(u.inbox || [])].slice(0, 30);
+}
+/* Nouvelle offre : prévient les clients qui ont activé l'alerte de ce commerce */
+function published(o) {
+  const s = shopOf(o.shopId); if ((s.status || 'active') !== 'active') return;
+  S.users.filter(u => u.role === 'client' && (u.alerts || []).includes(o.shopId)).forEach(u => notify(u.id, `${s.name} vient de publier : ${o.title}`, o.id));
+}
+/* Liste d'attente : dès qu'un panier se libère, on prévient ceux qui attendent (appelé à chaque sauvegarde) */
+function stockWatch() {
+  (S.offers || []).forEach(o => {
+    if (!o.wait || !o.wait.length || !(o.qty > 0) || o.date !== today() || toMin(o.to) <= nowMin()) return;
+    o.wait.forEach(id => notify(id, `Un panier s'est libéré : ${o.title}`, o.id)); o.wait = [];
+  });
+}
+function renderBell() {
+  const b = $('#bell'), u = me(); b.hidden = !isClient(); if (b.hidden) return;
+  const n = (u.inbox || []).filter(x => !x.read).length;
+  b.innerHTML = BELL + (n ? `<span class="badge">${n}</span>` : '');
+  b.setAttribute('aria-label', 'Messages' + (n ? ' : ' + n : ''));
+}
+
+/* Problèmes signalés et remboursements */
+const REASONS = {closed:'Commerce fermé', wrong:'Panier non conforme', bad:'Produit abîmé ou périmé', allerg:'Allergène non signalé', other:'Autre problème'};
+const issueOf = r => (S.issues || []).find(i => i.resId === r.id);
+const canIssue = r => !issueOf(r) && !!r.pay && (r.status === 'pending' ? !canCancel(r) : (r.status === 'done' || r.status === 'noshow') && r.pay.status === 'captured' && Date.now() - (r.doneAt || r.pay.capturedAt || r.created) < REVIEW_WINDOW);
+const issueBtn = r => canIssue(r) ? `<button class="lnk small" data-x="issue" data-v="${esc(r.id)}">Un problème ?</button>` : '';
+function issueTxt(r) {
+  const i = issueOf(r); if (!i) return '';
+  return `<div class="meta"><span class="stt ${{open:'wait', refunded:'ok', refused:'bad'}[i.status]}">${{open:'Problème en cours d\'examen', refunded:'Problème réglé : remboursé', refused:'Demande refusée'}[i.status]}</span></div>`;
+}
+function decide(i, ok, by) {
+  const r = S.res.find(x => x.id === i.resId); if (!r || i.status !== 'open') return;
+  const p = r.pay || {};
+  if (ok) {
+    if (p.status === 'captured') { p.status = 'refunded'; p.refundedAt = Date.now(); } else if (p.status === 'authorized') p.status = 'released';
+    if (r.status === 'pending') { r.status = 'cancelled'; r.cancelledBy = by; }
+  } else if (p.status === 'authorized' && r.status === 'noshow') { p.status = 'captured'; p.capturedAt = Date.now(); }
+  i.status = ok ? 'refunded' : 'refused'; i.closedAt = Date.now();
+  if (r.userId) notify(r.userId, ok ? `Ta demande est acceptée : ${eur(p.amount || 0)} rendus.` : `Ta demande a été refusée : ${r.title}`);
+  logA(`Problème ${r.code} : ${ok ? 'remboursé' : 'refusé'}`);
+}
+const issueCard = (i, admin) => {
+  const r = S.res.find(x => x.id === i.resId); if (!r) return '';
+  const cl = S.users.find(x => x.id === i.userId);
+  return `<div class="it rv"><div class="title">${REASONS[i.reason]}</div>
+    <div class="meta">${esc(r.code)} · ${r.qty} × ${esc(r.title)} · ${eur((r.pay || {}).amount || 0)}${admin ? ' · ' + esc(shopOf(r.shopId).name) : ''}${cl ? ' · ' + esc(cl.name) : ''}</div>
+    ${i.text ? `<div data-nt>${esc(i.text)}</div>` : ''}${i.photo && S.photos[i.photo] ? `<img class="issimg" src="${esc(S.photos[i.photo])}" alt="Photo du problème">` : ''}
+    <div class="row"><button class="btn ${admin ? 'danger' : 'sec'} sm" data-x="issok" data-v="${esc(i.id)}">Rembourser</button>${admin ? `<button class="btn sec sm" data-x="issno" data-v="${esc(i.id)}">Refuser</button>` : ''}</div>
+    ${admin ? '' : '<div class="meta">Si tu n\'es pas d\'accord, ne fais rien : VoisiDrop tranchera.</div>'}</div>`;
+};
+const issuesHtml = (list, admin) => list.length ? `<h2>Problèmes signalés <span class="coming">${list.length}</span></h2><div class="group">${list.map(i => issueCard(i, admin)).join('')}</div>` : '';
+
+/* Nouvelles feuilles */
+const SHEETS = {
+  inbox(B) {
+    const u = me(); if (!u) return closeSheet();
+    const list = u.inbox || [], al = (u.alerts || []).map(shopOf).filter(s => s.id);
+    B.innerHTML = `${head('Messages')}
+      ${list.length ? `<div class="group">${list.map(m => `<button class="it lnk rowbtn msg" ${m.offerId ? `data-x="msgo" data-v="${esc(m.offerId)}"` : 'disabled'}><span><span class="${m.read ? '' : 'unread'}">${esc(m.txt)}</span><br><span class="meta">${new Date(m.at).toLocaleString(LOC, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}</span></span></button>`).join('')}</div>`
+        : emptyBox('bag', 'Aucun message pour l\'instant.<br>Active l\'alerte d\'un commerce pour savoir quand il publie.')}
+      <h2>Mes alertes</h2>
+      ${al.length ? `<div class="group">${al.map(s => `<div class="it mine"><div class="title">${esc(s.name)}</div><button class="btn sec sm" data-x="alert" data-v="${esc(s.id)}">Arrêter</button></div>`).join('')}</div>` : '<p class="meta">Ouvre la fiche d\'un commerce, puis touche « M\'alerter ».</p>'}
+      <p class="test">Mode test : les messages s'affichent seulement dans l'app, sur ce téléphone.</p>`;
+    if (list.some(m => !m.read)) { list.forEach(m => { m.read = true; }); save(); renderBell(); }
+  },
+  issue(B) {
+    const r = S.res.find(x => x.id === ui.sid), f = ui.iss; if (!r || !f) return closeSheet();
+    B.innerHTML = `${head('Signaler un problème')}
+      <p class="meta" style="margin:0 0 12px">${r.qty} × ${esc(r.title)} · ${esc(shopOf(r.shopId).name)}</p>
+      <div class="chips wrap">${Object.entries(REASONS).map(([k, l]) => `<button class="chip" type="button" data-x="issr" data-v="${k}" aria-pressed="${f.reason === k}">${l}</button>`).join('')}</div>
+      <label for="iss-t">Explique en quelques mots</label>
+      <textarea id="iss-t" maxlength="300" placeholder="Ce qui s'est passé">${esc(f.text)}</textarea>
+      <label for="iss-p">Photo (facultatif)</label>
+      ${f.photo ? `<img class="issimg" src="${esc(f.photo)}" alt="Photo du problème">` : ''}
+      <input type="file" id="iss-p" accept="image/*">
+      <div class="note">${ICON.lock}<span><span>Le commerce ou VoisiDrop examine ta demande.</span> <span>Si elle est acceptée, tu récupères ${eur((r.pay || {}).amount || 0)}.</span></span></div>
+      <p class="err" id="issErr"></p>
+      <button class="btn full" data-x="isssend">Envoyer la demande</button>`;
+    $('#iss-t').addEventListener('input', e => { f.text = e.target.value; });
+    $('#iss-p').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      try { f.photo = await shrink(file); if (ui.sm === 'issue') drawSheet(); } catch (err) { $('#issErr').textContent = 'Cette photo n\'a pas pu être lue, essaie une autre.'; }
+    });
+  },
+  img(B) {
+    const g = ui.img; if (!g) return closeSheet();
+    B.innerHTML = `${head(g.title)}<div class="imgbox">${g.url ? `<img src="${g.url}" alt="${g.title}">` : g.err ? `<p class="err">${g.err}</p>` : '<div class="spin"></div>'}</div>
+      ${g.url ? `<button class="btn full" data-x="imgshare">${ICON.share}${g.btn}</button><p class="test">${g.hint}</p>` : ''}`;
+  }
+};
+async function openImg(title, name, btn, hint, draw) {
+  if (ui.img && ui.img.url) URL.revokeObjectURL(ui.img.url);
+  const g = ui.img = {title, name, btn, hint};
+  openSheet('img', 'img');
+  try { const c = await draw(); g.blob = await new Promise((ok, ko) => c.toBlob(b => b ? ok(b) : ko(new Error('img')), 'image/png')); g.url = URL.createObjectURL(g.blob); }
+  catch (e) { g.err = 'Image impossible à créer sans connexion. Réessaie avec internet.'; }
+  if (ui.sm === 'img' && ui.img === g) drawSheet();
+}
+const FONT = 'ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif';
+const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+const logoImg = () => loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"')));
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#ffc928'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; return [c, g]; }
+function rbox(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); }
+/* Écrit un texte centré, réduit jusqu'à tenir dans la largeur */
+function fitText(g, t, x, y, size, max, weight) { do { g.font = `${weight || 800} ${size}px ${FONT}`; size -= 2; } while (g.measureText(t).width > max && size > 16); g.fillText(t, x, y); }
+const posterFor = s => async () => {
+  const [c, g] = mkCanvas(1240, 1754), L = await logoImg();
+  await lib(LIB.qrgen);
+  const q = window.qrcode(0, 'M'); q.addData(APP_URL + '?shop=' + encodeURIComponent(s.id)); q.make();
+  g.drawImage(L, 490, 70, 260, 260);
+  g.fillStyle = '#1b1a17';
+  fitText(g, T('Nos invendus du soir'), 620, 450, 104, 1120);
+  fitText(g, T('à petit prix'), 620, 565, 104, 1120);
+  fitText(g, s.name, 620, 670, 56, 1080, 700);
+  const n = q.getModuleCount(), box = 640, x0 = 300, y0 = 740, m = Math.floor((box - 80) / n), off = Math.floor((box - m * n) / 2);
+  g.fillStyle = '#fff'; rbox(g, x0, y0, box, box, 48);
+  g.fillStyle = '#1b1a17';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect(x0 + off + j * m, y0 + off + i * m, m, m);
+  fitText(g, T('Scanne, réserve, viens chercher ton panier'), 620, 1480, 50, 1120, 700);
+  fitText(g, 'VoisiDrop', 620, 1600, 84, 1000);
+  g.globalAlpha = .7; fitText(g, T('Les invendus de ton quartier'), 620, 1665, 38, 1000, 600);
+  return c;
+};
+function myImpact() {
+  const mine = S.res.filter(r => isMine(r) && r.status !== 'cancelled'), items = mine.reduce((t, r) => t + r.qty, 0);
+  return {n:mine.length, kg:items * KG_PER_ITEM, saved:mine.reduce((t, r) => t + (r.old - r.price) * r.qty, 0), month:mine.filter(r => r.date.slice(0, 7) === today().slice(0, 7)).length};
+}
+async function impactImg() {
+  const [c, g] = mkCanvas(1080, 1350), L = await logoImg(), k = myImpact();
+  g.drawImage(L, 440, 90, 200, 200); g.fillStyle = '#1b1a17';
+  fitText(g, T('J\'ai sauvé'), 540, 440, 84, 960);
+  fitText(g, String(k.n), 540, 770, 340, 900);
+  fitText(g, T(k.n > 1 ? 'paniers de la poubelle' : 'panier de la poubelle'), 540, 890, 70, 960);
+  rbox(g, 90, 970, 900, 150, 40);
+  g.fillStyle = '#ffc928'; fitText(g, `≈ ${dec1(k.kg)} kg  ·  ${eur(k.saved)} ${T('économisés')}`, 540, 1062, 52, 840, 700);
+  g.fillStyle = '#1b1a17'; fitText(g, 'VoisiDrop', 540, 1220, 72, 900);
+  g.globalAlpha = .7; fitText(g, T('Les invendus de ton quartier'), 540, 1280, 36, 900, 600);
+  return c;
+}
+
+/* Objectif du mois et parrainage (profil) */
+function refCode(u) {
+  if (!u.code) { u.code = ((u.name || '').normalize('NFD').replace(/[^a-z]/gi, '').toUpperCase() + 'VOI').slice(0, 3) + mkCode(); save(); }
+  return u.code;
+}
+const refCount = u => S.users.filter(x => x.refBy === u.id).length;
+function renderGoal() {
+  const u = me(); if (!u) return;
+  if (u.role === 'client') {
+    const goal = u.goal || 4, k = myImpact().month, p = Math.min(100, Math.round(k / goal * 100));
+    $('#goal').innerHTML = `<h2>Objectif du mois</h2><div class="group"><div class="it"><div class="kv"><div><strong class="rnd" style="font-size:24px">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div></div>
+      <div class="step"><button data-x="goal" data-v="-1" aria-label="Baisser l'objectif">−</button><b>${goal}</b><button data-x="goal" data-v="1" aria-label="Augmenter l'objectif">+</button></div></div>
+      <div class="gbar" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><i style="width:${p}%"></i></div></div>
+      <button class="it lnk rowbtn" data-x="impact" style="gap:8px">${ICON.share}Partager mon impact</button></div>`;
+  }
+  if (typing('#refBox')) return;
+  const n = refCount(u), merch = u.role === 'merchant';
+  $('#refBox').innerHTML = u.role === 'admin' ? '' : `<h2>Parrainage</h2><div class="group"><div class="it">
+      <p style="margin:0 0 10px">${merch ? 'Parraine un autre commerçant : vous gagnez chacun 1 mois de Boost.' : 'Invite tes amis et gagne le badge Ambassadeur.'}</p>
+      <div class="kv"><div class="rnd refcode" data-nt>${esc(refCode(u))}</div><button class="btn sm" data-x="refshare">${ICON.share}Partager</button></div>
+      <div class="meta" style="margin-top:6px">${n > 1 ? n + ' filleuls' : n ? '1 filleul' : 'Pas encore de filleul'}</div></div>
+      ${u.refBy ? '<div class="it meta">Tu as été parrainé. Merci !</div>' : `<div class="it"><div class="row" style="margin:0;flex-wrap:nowrap"><input id="refIn" maxlength="7" placeholder="J'ai un code" autocapitalize="characters" autocomplete="off" aria-label="Code de parrainage" style="background:var(--fill);border-radius:10px"><button class="btn sec sm" data-x="refok" style="min-height:44px">Valider</button></div><p class="err" id="refErr"></p></div>`}</div>`;
+}
+
+/* Espace commerçant : guide, republication, programmation, relevé */
+const DAYS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'], DAYO = [1, 2, 3, 4, 5, 6, 0];
+const TPL = {
+  boul:[['4 viennoiseries du jour', 'Croissants, pains au chocolat, selon ce qu\'il reste.', 6, 3], ['2 pains du jour', 'De la fournée du jour.', 5, 2.5], ['2 sandwichs du midi', 'Préparés ce matin.', 10, 5]],
+  patis:[['Box de 4 pâtisseries', 'Assortiment selon le reste du jour.', 14, 7], ['3 parts de gâteau', 'Faites maison.', 9, 4.5]],
+  pizza:[['Pizza entière du jour', 'À réchauffer 5 min au four.', 11, 5.5], ['4 parts de pizza', 'Assortiment selon le reste du jour.', 12, 6]],
+  trait:[['2 plats du jour', 'Faits maison, à réchauffer.', 16, 8], ['Assortiment de salades', 'Préparées ce matin.', 9, 4.5]],
+  fruit:[['Panier fruits et légumes 3 kg', 'Un peu abîmés mais très bons.', 9, 4.5], ['2 kg de fruits bien mûrs', 'Parfaits en compote ou en smoothie.', 6, 3]]
+};
+function gset(k) { const u = me(); if (u && u.role === 'merchant') (u.g = u.g || {})[k] = true; }
+function lastBatch() {
+  const live = new Set(S.offers.filter(o => o.shopId === S.merchant && isLive(o)).map(o => o.title + '|' + o.price));
+  const old = S.offers.filter(o => o.shopId === S.merchant && !isLive(o)).sort((a, b) => b.date.localeCompare(a.date)), seen = new Set();
+  return old.filter(o => { const k = o.title + '|' + o.price; if (o.date !== old[0].date || seen.has(k) || live.has(k)) return false; seen.add(k); return true; });
+}
+function cloneTonight(o) {
+  const n = nowMin(); let f = toMin(o.from), t = toMin(o.to);
+  if (t <= n) { const d = Math.max(30, t - f); f = Math.ceil((n + 5) / 15) * 15; t = Math.min(f + d, 1439); if (t - f < 15) return null; }
+  const {wait, hist, sched, ...b} = o, q = o.qty0 || o.qty || 1;
+  return {...b, id:uid(), date:today(), qty:q, qty0:q, from:fromMin(f), to:fromMin(t), seed:false, created:Date.now()};
+}
+/* Paniers programmés : publiés à l'heure choisie, les jours choisis */
+function runSched() {
+  const d = today(), n = nowMin(), wd = new Date().getDay(), out = [];
+  (S.scheds || []).forEach(c => {
+    if (!c.on || c.last === d || !c.days.includes(wd) || n < toMin(c.at) || (shopOf(c.shopId).status || 'active') !== 'active') return;
+    c.last = d; if (n >= toMin(c.tpl.to)) return;
+    const o = {...c.tpl, tags:[...c.tpl.tags], allerg:[...c.tpl.allerg], id:uid(), shopId:c.shopId, qty0:c.tpl.qty, date:d, seed:false, created:Date.now()};
+    S.offers.push(o); published(o); out.push(o);
+  });
+  return out;
+}
+function statement(shopId, ym) {
+  const rs = S.res.filter(r => r.shopId === shopId && r.date.slice(0, 7) === ym);
+  const sold = rs.filter(r => r.pay && (r.pay.status === 'captured' || (r.pay.status === 'counter' && r.status === 'done')));
+  const amt = r => r.pay.status === 'counter' ? r.price * r.qty : r.pay.amount, gross = sold.reduce((t, r) => t + amt(r), 0);
+  const back = rs.filter(r => r.pay && r.pay.status === 'refunded').reduce((t, r) => t + r.pay.amount, 0);
+  return {sold, amt, gross, com:gross * COMMISSION, net:gross * (1 - COMMISSION), items:sold.reduce((t, r) => t + r.qty, 0), back};
+}
+function csvFor(shop, ym) {
+  const x = statement(shop.id, ym), n = v => v.toFixed(2).replace('.', DEC), sep = LANG === 'en' ? ',' : ';';
+  const q = v => { v = String(v); if (/^[=+\-@]/.test(v)) v = '\'' + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const rows = [['Date', 'Code', 'Produit', 'Quantité', 'Vente (€)', 'Commission (€)', 'Pour toi (€)'].map(T),
+    ...x.sold.map(r => { const a = x.amt(r); return [r.date, r.code, r.title, r.qty, n(a), n(a * COMMISSION), n(a * (1 - COMMISSION))]; }),
+    ['Total', '', '', x.items, n(x.gross), n(x.com), n(x.net)]];
+  return '\ufeff' + rows.map(r => r.map(q).join(sep)).join('\r\n');
+}
+function renderProExtra(shop) {
+  const u = me(), g = u.g || {}, ids = u.shopIds || [];
+  const steps = [['tpl', 'Choisis un modèle de panier', g.tpl], ['pub', 'Publie ton premier panier', S.offers.some(o => ids.includes(o.shopId) && !o.seed && !o.hist)], ['scan', 'Valide un retrait (scan ou code)', g.scan], ['poster', 'Mets l\'affiche dans ta vitrine', g.poster]];
+  const nd = steps.filter(x => x[2]).length;
+  $('#guide').innerHTML = g.off ? '' : `<div class="group guide"><div class="it"><div class="kv"><h3 style="margin:0">${nd === 4 ? 'Tout est prêt, bravo !' : 'Bien démarrer'}</h3><button class="xbtn" data-x="guideoff" aria-label="Masquer le guide">${ICON.x}</button></div><div class="gbar"><i style="width:${nd * 25}%"></i></div></div>
+    ${steps.map(([k, l, on], i) => `<button class="it lnk rowbtn" data-x="step" data-v="${k}"><span class="gn${on ? ' on' : ''}">${on ? '✓' : i + 1}</span><span style="flex:1;text-align:left">${l}</span>${ICON.chev}</button>`).join('')}</div>`;
+  const lb = lastBatch();
+  $('#redo').innerHTML = lb.length ? `<div class="group" style="margin-top:12px"><div class="it"><h3>Comme la dernière fois ?</h3><div class="meta" style="margin-bottom:10px">${lb.map(o => esc(o.title)).join(' · ')}</div><button class="btn full" data-x="redo">${lb.length > 1 ? `Republier les ${lb.length} paniers` : 'Republier ce panier'}</button></div></div>` : '';
+  const sc = (S.scheds || []).filter(c => c.shopId === shop.id);
+  $('#scheds').innerHTML = sc.length ? `<h2>Paniers programmés</h2><div class="group">${sc.map(c => `<div class="it mine"><div><div class="title">${esc(c.tpl.title)}</div><div class="meta">${c.days.length === 7 ? 'Tous les jours' : DAYO.filter(d => c.days.includes(d)).map(d => `<span>${DAYS[d]}</span>`).join(' ')} · <span>publié à ${esc(c.at)}</span> · <span>${eur(c.tpl.price)}</span></div>
+      <button class="lnk small" style="color:var(--red)" data-x="schdel" data-v="${esc(c.id)}">Supprimer</button></div><button class="btn sec sm" data-x="schon" data-v="${esc(c.id)}">${c.on ? 'Pause' : 'Reprendre'}</button></div>`).join('')}</div>
+    <p class="foot">Mode test : la publication se fait quand l'app est ouverte sur ce téléphone.</p>` : '';
+  $('#proIssues').innerHTML = issuesHtml((S.issues || []).filter(i => i.status === 'open' && i.shopId === shop.id), false);
+  if ($('#tplRow').dataset.c !== shop.cat) { $('#tplRow').dataset.c = shop.cat; $('#tplRow').innerHTML = (TPL[shop.cat] || TPL.trait).map((t, i) => `<button type="button" class="chip" data-x="tpl" data-v="${i}">${t[0]}</button>`).join(''); }
+  if (document.activeElement && document.activeElement.id === 'relM') return;
+  const cur = today().slice(0, 7), ms = [...new Set([cur, ...S.res.filter(r => r.shopId === shop.id).map(r => r.date.slice(0, 7))])].sort().reverse();
+  if (!ms.includes(ui.relM)) ui.relM = cur;
+  const x = statement(shop.id, ui.relM), ml = m => { const t = new Date(m + '-15T12:00').toLocaleDateString(LOC, {month:'long', year:'numeric'}); return t.charAt(0).toUpperCase() + t.slice(1); };
+  $('#releve').innerHTML = `<select id="relM" aria-label="Mois du relevé">${ms.map(m => `<option value="${m}" ${m === ui.relM ? 'selected' : ''}>${ml(m)}</option>`).join('')}</select>
+    ${sheetRow('Paniers vendus', x.items)}${sheetRow('Ventes', eur(x.gross))}${sheetRow('Commission', '−' + eur(x.com))}${x.back ? sheetRow('Remboursé aux clients', eur(x.back)) : ''}
+    <div class="it kv" style="font-weight:700"><span style="color:var(--ink)">Pour toi</span><span>${eur(x.net)}</span></div>
+    <div class="it"><button class="btn sec full" data-x="csv" ${x.sold.length ? '' : 'disabled'}>Télécharger le relevé (Excel)</button><p class="meta" style="margin:8px 0 0">Relevé indicatif, ce n'est pas une facture.</p></div>`;
+}
+/* Conseil de prix en direct */
+function updAdvice() {
+  const old = +$('#f-old').value, p = +$('#f-price').value, q = Math.max(1, Math.round(+$('#f-qty').value) || 1), box = $('#advice');
+  if (!(old > 0 && p > 0)) { box.innerHTML = '<span class="meta">Entre tes deux prix pour voir ce que tu gagnes.</span>'; return; }
+  if (p >= old) { box.innerHTML = '<span class="meta">Le prix VoisiDrop doit être plus bas que le prix normal.</span>'; return; }
+  const off = Math.round((1 - p / old) * 100), half = Math.max(.5, Math.round(old * 5) / 10), net = p * (1 - COMMISSION);
+  const tip = off < 40 ? 'Réduction un peu faible pour un invendu.' : off > 70 ? 'Grosse réduction : tu peux sans doute demander plus.' : 'Bonne réduction.';
+  box.innerHTML = `<div class="kv"><span>Tu gagnes par panier</span><strong>${eur(net)}</strong></div><div class="kv"><span>Si tout est vendu</span><strong>${eur(net * q)}</strong></div>
+    <p class="meta" style="margin:6px 0 0"><b>−${off} %</b> <span>${tip}</span></p>${off < 40 || off > 70 ? `<button type="button" class="btn sec sm" style="margin-top:8px" data-x="half" data-v="${half}">Mettre ${eur(half)} (moitié prix)</button>` : ''}`;
+}
+const pickedAllerg = () => Object.keys(ALLERG).filter(k => $('#f-a-' + k).checked);
+function drawDays() { $('#f-days').innerHTML = DAYO.map(d => `<button type="button" class="chip" data-x="day" data-v="${d}" aria-pressed="${ui.days.includes(d)}">${DAYS[d]}</button>`).join(''); }
+$('#f-allerg').innerHTML = Object.entries(ALLERG).map(([k, l]) => `<label><input type="checkbox" id="f-a-${k}">${l}</label>`).join('') + '<label style="grid-column:1/-1"><input type="checkbox" id="f-a-none">Aucun de ces 14 allergènes</label>';
+$('#f-allerg').addEventListener('change', e => {
+  if (e.target.id === 'f-a-none') { if (e.target.checked) Object.keys(ALLERG).forEach(k => { $('#f-a-' + k).checked = false; }); }
+  else if (e.target.checked) $('#f-a-none').checked = false;
+});
+drawDays();
+$('#f-sch').addEventListener('change', e => { $('#schBox').hidden = !e.target.checked; pubLabel(); });
+document.addEventListener('change', e => { if (e.target.id === 'relM') { ui.relM = e.target.value; e.target.blur(); renderPro(); } });
+function pubLabel() {
+  const old = +$('#f-old').value, p = +$('#f-price').value;
+  $('#pubBtn').textContent = $('#f-sch').checked ? 'Programmer ce panier' : old > 0 && p > 0 && p < old ? `Publier l'offre à −${Math.round((1 - p / old) * 100)} %` : 'Publier l\'offre';
+}
+
+/* Tous les boutons data-x */
+function extra(a, v, el) {
+  const u = me(), by = (arr, id) => (arr || []).find(x => x.id === id);
+  if (a === 'lang') { setLang(v); return; }
+  if (!u) return;
+  if (a === 'inbox') return openSheet('inbox', 'inbox');
+  if (a === 'msgo') { const o = by(S.offers, v); if (!o || !isLive(o)) { toast('Cette offre n\'est plus disponible.'); return; } ui.sm = 'offer'; ui.sid = v; ui.sheetQty = 1; drawSheet(); $('#sheet').scrollTop = 0; return; }
+  if (a === 'alert') {
+    const on = !(u.alerts || []).includes(v); u.alerts = on ? [...(u.alerts || []), v] : u.alerts.filter(x => x !== v); save(); buzz(el); drawSheet();
+    toast(on ? `Alerte activée : ${shopOf(v).name}` : `Alerte arrêtée : ${shopOf(v).name}`); return;
+  }
+  if (a === 'wait') {
+    const o = by(S.offers, v); if (!o) return; const on = !(o.wait || []).includes(u.id);
+    o.wait = on ? [...(o.wait || []), u.id] : o.wait.filter(x => x !== u.id); save(); drawSheet();
+    toast(on ? 'Tu es sur la liste d\'attente.' : 'Tu n\'es plus sur la liste d\'attente.'); return;
+  }
+  if (a === 'ics') { const r = by(S.res, v); if (r) giveFile(new Blob([icsFor(r)], {type:'text/calendar'}), 'retrait-voisidrop.ics'); return; }
+  if (a === 'issue') { ui.iss = {reason:'', text:'', photo:null}; return openSheet('issue', v); }
+  if (a === 'issr') { ui.iss.reason = v; drawSheet(); return; }
+  if (a === 'isssend') {
+    const r = by(S.res, ui.sid), f = ui.iss; if (!r) return;
+    if (!f.reason) { $('#issErr').textContent = 'Choisis le type de problème.'; return; }
+    if (f.reason === 'other' && !f.text.trim()) { $('#issErr').textContent = 'Explique le problème en quelques mots.'; return; }
+    if (!canIssue(r)) { closeSheet(); toast('Cette réservation ne peut plus être signalée.'); render(); return; }
+    const i = {id:uid(), resId:r.id, shopId:r.shopId, userId:u.id, reason:f.reason, text:f.text.trim(), photo:null, at:Date.now(), status:'open'};
+    if (f.photo) { i.photo = uid(); S.photos[i.photo] = f.photo; }
+    S.issues = [...(S.issues || []), i];
+    let msg = 'Demande envoyée.';
+    if (!save() && i.photo) { delete S.photos[i.photo]; i.photo = null; msg = 'Demande envoyée sans la photo : mémoire pleine.'; }
+    if (!save()) { S.issues.pop(); $('#issErr').textContent = 'La mémoire de l\'app est pleine.'; return; }
+    logA(`Problème signalé : ${r.code}`); save(); closeSheet(); render(); toast(msg); return;
+  }
+  if (a === 'issok' || a === 'issno') {
+    const i = by(S.issues, v); if (!i || i.status !== 'open') return;
+    if (!(u.role === 'admin' || (a === 'issok' && u.role === 'merchant' && (u.shopIds || []).includes(i.shopId)))) return;
+    decide(i, a === 'issok', u.role === 'admin' ? 'admin' : 'shop'); save(); render();
+    toast(a === 'issok' ? 'Client remboursé (simulation).' : 'Demande refusée.'); return;
+  }
+  if (a === 'goal') { u.goal = Math.max(1, Math.min(30, (u.goal || 4) + +v)); save(); renderGoal(); return; }
+  if (a === 'impact') { if (!myImpact().n) { toast('Sauve d\'abord ton premier panier.'); return; } return void openImg('Mon impact', 'mon-impact-voisidrop.png', 'Partager l\'image', 'Image créée sur ton téléphone.', impactImg); }
+  if (a === 'imgshare') { const g = ui.img; if (g && g.blob) giveFile(g.blob, g.name, true); return; }
+  if (a === 'refshare') return void shareText(T(u.role === 'merchant' ? 'Rejoins-moi sur VoisiDrop pour vendre tes invendus du soir.' : 'Rejoins-moi sur VoisiDrop : les invendus du quartier à prix cassés.') + ` ${T('Mon code')} : ${refCode(u)}. ${APP_URL}`);
+  if (a === 'refok') {
+    const c = $('#refIn').value.trim().toUpperCase(), p = S.users.find(x => x.code && x.code === c);
+    const err = !c ? 'Entre un code de parrainage.' : !p ? 'Code introuvable. En mode test, le parrain doit être sur ce téléphone.' : p.id === u.id ? 'C\'est ton propre code.' : p.role !== u.role ? 'Ce code est pour un autre type de compte.' : p.refBy === u.id ? 'Vous êtes déjà parrain et filleul.' : '';
+    $('#refErr').textContent = err; if (err) return;
+    u.refBy = p.id; if (u.role === 'merchant') { u.credit = (u.credit || 0) + 1; p.credit = (p.credit || 0) + 1; }
+    notify(p.id, `${u.name} a utilisé ton code de parrainage.`); if (document.activeElement) document.activeElement.blur(); save(); render(); buzz();
+    toast(u.role === 'merchant' ? 'Parrainage validé : 1 mois de Boost offert.' : 'Parrainage validé, merci !'); return;
+  }
+  if (u.role !== 'merchant') return;
+  const shop = shopOf(S.merchant), go = s => { const e = $(s); if (e) e.scrollIntoView({behavior:reduced ? 'auto' : 'smooth', block:'start'}); };
+  if (a === 'boostfree') { if (!u.credit || shop.boost) return; u.credit--; shop.boost = true; shop.boostUntil = Date.now() + 30 * 864e5; save(); render(); buzz(); toast('Boost offert activé pour 30 jours.'); return; }
+  if (a === 'guideoff') { (u.g = u.g || {}).off = true; save(); renderPro(); return; }
+  if (a === 'step') { go({tpl:'#pubH', pub:'#pub', scan:'#scanH', poster:'#posterH'}[v]); return; }
+  if (a === 'redo') {
+    const cs = lastBatch().map(cloneTonight).filter(Boolean);
+    if (!cs.length) { toast('Trop tard pour republier aujourd\'hui, réessaie demain.'); return; }
+    cs.forEach(c => { S.offers.push(c); published(c); }); save(); render(); buzz();
+    toast(cs.length > 1 ? `${cs.length} paniers remis en vente.` : '1 panier remis en vente.', () => { S.offers = S.offers.filter(o => !cs.includes(o)); save(); render(); }); return;
+  }
+  if (a === 'tpl') {
+    const t = (TPL[shop.cat] || TPL.trait)[+v]; if (!t) return;
+    const set = (id, x) => { $('#' + id).value = x; ui.draft[id] = String(x); };
+    set('f-title', t[0]); set('f-desc', t[1]); set('f-old', t[2]); set('f-price', t[3]); set('f-cat', CATS[shop.cat] ? shop.cat : 'trait');
+    gset('tpl'); save(); updPreview(); pubLabel(); renderPro(); toast('Modèle rempli : vérifie les prix et coche les allergènes.'); return;
+  }
+  if (a === 'half') { $('#f-price').value = v; ui.draft['f-price'] = v; updPreview(); pubLabel(); return; }
+  if (a === 'day') { const d = +v; ui.days = ui.days.includes(d) ? ui.days.filter(x => x !== d) : [...ui.days, d]; drawDays(); return; }
+  if (a === 'schon') { const c = by(S.scheds, v); if (c) { c.on = !c.on; runSched(); save(); render(); } return; }
+  if (a === 'schdel') { const i = (S.scheds || []).findIndex(c => c.id === v); if (i < 0) return; const [c] = S.scheds.splice(i, 1); save(); render(); toast('Programmation supprimée.', () => { S.scheds.splice(i, 0, c); save(); render(); }); return; }
+  if (a === 'csv') return void giveFile(new Blob([csvFor(shop, ui.relM)], {type:'text/csv'}), `releve-voisidrop-${ui.relM}.csv`, true);
+  if (a === 'poster') { gset('poster'); save(); renderPro(); return void openImg('Affiche pour ta vitrine', 'affiche-voisidrop.png', 'Partager ou imprimer', 'Format A4. Le QR code ouvre VoisiDrop.', posterFor(shop)); }
+}
+
+/* Hors ligne */
+function netState() { $('#off').hidden = navigator.onLine !== false; }
+addEventListener('online', netState); addEventListener('offline', netState); netState();
+if ('serviceWorker' in navigator && window.top === window && /^(nathanpuisd\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+
 /* Comptes à rebours, fermeture automatique des offres et clôture des réservations non récupérées */
 const typing = sel => { const a = document.activeElement; return a && a.closest && a.closest(sel) && /TEXTAREA|INPUT/.test(a.tagName); };
 function tick() {
   if (document.hidden) return;
-  if (settle()) save();
-  renderClient(false);
+  const pub = runSched();
+  if (settle() || pub.length) save();
+  renderClient(false); renderBell();
   if (!typing('#v-res')) renderRes();
   if (!typing('#v-pro')) renderPro();
   if (!typing('#v-admin')) renderAdmin();
@@ -2456,7 +3799,7 @@ addEventListener('claude:export', e => e.detail.setRows('#offers', visibleOffers
 
 /* Mise à jour forcée : l'iPhone garde parfois l'ancienne page en cache.
    À l'ouverture et au retour dans l'app, on lit version.json sans cache ; si elle a changé, on recharge. */
-const VERSION = '1.9';
+const VERSION = '2.0';
 $('#ver').textContent = VERSION;
 {
   let busy = false;
@@ -2556,7 +3899,9 @@ function start(data) {
   if (data && data.tab) ui.tab = data.tab;
   if (data && data.draft) { ui.draft = data.draft; for (const [k, val] of Object.entries(ui.draft)) { const el = document.getElementById(k); if (el) el.value = val; } }
   if (!ui.draft['f-cat']) $('#f-cat').value = shopOf(S.merchant).cat;
-  applyZoom();
+  if (runSched().length) save();
+  if (ui.deep && me() && S.shops.some(s => s.id === ui.deep)) { ui.shopF = ui.deep; ui.deep = null; ui.tab = 'client'; }
+  langStart(); applyZoom();
   $('#vList').setAttribute('aria-pressed', String(ui.view === 'list')); $('#vBig').setAttribute('aria-pressed', String(ui.view === 'big'));
   render(false); updPreview();
   $('#auth').hidden = !!me();
