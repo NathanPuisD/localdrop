@@ -918,7 +918,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '3.0.2';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '3.0.3';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -3772,7 +3772,7 @@ $('#acctForm').addEventListener('submit', e => {
   save(); if (document.activeElement) document.activeElement.blur(); render(); toast('Profil enregistré.');
 });
 async function acctAction(a) {
-  const u = me(); if (!u) return;
+  const u = me(); if (!u && !(a === 'logout' && NET.on)) return;
   if (a === 'logout' && NET.on) { const bye = () => { NET.signOut(); offline2(''); toast('Tu es déconnecté.'); }; NET.sync().then(bye, bye); return; }
   if (a === 'logout') { setSession(null); toast('Tu es déconnecté.'); return; }
   if (a === 'export') {
@@ -4970,9 +4970,14 @@ function start(data) {
       applied: k => { if (first && NET.link !== 'recovery' && me()) { first = false; setSession(me()); } netFresh(); },
       refused: e => { if (ui.sm === 'booked' || ui.sm === 'paying') { ui.sm = null; } render(); toast(e[0].msg); },
       status: () => netState(),
+      /* Le compte ne se charge pas : on dit pourquoi et on laisse une sortie. L'app réessaie toutes les 8 secondes. */
+      failed: e => {
+        if (!first || me() || !NET.user || NET.link === 'recovery') return;
+        $('#authBody').innerHTML = `<div class="alogo" style="margin-top:24vh">${LOGO}</div><p class="sub" style="text-align:center">Chargement de ton compte…</p><p class="sub" id="netErr" role="alert" style="text-align:center">${esc(e.message)}</p><button class="btn" data-acct="logout" style="display:block;margin:16px auto 0">Se déconnecter</button>`;
+      },
       out: m => offline2(m)
     });
-    if (first) setTimeout(() => { if (first && !me()) { $('#authBody').innerHTML += '<p class="sub" style="text-align:center">Connexion lente. VoisiDrop réessaie tout seul.</p>'; } }, 9000);
+    if (first) setTimeout(() => { if (first && !me() && !$('#netErr')) { $('#authBody').innerHTML += '<p class="sub" style="text-align:center">Connexion lente. VoisiDrop réessaie tout seul.</p>'; } }, 9000);
   } else addEventListener('storage', e => {
     /* Démo : un autre onglet (app ou admin) vient de changer les données */
     if (e.key !== K || !e.newValue || typing('#app') || ui.sm === 'paying') return;

@@ -204,7 +204,7 @@ window.VDNET = (() => {
   const diffNow = () => !!(base && H && auth && diff(base.d, H.state(), base.me).length);
   let deb;
   function changed() { if (!on || !auth || !H) return; clearTimeout(deb); deb = setTimeout(() => run(), 150); }
-  const run = force => sync(force).catch(() => {});
+  const run = force => sync(force).catch(e => { if (H && H.failed) H.failed(e); });
   /* Action directe (admin, parrainage) : la base répond oui ou dit pourquoi non */
   async function act(...ops) {
     if (busy) await busy.catch(() => {});
