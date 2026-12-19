@@ -1,7 +1,8 @@
 /* VoisiDrop hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
-const CACHE = 'voisidrop-2.0';
+const CACHE = 'voisidrop-2.1';
 const PAGE = './index.html';
-const LOCAL = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const LOCAL = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+  ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`)];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
@@ -33,10 +34,20 @@ async function page(req) {
   /* Réseau très lent : après 4 s on affiche la copie */
   return Promise.race([net, new Promise(ok => setTimeout(() => ok(old), 4000))]).catch(() => old);
 }
+/* Langues : toujours la version qui va avec la page, sinon la copie */
+async function lang(u) {
+  const key = u.origin + u.pathname, c = await caches.open(CACHE);
+  const net = fetch(u.href, {cache: 'no-store'}).then(async r => { if (!r.ok) throw new Error('lang'); await c.put(key, r.clone()); return r; });
+  net.catch(() => {});
+  const old = await c.match(key);
+  if (!old) return net;
+  return Promise.race([net, new Promise(ok => setTimeout(() => ok(old), 4000))]).catch(() => old);
+}
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.pathname.endsWith('version.json')) return;
   if (e.request.mode === 'navigate') { e.respondWith(page(e.request)); return; }
+  if (u.origin === location.origin && u.pathname.includes('/lang/')) { e.respondWith(lang(u)); return; }
   if (u.origin === location.origin || LIBS.includes(u.href)) {
     e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(r => r || fetch(e.request)));
   }

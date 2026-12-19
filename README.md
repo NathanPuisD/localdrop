@@ -6,7 +6,7 @@ Les invendus de ton quartier, à prix cassés. Prototype d'app web (sauvegarde l
 
 1. Crée un compte gratuit sur https://github.com
 2. Clique sur **+** puis **New repository**, nomme-le `localdrop`, choisis **Public**, puis **Create repository**.
-3. Clique sur **uploading an existing file** et glisse **tout le contenu** de ce dossier (`index.html`, `version.json`, `sw.js`, `manifest.webmanifest`, le dossier `icons`). Clique sur **Commit changes**.
+3. Clique sur **uploading an existing file** et glisse **tout le contenu** de ce dossier (`index.html`, `version.json`, `sw.js`, `manifest.webmanifest`, les dossiers `icons` et `lang`). Clique sur **Commit changes**.
 4. Va dans **Settings** puis **Pages**. Dans **Branch**, choisis `main` et `/ (root)`, puis **Save**.
 5. Après 1 à 2 minutes, l'adresse de l'app s'affiche : `https://TON-PSEUDO.github.io/localdrop/`
 
@@ -26,3 +26,16 @@ Chaque fois que de nouveaux fichiers sont envoyés sur GitHub, l'iPhone reçoit 
 ## Hors ligne
 
 `sw.js` garde une copie de l'app sur le téléphone : les réservations et les QR codes s'ouvrent sans réseau. Avec internet, c'est toujours la dernière version qui s'affiche. À chaque version, changer `VERSION` dans `index.html`, `version.json` et `CACHE` dans `sw.js`.
+
+## Langues
+
+Dix langues : français (dans `index.html`), anglais (`EN` et `ENR` dans `index.html`), et huit fichiers dans `lang/` (es, it, de, pt, nl, pl, tr, ar), chargés seulement si besoin. Un texte absent d'un fichier s'affiche en anglais.
+
+- `d` : texte français => traduction.
+- `p` : phrases avec des valeurs, rangées par position dans `ENR`. Toujours ajouter un nouveau motif **à la fin** de `ENR`, sinon les numéros se décalent.
+
+Ces traductions sont à faire relire avant un vrai lancement. L'espace admin reste en français ou en anglais.
+
+## GPS
+
+L'ordre et la durée des tournées viennent de `routing.openstreetmap.de` (gratuit, public) ; sans réponse, l'app estime en ligne droite. La recherche d'adresse du commerçant passe par Nominatim (OpenStreetMap).
