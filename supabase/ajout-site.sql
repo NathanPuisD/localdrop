@@ -120,7 +120,7 @@ begin
   elsif k = 'shop_new' and u.role in ('client', 'merchant') then
     if exists (select 1 from vd.shops where id = i and owner = u.id) then return; end if;
     if u.role = 'client' and exists (select 1 from vd.shops where owner = u.id and status <> 'refused') then raise exception 'Ta demande est déjà en cours de vérification.'; end if;
-    if (select count(*) from vd.shops where owner = u.id) >= case when u.role = 'client' then 4 else 10 end then raise exception 'Nombre de commerces maximum atteint.'; end if;
+    if (select count(*) from vd.shops where owner = u.id) >= (case when u.role = 'client' then 4 else 10 end) then raise exception 'Nombre de commerces maximum atteint.'; end if;
     if vd.txt(p, 'name', 50) = '' then raise exception 'Indique le nom du commerce.'; end if;
     if vd.txt(p, 'addr', 120) = '' then raise exception 'Indique l''adresse du commerce.'; end if;
     if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
@@ -398,6 +398,32 @@ begin
   r := r || jsonb_build_object('scheds', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'tpl', c.tpl, 'days', c.days, 'at', c.at, 'on', c.active, 'last', c.last)), '[]'::jsonb) from vd.scheds c where c.shop_id = any (mine)));
   r := r || jsonb_build_object('log', case when adm then (select coalesce(jsonb_agg(j), '[]'::jsonb) from (select jsonb_build_object('at', l.at, 'who', case when u.team = 'reader' then '' else l.who end, 'what', case when u.team = 'reader' then regexp_replace(l.what, '[^ ]+@[^ ]+', '(e-mail masqué)', 'g') else l.what end, 'ref', l.ref) j from vd.log l order by l.id desc limit 500) q) else '[]'::jsonb end);
   return r;
+end $$;
+
+-- Réception des actions (inchangé depuis la 3.0.2, remis ici au cas où)
+create or replace function public.vd_push(push text, ops jsonb) returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+declare u vd.users := vd.me(); o jsonb; e jsonb := '[]'; old jsonb;
+begin
+  if u.status = 'suspended' then return jsonb_build_object('suspended', true); end if;
+  if push is null or push !~ '^[a-z0-9-]{8,60}$' or jsonb_typeof(ops) <> 'array' or jsonb_array_length(ops) > 200 then raise exception 'Demande invalide.'; end if;
+  perform vd.bump();
+  perform vd.tick();
+  -- Réponse perdue en route puis renvoyée : on ne refait pas les actions
+  select errors into old from vd.pushes where id = push and user_id = u.id;
+  if old is null then
+    for o in select value from jsonb_array_elements(ops) loop
+      begin
+        select * into u from vd.users where id = u.id;
+        perform vd.act(u, o);
+      exception when others then
+        e := e || jsonb_build_object('o', o ->> 'o', 'id', o ->> 'id', 'msg', case when sqlstate = 'P0001' then sqlerrm else 'Action impossible. Réessaie. (' || sqlstate || ')' end);
+        if sqlstate <> 'P0001' then raise warning 'vd_push %: %', o ->> 'o', sqlerrm; end if;
+      end;
+    end loop;
+    insert into vd.pushes (id, user_id, at, errors) values (push, u.id, vd.ms(), e) on conflict (id) do nothing;
+  else e := old; end if;
+  select * into u from vd.users where id = u.id;
+  return vd.snap(u) || jsonb_build_object('errors', e);
 end $$;
 
 -- ---------- Le site web : ce que voit un visiteur sans compte ----------

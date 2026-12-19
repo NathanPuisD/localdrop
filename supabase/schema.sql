@@ -376,7 +376,7 @@ begin
   elsif k = 'shop_new' and u.role in ('client', 'merchant') then
     if exists (select 1 from vd.shops where id = i and owner = u.id) then return; end if;
     if u.role = 'client' and exists (select 1 from vd.shops where owner = u.id and status <> 'refused') then raise exception 'Ta demande est déjà en cours de vérification.'; end if;
-    if (select count(*) from vd.shops where owner = u.id) >= case when u.role = 'client' then 4 else 10 end then raise exception 'Nombre de commerces maximum atteint.'; end if;
+    if (select count(*) from vd.shops where owner = u.id) >= (case when u.role = 'client' then 4 else 10 end) then raise exception 'Nombre de commerces maximum atteint.'; end if;
     if vd.txt(p, 'name', 50) = '' then raise exception 'Indique le nom du commerce.'; end if;
     if vd.txt(p, 'addr', 120) = '' then raise exception 'Indique l''adresse du commerce.'; end if;
     if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
