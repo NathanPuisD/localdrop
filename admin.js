@@ -237,7 +237,7 @@ async function zMap(l) {
   const b = $('#zmap'); try { await leaflet(); } catch (e) { b.innerHTML = '<p class="empty">La carte a besoin d\'une connexion internet.</p>'; return; } if (!b.isConnected || zm) return;
   const L = window.L, mx = Math.max(1, ...l.map(z => z.n)), pts = []; zm = L.map(b, {scrollWheelZoom:false}).setView([46.6, 2.4], 5); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(zm);
   l.forEach(z => { const c = z.d > FAR ? '#c9281f' : '#1b7a34'; pts.push([z.lat, z.lng]); L.circleMarker([z.lat, z.lng], {radius:9 + 21 * Math.sqrt(z.n / mx), color:c, weight:2, fillColor:c, fillOpacity:.28}).addTo(zm).bindTooltip(`${int(z.n)} recherche${z.n > 1 ? 's' : ''}, commerce le plus proche : ${kmA(z.d)}`); });
-  D.shops.filter(s => (s.status || 'active') === 'active' && s.lat != null).forEach(s => { if (!l.length) pts.push([s.lat, s.lng]); L.circleMarker([s.lat, s.lng], {radius:6, color:'#1b1a17', weight:2, fillColor:'#ffc928', fillOpacity:1}).addTo(zm).bindTooltip(esc(s.name)); });
+  D.shops.filter(s => (s.status || 'active') === 'active' && s.lat != null).forEach(s => { if (!l.length) pts.push([s.lat, s.lng]); L.circleMarker([s.lat, s.lng], {radius:6, color:'#123a2a', weight:2, fillColor:'#ffb9c8', fillOpacity:1}).addTo(zm).bindTooltip(esc(s.name)); });
   if (pts.length) zm.fitBounds(pts, {padding:[40, 40], maxZoom:14});
 }
 /* Noms des quartiers : un à la fois, puis gardés */
@@ -340,7 +340,7 @@ let leaf; const leaflet = () => leaf = leaf || new Promise((ok, ko) => { const c
 async function mapD() {
   try { await leaflet(); } catch (e) { const b = $('#dmap'); if (b) b.innerHTML = '<p class="empty">La carte a besoin d\'une connexion internet.</p>'; return; }
   if (!$('#dmap') || dm) return; const L = window.L, c = pos || [48.8566, 2.3522]; dm = L.map('dmap', {scrollWheelZoom:false}).setView(c, pos ? 16 : 11);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(dm); pin = null; const put = p => { pos = p; if (pin) pin.setLatLng(p); else { pin = L.circleMarker(p, {radius:10, color:'#1b1a17', weight:3, fillColor:'#ffc928', fillOpacity:1}).addTo(dm); } };
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(dm); pin = null; const put = p => { pos = p; if (pin) pin.setLatLng(p); else { pin = L.circleMarker(p, {radius:10, color:'#123a2a', weight:3, fillColor:'#ffb9c8', fillOpacity:1}).addTo(dm); } };
   if (pos) put(pos); if (can('shops')) dm.on('click', e => put([e.latlng.lat, e.latlng.lng])); dm.put = p => { put(p); dm.setView(p, 17); };
 }
 
