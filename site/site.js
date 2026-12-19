@@ -4,10 +4,10 @@ const NET = window.VDNET, DEMO = /[?&]demo\b/.test(location.search) || !NET.on;
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
-const eur = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-FR', {style:'currency', currency:'EUR'});
+const eur = n => (Math.round((+n || 0) * 100) / 100).toLocaleString(VDL.loc, {style:'currency', currency:'EUR'});
 const p2 = n => String(n).padStart(2, '0'), ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, today = () => ymd(new Date()), hmNow = () => { const d = new Date(); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
 const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
-const dfr = (k, o) => new Date(k + 'T12:00').toLocaleDateString('fr-FR', o || {day:'numeric', month:'short'});
+const dfr = (k, o) => new Date(k + 'T12:00').toLocaleDateString(VDL.loc, o || {day:'numeric', month:'short'});
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => p2(b.toString(16))).join('');
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], SEM = [1, 2, 3, 4, 5, 6, 0];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1), pl = (n, a, b) => `${n} ${n > 1 ? b || a + 's' : a}`;
@@ -17,7 +17,7 @@ const IC = {x:I('M6 6l12 12M18 6L6 18'), heart:I('M12 20s-7-4.4-7-10a4 4 0 0 1 7
 /* ---------- Données ---------- */
 const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], photos:{}, settings:{commission:.1, boostPrice:4.99, maxBoost:3}, session:null});
 let D = blank(), P = blank(), pubState = DEMO ? 'ok' : 'wait', netMsg = '';
-const ui = {page:'', q:{}, pos:null, posName:'', f:{cat:'', tag:'', max:15, now:false, sort:'near'}, acc:'res', pro:{}};
+const ui = {page:'', q:{}, pos:null, posName:'', f:{q:'', cat:'', tag:'', max:15, now:false, sort:'near'}, push:'', acc:'res', pro:{}};
 try { const p = JSON.parse(localStorage.getItem('voisidrop.site.pos')); if (p) { ui.pos = p.pos; ui.posName = p.name; } } catch (e) {}
 const me = () => D.users.find(u => u.id === D.session) || null, src = () => DEMO || me() ? D : P;
 const shopOf = id => src().shops.find(s => s.id === id), isClosed = (s, d = today()) => s.close1 === d || !!(s.vac && d >= s.vac[0] && d <= s.vac[1]);
@@ -84,7 +84,7 @@ async function geocode(q) {
   let r; try { r = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fr,be,ch,lu&q=' + encodeURIComponent(q))).json(); } catch (e) { throw new Error('Recherche impossible sans connexion.'); }
   if (!r || !r[0]) throw new Error('Adresse introuvable. Ajoute la ville ou le code postal.'); return {pos:[+r[0].lat, +r[0].lon], name:String(r[0].display_name).split(',').slice(0, 2).join(',')};
 }
-function setPos(pos, name) { ui.pos = pos; ui.posName = name; try { localStorage.setItem('voisidrop.site.pos', JSON.stringify({pos, name})); } catch (e) {} if (maps.offres) maps.offres.fit = false; }
+function setPos(pos, name) { ui.pos = pos; ui.posName = name; try { localStorage.setItem('voisidrop.site.pos', JSON.stringify({pos, name})); } catch (e) {} if (maps.offres) maps.offres.fit = false; if (!DEMO) NET.seek(pos); }
 
 /* ---------- Pages ---------- */
 const PAGES = {};
@@ -109,10 +109,10 @@ PAGES[''] = {t:'VoisiDrop', html:() => { const l = src().offers.filter(onSale).s
   <section class="app"><div class="wrap two"><div><h2>L'app, pour quand tu es dehors</h2><p style="margin:12px 0 18px;max-width:52ch">Ton compte est le même partout. Réserve sur l'ordinateur, et le QR code t'attend déjà sur ton téléphone, avec l'itinéraire.</p><a class="b" href="../index.html?app">Ouvrir l'app</a></div><div class="row" style="gap:20px"><div class="qr" data-qr="${APP_URL}"></div><p style="max-width:24ch">Scanne avec ton téléphone, puis ajoute l'app à ton écran d'accueil.</p></div></div></section>
   <section class="black"><div class="wrap row sp" style="gap:24px"><div><h2>Tu tiens un commerce ?</h2><p class="m" style="margin-top:8px;font-size:16px">Pas d'abonnement. Tu ne paies que si tu vends.</p></div><a class="b y" href="#/partenaire">Devenir partenaire</a></div></section>`; }, after:qrs};
 
-const filtered = () => { const f = ui.f, n = hmNow(); return src().offers.filter(o => onSale(o) && (!f.cat || o.cat === f.cat) && (!f.tag || (o.tags || []).includes(f.tag)) && (f.max >= 15 || o.price <= f.max) && (!f.now || o.from <= n))
+const filtered = () => { const f = ui.f, n = hmNow(); return src().offers.filter(o => onSale(o) && (!f.cat || o.cat === f.cat) && (!f.tag || (o.tags || []).includes(f.tag)) && (f.max >= 15 || o.price <= f.max) && (!f.now || o.from <= n) && (!f.q.trim() || VDFIND(f.q, o.title, o.desc, shopOf(o.shopId).name, catOf(o.cat).l)))
   .sort((a, b) => f.sort === 'price' ? a.price - b.price : f.sort === 'end' ? a.to.localeCompare(b.to) : f.sort === 'off' ? a.price / a.old - b.price / b.old : (shopOf(b.shopId).boost ? 1 : 0) - (shopOf(a.shopId).boost ? 1 : 0) || (dist(shopOf(a.shopId)) ?? 0) - (dist(shopOf(b.shopId)) ?? 0)); };
 const listHtml = l => `<div class="row sp"><h1 style="font-size:28px">${l.length ? pl(l.length, 'offre') + ' ce soir' : 'Offres du soir'}</h1><label style="display:flex;align-items:center;gap:8px;font-weight:400">Trier par <select id="sort" style="width:auto;min-height:40px">${[['near', ui.pos ? 'distance' : 'sélection'], ['price', 'prix'], ['off', 'réduction'], ['end', 'fin proche']].map(x => `<option value="${x[0]}" ${ui.f.sort === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>${l.some(o => shopOf(o.shopId).boost) && ui.f.sort === 'near' ? '<p class="m">Les commerces avec Boost passent en premier.</p>' : ''}
-  ${l.length ? `<div class="grid">${l.map(offerCard).join('')}</div>` : `<div style="margin-top:20px">${src().offers.some(onSale) ? '<div class="empty"><h3>Rien avec ces filtres</h3><button class="b s" data-nofilter>Enlever les filtres</button></div>' : noOffer()}</div>`}`;
+  ${l.length ? `<div class="grid">${l.map(offerCard).join('')}</div>` : `<div style="margin-top:20px">${src().offers.some(onSale) ? `<div class="empty"><h3>${ui.f.q.trim() ? `Rien pour « ${esc(ui.f.q.trim())} » ce soir` : 'Rien avec ces filtres'}</h3><button class="b s" data-nofilter>${ui.f.q.trim() ? 'Voir toutes les offres' : 'Enlever les filtres'}</button></div>` : noOffer()}</div>`}`;
 function drawList() { const l = filtered(); $('#list').innerHTML = listHtml(l); mapOffers(l); }
 const mapOffers = l => mapIn('offres', '#omap', (map, lay, m) => {
   const by = {}; l.forEach(o => { (by[o.shopId] = by[o.shopId] || []).push(o); });
@@ -121,6 +121,7 @@ const mapOffers = l => mapIn('offres', '#omap', (map, lay, m) => {
   if (!m.fit) { if (ui.pos) map.setView(ui.pos, 14); else if (pts.length) map.fitBounds(pts, {padding:[40, 40], maxZoom:15}); m.fit = !!(ui.pos || pts.length); }
 });
 PAGES.offres = {t:'Offres', html:() => { const f = ui.f, R = (n, v, l) => `<label class="ck"><input type="radio" name="${n}" value="${v}" ${f[n] === v ? 'checked' : ''}>${l}</label>`; return `<div class="wrap find3"><div class="side">
+    <label>Que cherches-tu ?<input type="search" id="fq" value="${esc(f.q)}" placeholder="Pain, pizza, fruits…" autocomplete="off" enterkeyhint="search"></label>
     <form data-f="place" class="stack" style="gap:8px"><label>Autour de<input id="q" value="${esc(ui.posName)}" placeholder="Ville ou adresse" autocomplete="street-address"></label><div class="row"><button class="b sm">Chercher</button><button class="b s sm" type="button" data-geo>${IC.pin}Ma position</button></div><p class="err" id="qErr" role="alert"></p></form>
     <details class="fl" ${innerWidth > 820 ? 'open' : ''}><summary>Filtres</summary><div><div><h3>Commerce</h3>${R('cat', '', 'Tous')}${Object.entries(CATS).map(([k, c]) => R('cat', k, c.l)).join('')}</div>
     <div><h3>Régime</h3>${R('tag', '', 'Tous')}${Object.entries(TAGS).map(([k, l]) => R('tag', k, l)).join('')}</div>
@@ -151,6 +152,9 @@ const shopName = id => (D.shops.find(s => s.id === id) || {name:'Commerce'}).nam
 const STEP = {pending:'À retirer', done:'Récupéré', cancelled:'Annulé', noshow:'Non retiré'};
 const ticket = r => `<div class="tk"><div class="qr" data-qr="VOISIDROP:${esc(r.code)}"></div><div class="stack" style="gap:4px"><span class="code">${esc(r.code)}</span><b>${r.qty} × ${esc(r.title)}</b><span><a href="#/commerce/${esc(r.shopId)}">${esc(shopName(r.shopId))}</a>, ${r.date === today() ? 'aujourd\'hui' : dfr(r.date)} de ${esc(r.from)} à ${esc(r.to)}</span><span class="m">${eur(r.pay.amount)} bloqués, débités au retrait</span>${r.date === today() && hmNow() < r.from ? `<span><button class="ln" data-cancel="${esc(r.id)}">Annuler la réservation</button></span>` : ''}</div></div>`;
 const gate = (t, s) => `<section class="wrap">${NET.user && !me() && !DEMO ? `<div class="empty"><h3>Chargement de ton compte…</h3><p class="err" role="alert">${esc(netMsg)}</p><button class="b s" data-out>Se déconnecter</button></div>` : `<div class="empty"><h3>${t}</h3><p class="m">${s}</p><div class="row"><button class="b" data-login>Se connecter</button><button class="b s" data-signup="client">Créer un compte</button></div></div>`}</section>`;
+const PUSH = {on:['Activées sur cet appareil.', 'Désactiver'], off:['Reçois tes messages même quand le site est fermé.', 'Activer les notifications'], denied:['Bloquées. Autorise VoisiDrop dans les réglages de ton navigateur.'], home:['Sur iPhone, elles marchent dans l\'app ajoutée à l\'écran d\'accueil.'], no:['Ce navigateur ne les gère pas.']};
+const pushBox = () => { const x = PUSH[ui.push]; return x ? `<h2 style="margin:36px 0 8px">Notifications</h2><div class="row"><p class="m">${x[0]}</p>${x[1] ? `<button class="b s sm" data-push="${ui.push === 'on' ? '' : 1}">${x[1]}</button>` : ''}</div>` : ''; };
+const pushLook = async () => { const s = DEMO ? 'none' : await NET.pushState().catch(() => 'no'); if (s !== ui.push) { ui.push = s; paint(); } };
 const ACC = {res:'Réservations', eco:'Économies', fav:'Favoris', msg:'Messages', prof:'Profil'};
 const accView = {
   res() {
@@ -162,11 +166,11 @@ const accView = {
     return `<div class="kp"><div><span class="m">Économisé en tout</span><div class="num">${eur(sum(l, sv))}</div></div><div><span class="m">Paniers sauvés</span><div class="num">${n}</div></div><div><span class="m">Nourriture sauvée</span><div class="num">≈ ${(n * .3).toFixed(1).replace('.', ',')} kg</div></div><div><span class="m">CO₂ évité</span><div class="num">≈ ${(n * .75).toFixed(1).replace('.', ',')} kg</div></div></div>
       <h2 style="margin-bottom:14px">Économies par mois</h2><div class="hb">${ms.map((m, i) => `<span>${cap(dfr(m + '-15', {month:'long'}))}</span><i style="width:${v[i] / mx * 100}%"></i><b>${eur(v[i])}</b>`).join('')}</div><p class="m" style="margin-top:18px">Le poids et le CO₂ sont des estimations : 0,3 kg par panier et 2,5 kg de CO₂ par kilo de nourriture.</p>`; },
   fav() { const l = (me().favs || []).map(shopOf).filter(Boolean); return l.length ? `<div class="tw"><table><tbody>${l.map(s => { const n = D.offers.filter(o => o.shopId === s.id && onSale(o)).length; return `<tr><td style="width:64px"><div style="width:44px">${art(s.cat)}</div></td><td><a href="#/commerce/${esc(s.id)}"><b>${esc(s.name)}</b></a><br><span class="m">${esc(s.addr)}</span></td><td>${n ? `<span class="tag ok">${pl(n, 'offre')} ce soir</span>` : '<span class="m">Rien ce soir</span>'}</td><td class="r"><button class="ln" data-fav="${esc(s.id)}">Retirer</button></td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><h3>Aucun favori</h3><p class="m">Ajoute un commerce depuis sa page pour le retrouver ici et dans l\'app.</p></div>'; },
-  msg() { const l = me().inbox || []; return l.length ? l.map(m => `<div class="rv"><p ${m.read ? '' : 'style="font-weight:700"'}>${esc(m.txt)}</p><span class="m">${new Date(m.at).toLocaleString('fr-FR', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}</span></div>`).join('') + (l.some(m => !m.read) ? '<p style="margin-top:16px"><button class="b s sm" data-read>Tout marquer comme lu</button></p>' : '') : '<div class="empty"><h3>Aucun message</h3></div>'; },
-  prof() { const u = me(); return `<form data-f="prof" class="stack" style="max-width:440px"><label>Prénom<input id="p-name" value="${esc(u.name)}" maxlength="40" required></label><label>Quartier<input id="p-quarter" value="${esc(u.quarter)}" maxlength="60"></label><p class="m">E-mail : ${esc(u.email)}</p><button class="b" style="justify-self:start">Enregistrer</button></form><h2 style="margin:36px 0 8px">Mot de passe, données, suppression</h2><p class="m" style="max-width:60ch">Ces réglages sont dans l'app, dans Profil puis Paramètres. <a href="../index.html?app">Ouvrir l'app</a></p><p style="margin-top:24px"><button class="b s red" data-out>Se déconnecter</button></p>`; }
+  msg() { const l = me().inbox || []; return l.length ? l.map(m => `<div class="rv"><p ${m.read ? '' : 'style="font-weight:700"'}>${esc(m.txt)}</p><span class="m">${new Date(m.at).toLocaleString(VDL.loc, {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}</span></div>`).join('') + (l.some(m => !m.read) ? '<p style="margin-top:16px"><button class="b s sm" data-read>Tout marquer comme lu</button></p>' : '') : '<div class="empty"><h3>Aucun message</h3></div>'; },
+  prof() { const u = me(); return `<form data-f="prof" class="stack" style="max-width:440px"><label>Prénom<input id="p-name" value="${esc(u.name)}" maxlength="40" required></label><label>Quartier<input id="p-quarter" value="${esc(u.quarter)}" maxlength="60"></label><p class="m">E-mail : ${esc(u.email)}</p><button class="b" style="justify-self:start">Enregistrer</button></form>${pushBox()}<h2 style="margin:36px 0 8px">Mot de passe, données, suppression</h2><p class="m" style="max-width:60ch">Ces réglages sont dans l'app, dans Profil puis Paramètres. <a href="../index.html?app">Ouvrir l'app</a></p><p style="margin-top:24px"><button class="b s red" data-out>Se déconnecter</button></p>`; }
 };
 PAGES.compte = {t:'Mon compte', html:() => { const u = me(); if (!u) return gate('Ton compte', 'Le même que dans l\'app : tes réservations, tes reçus et tes favoris.'); const cl = u.role === 'client' || myRes().length; if (!cl) ui.acc = ['msg', 'prof'].includes(ui.acc) ? ui.acc : 'prof'; const t = Object.entries(ACC).filter(([k]) => cl || ['msg', 'prof'].includes(k)), un = (u.inbox || []).filter(m => !m.read).length;
-  return `<div class="wrap" style="padding-block:34px 60px"><h1>Bonjour ${esc(u.name)}</h1><div class="tabs">${t.map(([k, l]) => `<button data-acc="${k}" aria-pressed="${ui.acc === k}">${l}${k === 'msg' && un ? ` (${un})` : ''}</button>`).join('')}</div>${accView[ui.acc]()}</div>`; }, after:qrs};
+  return `<div class="wrap" style="padding-block:34px 60px"><h1>Bonjour ${esc(u.name)}</h1><div class="tabs">${t.map(([k, l]) => `<button data-acc="${k}" aria-pressed="${ui.acc === k}">${l}${k === 'msg' && un ? ` (${un})` : ''}</button>`).join('')}</div>${accView[ui.acc]()}</div>`; }, after:() => { qrs(); if (ui.acc === 'prof') pushLook(); }};
 
 /* ---------- Fenêtres : offre, connexion, reçu, avis ---------- */
 function offerDlg(id, n = 1) {
@@ -225,7 +229,7 @@ function chrome() {
 let shown = '';
 function paint(force) {
   chrome(); const p = PAGES[ui.page] || PAGES[''], a = document.activeElement;
-  document.title = ui.page ? `${typeof p.t === 'function' ? p.t() : p.t} - VoisiDrop` : 'VoisiDrop';
+  document.title = ui.page ? `${VDL.t(typeof p.t === 'function' ? p.t() : p.t)} - VoisiDrop` : 'VoisiDrop';
   if (!force && (ui.dirty || a && $('#main').contains(a) && a.matches('input:not([type=radio],[type=checkbox],[type=range]),textarea,select'))) { ui.late = true; return; }
   ui.late = false; if (!force && ui.page === 'offres' && $('#list')) return drawList();
   const h = p.html(); if (!force && h === shown) return; shown = h; $('#main').innerHTML = h; if (p.after) p.after();
@@ -233,6 +237,8 @@ function paint(force) {
 function route() {
   const [path, q] = location.hash.replace(/^#\/?/, '').split('?'), [page, arg] = path.split('/'), x = new URLSearchParams(q || '');
   const was = ui.page + '/' + ui.arg; ui.page = PAGES[page] ? page : ''; ui.arg = arg ? decodeURIComponent(arg) : ''; ui.dirty = false;
+  if (ui.page === 'offres' && x.has('q')) ui.f.q = x.get('q').slice(0, 60);
+  if (ui.page === 'compte' && ACC[ui.arg]) ui.acc = ui.arg;
   if (ui.page === 'offres' && x.has('cat')) ui.f.cat = CATS[x.get('cat')] ? x.get('cat') : '';
   closeDlg(); paint(true); if (was !== ui.page + '/' + ui.arg) { scrollTo(0, 0); $('#main').focus({preventScroll:true}); }
 }
@@ -252,11 +258,12 @@ document.addEventListener('click', async e => {
   if ('out' in d) { if (DEMO) { D.session = null; keepDemo(); } else { await NET.signOut(); D = blank(); dSig = ''; netMsg = ''; pull(); } ui.auth = null; location.hash = '#/'; paint(true); return toast('Tu es déconnecté.'); }
   if (d.fav) { const u = me(); if (!u) return authDlg('login'); const f = u.favs || [], has = f.includes(d.fav); return go(t, {o:'me', p:{favs:has ? f.filter(x => x !== d.fav) : [...f, d.fav]}}, has ? 'Retiré des favoris.' : 'Ajouté aux favoris.'); }
   if ('share' in d) { const url = location.href.split('?')[0].split('#')[0] + location.hash; if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({title:document.title, url}).catch(() => {}); try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch (x) { dlg(`<h2>Lien à partager</h2><p style="margin-top:10px;overflow-wrap:anywhere">${esc(url)}</p>`); } return; }
+  if ('push' in d) { t.disabled = true; try { await (d.push ? NET.pushOn() : NET.pushOff()); toast(d.push ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (x) { toast(x.message); } ui.push = ''; return pushLook(); }
   if (d.acc) { ui.acc = d.acc; return paint(true); }
   if (d.cancel) { if (t.dataset.sure) return go(t, {o:'cancel', id:d.cancel}, 'Réservation annulée. Rien n\'a été prélevé.'); t.dataset.sure = 1; t.textContent = 'Confirmer l\'annulation'; return; }
   if (d.receipt) return receipt(d.receipt); if (d.rate) return rateDlg(d.rate);
   if ('print' in d) return print(); if ('read' in d) return go(t, {o:'read'});
-  if ('nofilter' in d) { ui.f = {cat:'', tag:'', max:15, now:false, sort:'near'}; return paint(true); }
+  if ('nofilter' in d) { ui.f = {q:'', cat:'', tag:'', max:15, now:false, sort:'near'}; return paint(true); }
   if ('geo' in d) { if (!navigator.geolocation) return toast('Position indisponible sur cet appareil.'); t.disabled = true; navigator.geolocation.getCurrentPosition(p => { setPos([p.coords.latitude, p.coords.longitude], 'Ma position'); paint(true); }, () => { t.disabled = false; toast('Position refusée. Écris ta ville à la place.'); }, {timeout:9000}); return; }
   if (window.proClick) proClick(d, t, e);
 });
@@ -275,6 +282,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.name === 'cat' || t.name === 'tag') { ui.f[t.name] = t.value; return drawList(); }
   if (t.id === 'max') { ui.f.max = +t.value; $('#maxL').textContent = ui.f.max >= 15 ? 'tous' : eur(ui.f.max); return drawList(); }
+  if (t.id === 'fq') { ui.f.q = t.value; return drawList(); }
   if (t.id === 'now') { ui.f.now = t.checked; return drawList(); }
   if (t.id === 'sort') { ui.f.sort = t.value; return drawList(); }
   if (t.dataset.calc) { const c = ui.calc; c[t.dataset.calc] = +t.value; $(`#c-${t.dataset.calc}L`).textContent = t.dataset.calc === 'p' ? eur(c.p) : c[t.dataset.calc]; $('#cNet').textContent = eur(calc().net); return; }
@@ -283,9 +291,12 @@ document.addEventListener('input', e => {
 document.addEventListener('focusout', () => setTimeout(() => { if (ui.late) paint(); }, 0));
 
 function boot() {
+  if (VDL.code !== 'fr') JOURS.forEach((_, i) => { JOURS[i] = VDL.day(i); });
+  VDL.start();
   $('#brand').innerHTML = LOGO + 'VoisiDrop';
   if (DEMO) { let s = null; try { s = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {} D = s && s.day === today() && s.D ? s.D : {...demoData(), session:s && s.D ? s.D.session : null}; keepDemo(); }
   addEventListener('hashchange', route); route();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vd === 'inbox') location.hash = '#/compte/msg'; });
   if (DEMO) { addEventListener('storage', e => { if (e.key === DEMO_KEY && e.newValue) { D = JSON.parse(e.newValue).D; paint(); } }); setInterval(() => paint(), 60000); return; }
   NET.start({state:() => D, applied:() => { netMsg = ''; const s = JSON.stringify([D.shops, D.offers, D.res, D.reviews, D.scheds, D.users, D.settings, Object.keys(D.photos || {}).length]); if (s !== dSig) { dSig = s; paint(); } }, refused:l => toast(l[0].msg), status:chrome, failed:e => { netMsg = e.code === 'net' ? '' : e.message; if (!me()) paint(); }, out:m => { D = blank(); dSig = ''; pull(); paint(true); if (m) toast(m); }});
   pull(); setInterval(() => { if (!document.hidden) { pull(); paint(); } }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });

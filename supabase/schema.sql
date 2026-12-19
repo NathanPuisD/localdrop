@@ -132,6 +132,22 @@ create table if not exists vd.log (
 
 create table if not exists vd.pushes (id text primary key, user_id uuid, at bigint not null, errors jsonb not null default '[]');
 
+-- ---------- 3.2 : notifications, correction d'une fiche, quartiers recherchés ----------
+alter table vd.shops add column if not exists why text not null default '';
+alter table vd.shops drop constraint if exists shops_status_check;
+alter table vd.shops add constraint shops_status_check check (status in ('pending', 'fix', 'active', 'refused', 'suspended'));
+alter table vd.messages add column if not exists pushed boolean not null default false;
+alter table vd.bookings add column if not exists nudged boolean not null default false;
+-- Les appareils qui acceptent les notifications
+create table if not exists vd.subs (
+  endpoint text primary key, user_id uuid not null references vd.users (id) on delete cascade,
+  p256dh text not null, auth text not null, page text not null default 'app' check (page in ('app', 'site')), at bigint not null
+);
+create index if not exists subs_user on vd.subs (user_id);
+create table if not exists vd.vapid (id int primary key default 1 check (id = 1), pub text not null, priv jsonb not null);
+-- Combien de fois un coin d'environ 1 km a été recherché, par jour. Aucun lien avec une personne.
+create table if not exists vd.demand (lat numeric not null, lng numeric not null, day text not null, n int not null default 1, primary key (lat, lng, day));
+
 -- Double protection : même si quelqu'un exposait ce schéma, aucune ligne ne serait lisible.
 do $$ declare t text; begin
   for t in select tablename from pg_tables where schemaname = 'vd' loop
@@ -242,6 +258,7 @@ declare d text := vd.today(); h text := vd.hm(); n bigint := vd.ms(); w int := e
 begin
   if not (exists (select 1 from vd.bookings where status = 'pending' and (day < d or (day = d and t_to <= h)))
     or exists (select 1 from vd.shops where boost_until < n)
+    or exists (select 1 from vd.bookings bk where bk.status = 'pending' and not bk.nudged and bk.day = d and bk.t_to > h and bk.t_to > '00:45' and to_char(bk.t_to::time - interval '45 minutes', 'HH24:MI') <= h and bk.created < n - 1200000)
     or exists (select 1 from vd.scheds where active and last <> d and at <= h and days @> to_jsonb(w))
     or (select cleaned <> d from vd.settings)) then return; end if;
   perform vd.bump();
@@ -250,6 +267,11 @@ begin
     captured_at = case when pay = 'authorized' and not exists (select 1 from vd.issues i where i.res_id = b.id and i.status = 'open') then n else captured_at end
   where status = 'pending' and (day < d or (day = d and t_to <= h));
   update vd.shops set boost = false, boost_until = null where boost_until < n;
+  -- Rappel 45 minutes avant la fin du retrait, une seule fois par code
+  for c in select bk.user_id qui, bk.code ref, min(bk.title) quoi, min(bk.t_to) fin from vd.bookings bk where bk.status = 'pending' and not bk.nudged and bk.day = d and bk.t_to > h and bk.t_to > '00:45' and to_char(bk.t_to::time - interval '45 minutes', 'HH24:MI') <= h and bk.created < n - 1200000 group by bk.user_id, bk.code loop
+    perform vd.notify(c.qui, 'À retirer avant ' || c.fin || ' : ' || c.quoi);
+  end loop;
+  update vd.bookings bk set nudged = true where bk.status = 'pending' and not bk.nudged and bk.day = d and bk.t_to > h and bk.t_to > '00:45' and to_char(bk.t_to::time - interval '45 minutes', 'HH24:MI') <= h and bk.created < n - 1200000;
   for c in select * from vd.scheds where active and last <> d and at <= h and days @> to_jsonb(w) for update loop
     select * into s from vd.shops where id = c.shop_id;
     if s.status = 'active' and not vd.closed(s, d) then
@@ -266,6 +288,7 @@ begin
     delete from vd.pushes where at < n - 172800000;
     delete from vd.messages where at < n - 90 * 86400000::bigint;
     delete from vd.log where at < n - 400 * 86400000::bigint;
+    delete from vd.demand where day < to_char(vd.loc() - interval '180 days', 'YYYY-MM-DD');
     delete from vd.photos p where at < n - 40 * 86400000::bigint
       and not exists (select 1 from vd.offers o where o.photo = p.id and o.day >= z)
       and not exists (select 1 from vd.scheds pl where pl.tpl ->> 'photo' = p.id)
@@ -332,6 +355,23 @@ begin
     update vd.users set ref_by = x.id, credit = credit + case when u.role = 'merchant' then 1 else 0 end where id = u.id;
     if u.role = 'merchant' then update vd.users set credit = credit + 1 where id = x.id; end if;
     perform vd.notify(x.id, u.name || ' a utilisé ton code de parrainage.'); return;
+  -- Notifications : seulement vers les services officiels d'Apple, Google, Mozilla et Microsoft
+  elsif k = 'push_on' then
+    t := coalesce(p ->> 'endpoint', '');
+    if length(t) > 900 or t !~ '^https://(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|([a-z0-9-]+[.])*push[.]apple[.]com|([a-z0-9-]+[.])*notify[.]windows[.]com)/'
+      or coalesce(p ->> 'p256dh', '') !~ '^[A-Za-z0-9_-]{80,100}$' or coalesce(p ->> 'auth', '') !~ '^[A-Za-z0-9_-]{16,40}$' then raise exception 'Cet appareil ne peut pas recevoir de notifications.'; end if;
+    insert into vd.subs (endpoint, user_id, p256dh, auth, page, at) values (t, u.id, p ->> 'p256dh', p ->> 'auth', case when p ->> 'page' = 'site' then 'site' else 'app' end, n)
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, page = excluded.page, at = excluded.at;
+    delete from vd.subs y where y.user_id = u.id and y.endpoint not in (select g.endpoint from vd.subs g where g.user_id = u.id order by g.at desc limit 8); return;
+  elsif k = 'push_off' then delete from vd.subs y where y.endpoint = p ->> 'endpoint' and y.user_id = u.id; return;
+  -- Fiche corrigée après une remarque de l'équipe : elle repart en vérification
+  elsif k = 'shop_fix' and u.role in ('client', 'merchant') then
+    select * into s from vd.shops where id = i and owner = u.id and status = 'fix';
+    if not found then raise exception 'Cette fiche n''attend pas de correction.'; end if;
+    if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
+    perform vd.shop_patch(i, p);
+    update vd.shops set siret = p ->> 'siret', iban_end = coalesce(nullif(vd.txt(p, 'ibanEnd', 4), ''), iban_end), status = 'pending', why = '' where id = i;
+    perform vd.say(u, 'Fiche corrigée : ' || s.name, i); return;
   -- Demande d'espace commerçant : ouverte à tout compte, invisible des clients tant que l'équipe n'a pas validé
   elsif k = 'shop_new' and u.role in ('client', 'merchant') then
     if exists (select 1 from vd.shops where id = i and owner = u.id) then return; end if;
@@ -511,11 +551,12 @@ begin
       t := o ->> 'status';
       if t = s.status then return; end if;
       if t = 'active' and (s.lat is null or s.lng is null) then raise exception 'Place d''abord ce commerce sur la carte.'; end if;
-      update vd.shops set status = t, boost = boost and t = 'active' where id = i;
+      if t = 'fix' and (s.status not in ('pending', 'refused') or vd.txt(o, 'why', 300) = '') then raise exception 'Explique ce qu''il faut corriger.'; end if;
+      update vd.shops set status = t, boost = boost and t = 'active', why = case when t = 'active' then '' else vd.txt(o, 'why', 300) end where id = i;
       if t = 'active' then update vd.users set role = 'merchant' where id = s.owner and role = 'client'; end if; -- la demande d'un client est acceptée
-      perform vd.say(u, 'Commerce ' || case t when 'active' then case when s.status = 'pending' then 'validé' else 'réactivé' end when 'refused' then 'refusé' else 'suspendu' end || ' : ' || s.name
+      perform vd.say(u, 'Commerce ' || case t when 'active' then case when s.status in ('pending', 'fix') then 'validé' else 'réactivé' end when 'refused' then 'refusé' when 'fix' then 'à corriger' else 'suspendu' end || ' : ' || s.name
         || case when vd.txt(o, 'why', 300) <> '' then ' (' || vd.txt(o, 'why', 300) || ')' else '' end, i);
-      perform vd.notify(s.owner, case t when 'active' then s.name || ' est validé et visible par les clients.' when 'refused' then 'Inscription de ' || s.name || ' refusée.' else s.name || ' est suspendu : ses offres sont masquées.' end
+      perform vd.notify(s.owner, case t when 'active' then s.name || ' est validé et visible par les clients.' when 'refused' then 'Inscription de ' || s.name || ' refusée.' when 'fix' then s.name || ' : ta fiche est à corriger.' else s.name || ' est suspendu : ses offres sont masquées.' end
         || case when vd.txt(o, 'why', 300) <> '' then ' ' || vd.txt(o, 'why', 300) else '' end); return;
     elsif k = 'adm_user' then
       if not vd.can(u, 'users') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
@@ -622,7 +663,7 @@ begin
     from vd.users x where x.id = u.id or adm or (u.role = 'merchant' and exists (select 1 from vd.bookings b where b.user_id = x.id and b.shop_id = any (mine) and b.day >= since))));
   r := r || jsonb_build_object('shops', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'cat', s.cat, 'addr', s.addr, 'lat', s.lat, 'lng', s.lng, 'fixed', s.lat is not null,
         'hours', s.hours, 'win', s.win, 'note', s.note, 'vac', s.vac, 'close1', s.close1, 'boost', s.boost, 'boostUntil', s.boost_until, 'status', s.status, 'created', s.created)
-      || case when adm or s.owner = u.id then jsonb_build_object('owner', s.owner, 'siret', s.siret, 'ibanEnd', s.iban_end) else '{}'::jsonb end order by s.created), '[]'::jsonb)
+      || case when adm or s.owner = u.id then jsonb_build_object('owner', s.owner, 'siret', s.siret, 'ibanEnd', s.iban_end, 'why', s.why) else '{}'::jsonb end order by s.created), '[]'::jsonb)
     from vd.shops s where adm or s.owner = u.id or s.status = 'active' or exists (select 1 from vd.bookings b where b.user_id = u.id and b.shop_id = s.id)));
   r := r || jsonb_build_object('offers', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'shopId', o.shop_id, 'cat', o.cat, 'title', o.title, 'desc', o.descr, 'old', o.old, 'price', o.price, 'qty', o.qty, 'qty0', o.qty0,
         'date', o.day, 'from', o.t_from, 'to', o.t_to, 'tags', o.tags, 'allerg', o.allerg, 'photo', o.photo, 'created', o.created, 'seed', false,
@@ -747,6 +788,61 @@ create or replace function public.vd_public_photos(ids jsonb) returns jsonb lang
   where ph.kind = 'offer' and ph.id in (select jsonb_array_elements_text(vd.words(ids, 20)))
     and exists (select 1 from vd.offers ofr join vd.shops sh on sh.id = ofr.shop_id where ofr.photo = ph.id and not ofr.gone and ofr.day = vd.today() and sh.status = 'active') $$;
 
+-- ---------- Notifications quand l'app est fermée ----------
+-- Réservé à la fonction « notif » (clé de service) : personne d'autre ne peut lire ces listes.
+create or replace function public.vd_push_take() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+declare r jsonb;
+begin
+  with m as (
+    update vd.messages x set pushed = true where x.id in (select y.id from vd.messages y where not y.pushed and y.at > vd.ms() - 900000 order by y.id limit 300 for update skip locked)
+    returning x.id, x.user_id, x.txt, x.read)
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'txt', m.txt, 'endpoint', q.endpoint, 'p256dh', q.p256dh, 'auth', q.auth, 'page', q.page)), '[]'::jsonb) into r
+  from m join vd.subs q on q.user_id = m.user_id join vd.users w on w.id = m.user_id and w.status = 'active' where not m.read;
+  return r;
+end $$;
+create or replace function public.vd_push_drop(eps jsonb) returns void language sql security definer set search_path = vd, pg_temp as $$
+  delete from vd.subs where endpoint in (select jsonb_array_elements_text(eps)) $$;
+create or replace function public.vd_push_keys(pub text default null, priv jsonb default null) returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+begin
+  if vd_push_keys.pub is not null and vd_push_keys.priv is not null then
+    insert into vd.vapid (id, pub, priv) values (1, vd_push_keys.pub, vd_push_keys.priv) on conflict (id) do nothing;
+  end if;
+  return (select jsonb_build_object('pub', k.pub, 'priv', k.priv) from vd.vapid k where k.id = 1);
+end $$;
+-- Nouveau message pour quelqu'un qui a activé les notifications : on réveille « notif » (une fois par action)
+create or replace function vd.ring() returns trigger language plpgsql security definer set search_path = vd, pg_temp as $$
+declare tx text := pg_current_xact_id()::text;
+begin
+  if coalesce(current_setting('vd.rung', true), '') = tx then return null; end if;
+  if exists (select 1 from nouveaux m join vd.subs q on q.user_id = m.user_id) then
+    perform set_config('vd.rung', tx, true);
+    perform net.http_post(url := 'https://ihtflfmzudcapspaaisy.supabase.co/functions/v1/notif', body := '{}'::jsonb,
+      headers := '{"Content-Type": "application/json", "apikey": "sb_publishable_Sn-_89F__ZVZhwvH-tn-wA_rddFdu7n"}'::jsonb, timeout_milliseconds := 8000);
+  end if;
+  return null;
+exception when others then raise warning 'notifications : %', sqlerrm; return null;
+end $$;
+drop trigger if exists ring on vd.messages;
+create trigger ring after insert on vd.messages referencing new table as nouveaux for each statement execute function vd.ring();
+-- Chaque minute : paniers programmés et rappels, même si personne n'a l'app ouverte
+do $$ begin create extension if not exists pg_net; exception when others then raise notice 'pg_net : %', sqlerrm; end $$;
+do $$ begin create extension if not exists pg_cron; perform cron.schedule('voisidrop', '* * * * *', 'select vd.tick()'); exception when others then raise notice 'pg_cron : %', sqlerrm; end $$;
+
+-- ---------- Quartiers recherchés : arrondi à 1 km environ, sans savoir qui cherche ----------
+create or replace function public.vd_seek(lat double precision, lng double precision) returns void language plpgsql security definer set search_path = vd, pg_temp as $$
+declare y numeric := round(vd_seek.lat::numeric, 2); x numeric := round(vd_seek.lng::numeric, 2); jour text := vd.today();
+begin
+  if y is null or x is null or abs(y) > 90 or abs(x) > 180 then return; end if;
+  if (select count(*) from vd.demand dm where dm.day = jour) >= 3000 then return; end if;
+  insert into vd.demand as dm (lat, lng, day, n) values (y, x, jour, 1) on conflict on constraint demand_pkey do update set n = least(500, dm.n + 1);
+end $$;
+create or replace function public.vd_demand() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+begin
+  if not vd.can(vd.me(), 'read') then raise exception 'Réservé à l''équipe VoisiDrop.'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('lat', z.lat, 'lng', z.lng, 'n', z.tot) order by z.tot desc), '[]'::jsonb) from (
+    select dm.lat, dm.lng, sum(dm.n) tot from vd.demand dm where dm.day >= to_char(vd.loc() - interval '60 days', 'YYYY-MM-DD') group by dm.lat, dm.lng order by 3 desc limit 800) z);
+end $$;
+
 -- ---------- Droits ----------
 revoke all on all tables in schema vd from public, anon, authenticated;
 revoke all on all functions in schema vd from public, anon, authenticated;
@@ -755,4 +851,8 @@ revoke all on function public.vd_rev(), public.vd_pull(), public.vd_push(text, j
 grant execute on function public.vd_rev(), public.vd_pull(), public.vd_push(text, jsonb), public.vd_photos(jsonb), public.vd_delete_me() to authenticated;
 revoke all on function public.vd_public(), public.vd_public_photos(jsonb) from public;
 grant execute on function public.vd_public(), public.vd_public_photos(jsonb) to anon, authenticated;
+revoke all on function public.vd_push_take(), public.vd_push_drop(jsonb), public.vd_push_keys(text, jsonb), public.vd_seek(double precision, double precision), public.vd_demand() from public, anon, authenticated;
+grant execute on function public.vd_push_take(), public.vd_push_drop(jsonb), public.vd_push_keys(text, jsonb) to service_role;
+grant execute on function public.vd_seek(double precision, double precision) to anon, authenticated;
+grant execute on function public.vd_demand() to authenticated;
 notify pgrst, 'reload schema';

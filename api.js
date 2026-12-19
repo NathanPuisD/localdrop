@@ -59,7 +59,7 @@ window.VDNET = (() => {
   const recover = email => http('/auth/v1/recover', {email});
   const resend = email => http('/auth/v1/resend', {email, type:'signup'});
   const setPw = async password => http('/auth/v1/user', {password}, {method:'PUT', token:await token()});
-  async function signOut() { const t = auth && auth.at; signedOut(); if (t) try { await http('/auth/v1/logout?scope=local', {}, {token:t}); } catch (e) {} }
+  async function signOut() { const t = auth && auth.at, k = get(PK); signedOut(); if (k) { put(PK, null); dropSub(); if (t) try { await http('/rest/v1/rpc/vd_push', {push:rid(), ops:[{o:'push_off', p:{endpoint:k.ep}}]}, {token:t}); } catch (e) {} } if (t) try { await http('/auth/v1/logout?scope=local', {}, {token:t}); } catch (e) {} }
   async function rpc(fn, args) {
     try { return await http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
     catch (e) { if (e.code !== 'auth' || !auth) throw e; auth.exp = 0; return http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
@@ -225,7 +225,58 @@ window.VDNET = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) run(true); });
     addEventListener('storage', e => { if (e.key === AK && !e.newValue && auth) { auth = null; base = null; H.out(''); } });
   }
+  /* ---------- Notifications quand l'app est fermée ---------- */
+  const PK = 'voisidrop.push', b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  const swReg = async () => { await navigator.serviceWorker.register(SOLO ? '../sw.js' : 'sw.js'); return navigator.serviceWorker.ready; };
+  /* none : sans compte, home : iPhone sans icône, no : appareil trop ancien, denied, on, off */
+  async function pushState() {
+    if (!on || !auth) return 'none'; if (!canPush()) return iphone() ? 'home' : 'no'; if (Notification.permission === 'denied') return 'denied';
+    const k = get(PK); if (!k || k.id !== auth.id || Notification.permission !== 'granted') return 'off';
+    const r = await navigator.serviceWorker.getRegistration(), s = r && await r.pushManager.getSubscription(); return s && s.endpoint === k.ep ? 'on' : 'off';
+  }
+  async function pushOn() {
+    /* La question du téléphone doit suivre le toucher tout de suite : avant toute attente */
+    if (await Notification.requestPermission() !== 'granted') throw new Err('Notifications refusées. Tu peux les autoriser dans les réglages de ton appareil.', 'denied');
+    let key; try { key = (await http('/functions/v1/notif', {key:true}, {token:await token()})).key; } catch (e) { if (e.code === 'net' && !navigator.onLine) throw e; }
+    if (!key) throw new Err('Les notifications ne sont pas encore ouvertes sur VoisiDrop.', 'setup');
+    const r = await swReg(); let s = await r.pushManager.getSubscription();
+    if (s && s.options.applicationServerKey && b64u(s.options.applicationServerKey) !== key) { await s.unsubscribe(); s = null; }
+    if (!s) try { s = await r.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))}); } catch (e) { throw new Err('Cet appareil refuse les notifications. Réessaie plus tard.', 'denied'); }
+    const j = s.toJSON(); await act({o:'push_on', p:{endpoint:s.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, page:SOLO ? 'site' : 'app'}}); put(PK, {id:auth.id, ep:s.endpoint});
+  }
+  const dropSub = async () => { try { const r = await navigator.serviceWorker.getRegistration(), s = r && await r.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) {} };
+  async function pushOff() { const k = get(PK); if (k) await act({o:'push_off', p:{endpoint:k.ep}}); put(PK, null); await dropSub(); }
+
+  /* Quartier recherché : arrondi à 1 km ici même, une fois par jour, sans compte ni identifiant */
+  function seek(pos) {
+    if (!on || !pos || !isFinite(pos[0])) return; const d = new Date().toDateString(), c = [Math.round(pos[0] * 100) / 100, Math.round(pos[1] * 100) / 100], s = get('voisidrop.seek'), l = s && s.d === d ? s.l : [];
+    if (l.includes(c.join()) || l.length > 4) return; put('voisidrop.seek', {d, l:[...l, c.join()]}); pub('vd_seek', {lat:c[0], lng:c[1]}).catch(() => {});
+  }
   const mode = m => { put(MK, m === 'demo' ? 'demo' : null); location.reload(); };
   const deleteMe = async () => { await rpc('vd_delete_me'); signedOut(); };
-  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, signUp, signOut, verify, recover, resend, setPw, pub, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
+  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, signUp, signOut, verify, recover, resend, setPw, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
+
+/* Recherche par produit, la même dans l'app et sur le site : sans accents, début de mot, et « pain » trouve aussi les baguettes */
+window.VDFIND = (() => {
+  const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ');
+  const SYN = {pain:'baguette tradition miche boule campagne', viennoiserie:'croissant brioche chocolatine pain au chocolat chausson', patisserie:'gateau tarte eclair cookie muffin flan tartelette', gateau:'tarte eclair patisserie cookie muffin flan', dessert:'gateau tarte eclair patisserie cookie muffin flan',
+    pizza:'calzone margherita pizzeria', legume:'salade tomate carotte courgette poireau pomme de terre crudite', fruit:'pomme poire banane orange fraise raisin', plat:'lasagne quiche gratin couscous curry traiteur', salade:'crudite taboule', sandwich:'panini wrap burger'};
+  const SKIP = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'et', 'ou', 'au', 'aux', 'en', 'd', 'l', 'a']);
+  return (q, ...parts) => {
+    const hay = ' ' + fold(parts.join(' ')), has = w => hay.includes(' ' + w), all = fold(q).split(' ').filter(Boolean), ws = all.filter(w => !SKIP.has(w));
+    return (ws.length ? ws : all).every(w => { const r = w.length > 3 ? w.replace(/[sx]$/, '') : w; return has(r) || Object.hasOwn(SYN, r) && SYN[r].split(' ').some(x => x.length > 3 && has(x)); });
+  };
+})();
+/* Registre officiel des entreprises (État français, sans clé). null : SIRET inconnu. */
+window.VDSIRET = async n => {
+  n = String(n || '').replace(/\D/g, ''); if (n.length !== 14) throw new Error('Le SIRET doit faire 14 chiffres.');
+  let j; try { const r = await fetch('https://recherche-entreprises.api.gouv.fr/search?per_page=1&q=' + n); if (!r.ok) throw 0; j = await r.json(); } catch (e) { throw new Error('Le registre officiel ne répond pas. Réessaie dans un instant.'); }
+  const c = (j.results || [])[0], e = c && [c.siege, ...(c.matching_etablissements || [])].find(x => x && x.siret === n); if (!e) return null;
+  const nice = s => String(s || '').toLowerCase().replace(/(^|[\s'(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|Et|Au|Aux|En|Sur)(?= )/g, m => m.toLowerCase());
+  const ape = String(e.activite_principale || c.activite_principale || ''), lat = parseFloat(e.latitude), lng = parseFloat(e.longitude);
+  return {name:nice((e.liste_enseignes || [])[0] || e.nom_commercial || c.nom_complet).slice(0, 50), firm:c.nom_complet || '', addr:nice(e.adresse).slice(0, 120), pos:isFinite(lat) && isFinite(lng) ? [lat, lng] : null, open:e.etat_administratif === 'A' && c.etat_administratif !== 'C',
+    cat:{'10.71C':'boul', '10.71B':'boul', '47.24Z':'boul', '10.71D':'patis', '56.21Z':'trait', '10.13B':'trait', '47.21Z':'fruit'}[ape] || (/pizz/i.test(c.nom_complet + (e.liste_enseignes || [])) ? 'pizza' : '')};
+};

@@ -41,7 +41,7 @@ Ces traductions sont à faire relire avant un vrai lancement. L'espace admin res
 L'ordre et la durée des tournées viennent de `routing.openstreetmap.de` (gratuit, public) ; sans réponse, l'app estime en ligne droite. La recherche d'adresse du commerçant passe par Nominatim (OpenStreetMap).
 
 ## Site web et admin
-- `site/` : le site web (accueil, offres, page commerce, devenir partenaire, mon compte, espace commerçant). Mêmes comptes et même base que l'app. En français pour le moment.
+- `site/` : le site web (accueil, offres, page commerce, devenir partenaire, mon compte, espace commerçant). Mêmes comptes et même base que l'app. En dix langues : `site/lang.js` choisit la langue (choix en bas de page, sinon celle de l'app, sinon celle du navigateur) et charge `site/lang/xx.js`. Un texte absent reste en français. L'affiche de vitrine reste toujours en français.
 - Sur un ordinateur, l'adresse habituelle ouvre le site. `index.html?app` ouvre toujours l'app. `site/?demo` montre le site avec des données inventées.
 - `admin.html` : l'administration pour ordinateur.
 - Espace commerçant : tout compte peut remplir la demande (`site/#/pro`, ou Profil dans l'app). Le commerce reste invisible jusqu'à la validation dans l'admin.
@@ -56,7 +56,13 @@ Tant que `config.js` est vide, tout reste en démo et rien n'est synchronisé en
 4. Dans **Settings > API Keys**, copie la clé **publishable**. Mets-la dans `config.js` avec l'adresse du projet. Jamais la clé secrète ni le mot de passe.
 5. Crée ton compte dans l'app, puis lance dans **SQL Editor** : `select vd.make_owner('ton e-mail');`
 
-Base déjà installée avant la 3.1 ? Colle seulement `supabase/ajout-site.sql`, puis **Run** : le résultat attendu est « Base à jour, site ouvert ».
+Base déjà installée ? Colle seulement `supabase/ajout-site.sql`, puis **Run** : le résultat attendu est « Base à jour, version 3.2 ». Il peut être relancé sans perdre de données.
+
+### Notifications quand l'app est fermée
+
+1. Colle d'abord le bloc SQL ci-dessus.
+2. Dans **Edge Functions > Deploy a new function > Via Editor**, donne le nom `notif`, remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**. Aucun secret à remplir.
+3. Dans l'app : **Profil > Paramètres > Notifications > Activer**. Sur iPhone, il faut iOS 16.4 ou plus et l'app ajoutée à l'écran d'accueil.
 
 À tester avec de faux comptes avant tout vrai client. Le paiement est simulé.
 Avant l'ouverture au public : remettre **Confirm Email** et brancher un vrai service d'envoi d'e-mails (SMTP).

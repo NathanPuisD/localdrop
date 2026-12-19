@@ -9,7 +9,7 @@ const day = (n = 0) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDat
 const dfr = k => k ? new Date(k + 'T12:00').toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'}) : '–';
 const at = t => t ? new Date(t).toLocaleString('fr-FR', {day:'numeric', month:'short', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '–';
 const CATS = {boul:'Boulangerie', patis:'Pâtisserie', pizza:'Pizzeria', trait:'Traiteur', fruit:'Primeur'};
-const SST = {active:['Actif', 'ok'], pending:['À valider', 'wait'], refused:['Refusé', 'bad'], suspended:['Suspendu', 'bad']};
+const SST = {active:['Actif', 'ok'], pending:['À valider', 'wait'], fix:['À corriger', 'wait'], refused:['Refusé', 'bad'], suspended:['Suspendu', 'bad']};
 const BST = {pending:['À retirer', 'wait'], done:['Récupéré', 'ok'], cancelled:['Annulé', 'bad'], noshow:['Non récupéré', '']};
 const PST = {authorized:'Bloqué', captured:'Payé', released:'Débloqué', refunded:'Remboursé', counter:'Au comptoir'};
 const REASONS = {closed:'Commerce fermé', wrong:'Panier non conforme', bad:'Produit abîmé ou périmé', allerg:'Allergène non signalé', other:'Autre problème'};
@@ -21,6 +21,7 @@ const TABS = {
   dash:['Tableau de bord', I('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')], shops:['Commerces', I('<path d="M3 10l2-6h14l2 6M4 10h16M5 10v10h14V10M10 20v-5h4v5"/>')],
   users:['Clients et comptes', I('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>')], offers:['Offres', I('<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>')],
   res:['Réservations', I('<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>')], disputes:['Litiges et avis', I('<path d="M4 5h16v11H9l-5 4zM12 8v3M12 13v.5"/>')],
+  zones:['Quartiers à couvrir', I('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>')],
   settings:['Réglages et messages', I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')], security:['Équipe et sécurité', I('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/>')]
 };
 
@@ -83,8 +84,8 @@ function local(o) {
     if (r.status === 'pending') { r.status = 'cancelled'; r.cancelledBy = 'admin'; const f = by('offers', r.offerId); if (f) f.qty += r.qty; } };
   const s = by('shops', o.id), u = by('users', o.id), r = by('res', o.id), v = by('reviews', o.id), i = by('issues', o.id), f = by('offers', o.id), why = (o.why || '').trim();
   switch (o.o) {
-    case 'adm_shop': { if (o.status === 'active' && (s.lat === null || s.lat === undefined)) stop('Place d\'abord ce commerce sur la carte.');
-      const t = o.status === 'active' ? (s.status === 'pending' ? 'validé' : 'réactivé') : o.status === 'refused' ? 'refusé' : 'suspendu'; s.status = o.status; if (o.status !== 'active') s.boost = false; log(`Commerce ${t} : ${s.name}${why ? ` (${why})` : ''}`, s.id); msg(s.owner, `${s.name} est ${t}.${why ? ' ' + why : ''}`); break; }
+    case 'adm_shop': { if (o.status === 'fix' && !why) stop('Explique ce qu\'il faut corriger.'); if (o.status === 'active' && (s.lat === null || s.lat === undefined)) stop('Place d\'abord ce commerce sur la carte.');
+      const t = o.status === 'active' ? (/pending|fix/.test(s.status) ? 'validé' : 'réactivé') : {refused:'refusé', fix:'à corriger'}[o.status] || 'suspendu'; s.status = o.status; s.why = o.status === 'active' ? '' : why; if (o.status !== 'active') s.boost = false; log(`Commerce ${t} : ${s.name}${why ? ` (${why})` : ''}`, s.id); msg(s.owner, `${s.name} est ${t}.${why ? ' ' + why : ''}`); break; }
     case 'adm_shop_edit': Object.assign(s, o.p); if (o.p.lat !== undefined) s.fixed = true; log(`Fiche modifiée : ${s.name}`, s.id); break;
     case 'adm_boost': s.boost = o.on; delete s.boostUntil; log(`Boost ${o.on ? 'activé' : 'arrêté'} : ${s.name}`, s.id); break;
     case 'adm_offer_del': D.offers = D.offers.filter(x => x !== f); log(`Offre retirée : ${f.title}`, f.shopId); msg((by('shops', f.shopId) || {}).owner, `VoisiDrop a retiré ton offre : ${f.title}`); break;
@@ -108,8 +109,8 @@ async function act(op, done) {
 /* ---------- Outils d'affichage ---------- */
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 4500); }
 /* Demande de confirmation, avec un mot facultatif. Répond le texte, ou null si annulé. */
-function ask(title, text, {ok = 'Confirmer', field = '', danger = true} = {}) {
-  const d = $('#dlg'); d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2><p>${esc(text)}</p>${field ? `<label class="m" for="askT">${esc(field)}</label><textarea id="askT" maxlength="300"></textarea>` : ''}<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn s" value="no">Annuler</button><button class="btn ${danger ? 'r' : ''}" value="ok">${esc(ok)}</button></div></form>`;
+function ask(title, text, {ok = 'Confirmer', field = '', danger = true, need = false} = {}) {
+  const d = $('#dlg'); d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2><p>${esc(text)}</p>${field ? `<label class="m" for="askT">${esc(field)}</label><textarea id="askT" maxlength="300" ${need ? 'required' : ''}></textarea>` : ''}<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn s" value="no" formnovalidate>Annuler</button><button class="btn ${danger ? 'r' : ''}" value="ok">${esc(ok)}</button></div></form>`;
   d.returnValue = ''; d.showModal(); return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'ok' ? (($('#askT') || {}).value || '').trim() : null), {once:true}));
 }
 const st = ([l, c] = ['–', '']) => `<span class="st ${c}">${l}</span>`;
@@ -212,6 +213,42 @@ function disputes() {
     <h2 style="margin-top:24px">${ui.dsp === 'open' ? 'Avis signalés par les commerces' : 'Avis masqués'}</h2>${(ui.dsp === 'open' ? flagged() : D.reviews.filter(v => v.hidden)).map(v => `<div class="q np"><div class="x"><div class="row sb"><span>${stars(v.stars)} <b>${esc(v.name || 'Client')}</b></span><span class="m">${esc(shopN(v.shopId))} · ${at(v.at)}</span></div><p style="margin:6px 0 10px">${esc(v.text) || '<span class="m">Note sans commentaire.</span>'}</p><div class="row">${v.hidden ? '' : `<button class="btn r" data-rev="1" data-id="${esc(v.id)}" ${no}>Masquer l'avis</button>`}<button class="btn s" data-rev="0" data-id="${esc(v.id)}" ${no}>${v.hidden ? 'Afficher de nouveau' : 'Garder l\'avis'}</button></div></div></div>`).join('') || `<div class="card empty">${ui.dsp === 'open' ? 'Aucun avis signalé.' : 'Aucun avis masqué.'}</div>`}`;
 }
 
+/* ---------- Quartiers à couvrir ---------- */
+const FAR = 1500, ZN = read('voisidrop.zones') || {}; let Z = null, zAt = 0, zm = null, zBusy = false;
+const zKey = z => z.lat.toFixed(2) + ',' + z.lng.toFixed(2);
+async function zLoad() {
+  if (!NET.on) { Z = src === 'ex' ? [[48.86, 2.35, 64], [48.85, 2.34, 41], [48.88, 2.34, 57], [48.89, 2.36, 38], [48.84, 2.38, 33], [48.87, 2.39, 26], [48.83, 2.33, 19], [48.85, 2.30, 12], [48.82, 2.36, 7]].map(([lat, lng, n]) => ({lat, lng, n})) : []; return; }
+  zAt = Date.now(); try { Z = await NET.call('vd_demand'); } catch (e) { Z = {err:e.code === 'net' ? 'Pas de connexion.' : 'Cette carte a besoin de la mise à jour 3.2 de la base.'}; }
+}
+const zRows = () => Z.map(z => { const l = D.shops.filter(s => (s.status || 'active') === 'active' && s.lat != null).map(s => [meters([z.lat, z.lng], [s.lat, s.lng]), s.name]).sort((a, b) => a[0] - b[0])[0]; return {...z, d:l ? l[0] : Infinity, near:l ? l[1] : ''}; }).sort((a, b) => (b.d > FAR) - (a.d > FAR) || b.n - a.n);
+const kmA = d => d === Infinity ? 'Aucun' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : num(d / 1000).slice(0, -1) + ' km';
+function zones() {
+  if (Z && Date.now() - zAt > 300000 && NET.on) { zAt = Date.now(); zLoad().then(() => { if (ui.tab === 'zones') zones(); }); }
+  if (!Z) { $('#view').innerHTML = '<div class="card empty">Chargement…</div>'; return void zLoad().then(() => { if (ui.tab === 'zones') zones(); }); }
+  if (Z.err) { $('#view').innerHTML = `<div class="card empty">${esc(Z.err)}</div>`; Z = null; return; }
+  const l = zRows(), miss = l.filter(z => z.d > FAR), sig = JSON.stringify([l, l.map(z => ZN[zKey(z)])]); if ($('#zmap') && $('#zmap').dataset.sig === sig) return;
+  if (zm) { zm.remove(); zm = null; }
+  $('#view').innerHTML = `<p class="m" style="margin:0 0 14px;max-width:80ch">Là où des gens cherchent des offres, sur les 60 derniers jours. Les positions sont arrondies à environ 1 km et ne sont liées à personne. Un quartier manque quand le commerce actif le plus proche est à plus de 1,5 km.</p>
+    <div class="two" style="align-items:start"><div class="card" style="padding:0;overflow:hidden"><div id="zmap" style="height:520px;isolation:isolate"></div></div><div class="card"><h2>${miss.length ? `${miss.length} quartier${miss.length > 1 ? 's' : ''} à démarcher` : 'Aucun quartier à démarcher'}</h2>${miss.length ? `<table><thead><tr><th>Quartier</th><th class="num">Recherches</th></tr></thead><tbody>${miss.slice(0, 12).map(z => `<tr data-zone="${zKey(z)}" tabindex="0"><td style="white-space:normal"><b>${esc(ZN[zKey(z)] || 'Autour de ' + zKey(z))}</b><br><span class="m">Le plus proche : ${kmA(z.d)}</span></td><td class="num">${int(z.n)}</td></tr>`).join('')}</tbody></table>` : `<p class="m">${l.length ? 'Chaque zone recherchée a déjà un commerce à côté.' : 'Personne n\'a encore cherché d\'offres.'}</p>`}
+    <h3>Sur la carte</h3><dl><dt>${st(['Rouge', 'bad'])}</dt><dd>Recherché, sans commerce proche</dd><dt>${st(['Vert', 'ok'])}</dt><dd>Recherché et déjà couvert</dd><dt>Point jaune</dt><dd>Commerce actif</dd></dl></div></div>`;
+  $('#zmap').dataset.sig = sig; zMap(l); zNames(miss.slice(0, 12));
+}
+async function zMap(l) {
+  const b = $('#zmap'); try { await leaflet(); } catch (e) { b.innerHTML = '<p class="empty">La carte a besoin d\'une connexion internet.</p>'; return; } if (!b.isConnected || zm) return;
+  const L = window.L, mx = Math.max(1, ...l.map(z => z.n)), pts = []; zm = L.map(b, {scrollWheelZoom:false}).setView([46.6, 2.4], 5); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(zm);
+  l.forEach(z => { const c = z.d > FAR ? '#c9281f' : '#1b7a34'; pts.push([z.lat, z.lng]); L.circleMarker([z.lat, z.lng], {radius:9 + 21 * Math.sqrt(z.n / mx), color:c, weight:2, fillColor:c, fillOpacity:.28}).addTo(zm).bindTooltip(`${int(z.n)} recherche${z.n > 1 ? 's' : ''}, commerce le plus proche : ${kmA(z.d)}`); });
+  D.shops.filter(s => (s.status || 'active') === 'active' && s.lat != null).forEach(s => { if (!l.length) pts.push([s.lat, s.lng]); L.circleMarker([s.lat, s.lng], {radius:6, color:'#1b1a17', weight:2, fillColor:'#ffc928', fillOpacity:1}).addTo(zm).bindTooltip(esc(s.name)); });
+  if (pts.length) zm.fitBounds(pts, {padding:[40, 40], maxZoom:14});
+}
+/* Noms des quartiers : un à la fois, puis gardés */
+async function zNames(l) {
+  if (zBusy) return; zBusy = true;
+  for (const z of l) { const k = zKey(z); if (ZN[k] || ui.tab !== 'zones') continue;
+    try { const a = (await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&accept-language=fr&lat=${z.lat}&lon=${z.lng}`)).json()).address || {}, t = a.city || a.town || a.village || a.municipality || '', q = a.suburb || a.city_district || a.neighbourhood || a.quarter || ''; if (!t && !q) continue; ZN[k] = [q, t].filter((x, i, y) => x && y.indexOf(x) === i).join(', '); localStorage.setItem('voisidrop.zones', JSON.stringify(ZN)); const r = $(`[data-zone="${k}"] b`); if (r) r.textContent = ZN[k]; } catch (e) { break; }
+    await new Promise(r => setTimeout(r, 1100)); }
+  zBusy = false;
+}
+
 /* ---------- Réglages, messages, sécurité ---------- */
 function settings() {
   if ($('#setF') && $('#setF').contains(document.activeElement) || $('#msgF') && ($('#msgT').value || $('#msgF').contains(document.activeElement))) return;
@@ -243,7 +280,8 @@ const DR = {
   shop(s) {
     const t = stats(s.id), o = by('users', s.owner) || {}, S0 = s.status || 'active', no = can('shops') ? '' : 'disabled', has = s.lat !== null && s.lat !== undefined, h = s.hours || Array(7).fill(null);
     pos = has ? [s.lat, s.lng] : null;
-    return head(s.name, st(SST[S0])) + `<div class="row" style="margin-bottom:14px">${S0 === 'active' ? `<button class="btn r" data-shop="suspended" ${no}>Suspendre</button><button class="btn s" data-boost="${s.boost ? 0 : 1}" ${no}>${s.boost ? 'Arrêter le Boost' : 'Activer le Boost'}</button>` : S0 === 'pending' ? `<button class="btn" data-shop="active" ${no}>Approuver</button><button class="btn r" data-shop="refused" ${no}>Refuser</button>` : `<button class="btn" data-shop="active" ${no}>Réactiver</button>`}${o.id ? `<button class="btn s" data-write="${esc(o.id)}" ${can('message') ? '' : 'disabled'}>Écrire au commerçant</button>` : ''}</div>
+    return head(s.name, st(SST[S0])) + `<div class="row" style="margin-bottom:14px">${S0 === 'active' ? `<button class="btn r" data-shop="suspended" ${no}>Suspendre</button><button class="btn s" data-boost="${s.boost ? 0 : 1}" ${no}>${s.boost ? 'Arrêter le Boost' : 'Activer le Boost'}</button>` : S0 === 'pending' || S0 === 'fix' ? `<button class="btn" data-shop="active" ${no}>Approuver</button>${S0 === 'pending' ? `<button class="btn s" data-shop="fix" ${no}>Demander une correction</button>` : ''}<button class="btn r" data-shop="refused" ${no}>Refuser</button>` : `<button class="btn" data-shop="active" ${no}>Réactiver</button>`}${o.id ? `<button class="btn s" data-write="${esc(o.id)}" ${can('message') ? '' : 'disabled'}>Écrire au commerçant</button>` : ''}</div>
+      ${S0 === 'fix' && s.why ? `<div class="card" style="margin-bottom:12px"><b>Correction demandée</b><p style="margin:4px 0 0">${esc(s.why)}</p></div>` : ''}<div class="card" id="reg" style="margin-bottom:12px">${regHtml(s)}</div>
       <div class="card"><dl><dt>Propriétaire</dt><dd>${esc(o.name || '–')}${o.email ? ' · ' + esc(o.email) : ''}</dd><dt>SIRET</dt><dd>${esc(s.siret || '–')}</dd><dt>IBAN</dt><dd>${s.ibanEnd ? '•••• ' + esc(s.ibanEnd) : 'Pas encore donné'}</dd><dt>Inscrit le</dt><dd>${s.created ? dfr(key(new Date(s.created))) : '–'}</dd><dt>Ventes</dt><dd>${eur(t.vol)}, ${int(t.items)} paniers</dd><dt>Note</dt><dd>${t.n ? num(t.avg).slice(0, -1) + ' ★ sur ' + t.n + ' avis' : 'Pas encore d\'avis'}</dd></dl></div>
       <h3>Modifier la fiche</h3><div class="card"><form class="f" id="shopF"><label for="xn">Nom<input id="xn" maxlength="50" value="${esc(s.name)}" required ${no}></label><label for="xc">Catégorie<select id="xc" ${no}>${Object.entries(CATS).map(([k, l]) => `<option value="${k}" ${k === s.cat ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="w" for="xa">Adresse<input id="xa" maxlength="120" value="${esc(s.addr)}" required ${no}></label><label class="w" for="xo">Consigne de retrait<input id="xo" maxlength="200" value="${esc(s.note || '')}" ${no}></label>
@@ -273,6 +311,22 @@ const DR = {
       <h3>Étapes</h3><div class="card"><dl>${steps.map(([t, l]) => `<dt>${at(t)}</dt><dd>${esc(l)}</dd>`).join('')}</dl></div><h3>Historique</h3>${logHtml(hist([r.id], [r.code]))}`;
   }
 };
+/* Comparaison avec le registre officiel : une aide, la décision reste à l'équipe */
+const REG = {}, wordsOf = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(les|des|rue|avenue|place|boulevard|sarl|sas|eurl)$/.test(w));
+const meters = (a, b) => { const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
+function regHtml(s) {
+  const r = REG[s.siret], T0 = '<h3 style="margin:0 0 8px">Registre officiel des entreprises</h3>'; if (!s.siret) return T0 + '<p class="m" style="margin:0">Pas de SIRET sur cette fiche.</p>';
+  if (r === undefined || r === 0) return T0 + '<p class="m" style="margin:0">Vérification du SIRET…</p>'; if (r === null) return T0 + st(['SIRET introuvable', 'bad']) + '<p class="m" style="margin:8px 0 0">Demande une preuve au commerçant, par exemple son Kbis.</p>'; if (r.err) return T0 + `<p class="m" style="margin:0">${esc(r.err)}</p>`;
+  const common = (a, b) => { const x = new Set(wordsOf(b)); return wordsOf(a).some(w => x.has(w)); }, n = common(s.name, r.name + ' ' + r.firm), d = r.pos && s.lat != null ? meters(r.pos, [s.lat, s.lng]) : null, a = d !== null ? d < 300 : common(s.addr, r.addr);
+  const line = (l, ok, y, z, v) => `<dt>${l}</dt><dd>${st(ok ? [y, 'ok'] : [z, 'bad'])} <span class="m">${esc(v)}</span></dd>`;
+  return T0 + `<dl>${line('Activité', r.open, 'En activité', 'Fermé', '')}${line('Nom', n, 'Correspond', 'Différent', r.name + (r.firm && r.firm !== r.name ? ' (' + r.firm + ')' : ''))}${line('Adresse', a, 'Correspond', 'Différente', r.addr + (d !== null && d >= 300 ? `, à ${d > 999 ? num(d / 1000).slice(0, -1) + ' km' : Math.round(d) + ' m'} du repère` : ''))}</dl>${NET.on || src !== 'ex' ? '' : '<p class="m" style="margin:8px 0 0">Exemple : ces réponses sont inventées.</p>'}`;
+}
+async function regLook(s) {
+  if (!s.siret || REG[s.siret] !== undefined) return; REG[s.siret] = 0;
+  if (!NET.on && src === 'ex') REG[s.siret] = {name:s.name, firm:s.name.toUpperCase(), addr:s.status === 'pending' ? '140 Rue de Vaugirard 75015 Paris' : s.addr, pos:s.status === 'pending' ? [48.8443, 2.3166] : [s.lat, s.lng], open:true};
+  else try { REG[s.siret] = await VDSIRET(s.siret); } catch (e) { const k = s.siret; REG[k] = {err:e.message}; setTimeout(() => { if (REG[k] && REG[k].err) delete REG[k]; }, 20000); }
+  if (ui.open && ui.open[0] === 'shop' && ui.open[1] === s.id && $('#reg')) $('#reg').innerHTML = regHtml(s);
+}
 const LIST = {shop:'shops', user:'users', offer:'offers', res:'res'};
 let back0 = null;
 function openD(kind, id) { const x = by(LIST[kind], id); if (!x) { toast('Cette fiche n\'existe plus.'); return; } if (!ui.open) back0 = document.activeElement; ui.open = [kind, id]; drawD(); $('#drawer').scrollTop = 0; $('#drawer').focus({preventScroll:true}); }
@@ -280,7 +334,7 @@ function closeD() { ui.open = null; $('#drawer').hidden = $('#veil').hidden = tr
 function drawD() {
   if (!ui.open) return; const [k, id] = ui.open, x = by(LIST[k], id); if (!x) return closeD();
   if (dm) { dm.remove(); dm = null; }
-  $('#drawer').innerHTML = DR[k](x); $('#drawer').hidden = $('#veil').hidden = false; if (k === 'shop') mapD();
+  $('#drawer').innerHTML = DR[k](x); $('#drawer').hidden = $('#veil').hidden = false; if (k === 'shop') { mapD(); regLook(x); }
 }
 let leaf; const leaflet = () => leaf = leaf || new Promise((ok, ko) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.append(c); const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; s.onload = ok; s.onerror = () => { leaf = null; ko(); }; document.head.append(s); });
 async function mapD() {
@@ -292,7 +346,7 @@ async function mapD() {
 
 /* ---------- Écran ---------- */
 const NAVN = () => ({shops:D.shops.filter(s => s.status === 'pending').length, disputes:openIssues().length + flagged().length});
-const VIEW = {dash, disputes, settings, security, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
+const VIEW = {dash, zones, disputes, settings, security, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
 function paint() {
   caches(); const n = NAVN();
   $('#side').innerHTML = `<div class="brand"><img src="icons/icon-192.png" alt="">VoisiDrop</div>${Object.entries(TABS).map(([k, [l, i]]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}${l}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</button>`).join('')}<div class="sp"></div><a href="site/">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir le site</a><a href="index.html?app">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir l'app</a>${NET.on ? `<button data-out>${I('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/>')}Se déconnecter</button>` : ''}<div id="who">${NET.on ? `${esc(meU().name)} · ${esc((TEAM[team()] || [''])[0])}` : 'Mode démo'}</div>`;
@@ -302,11 +356,11 @@ function paint() {
   const a = document.activeElement; if (ui.open && !($('#drawer').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) { const y = $('#drawer').scrollTop; drawD(); $('#drawer').scrollTop = y; }
 }
 function live() { const off = NET.on && NET.state().offline, l = $('#live'); l.textContent = !NET.on ? 'Démo, rien n\'est envoyé' : off ? 'Hors connexion' : 'En direct'; l.style.setProperty('--c', !NET.on ? 'var(--orange)' : off ? 'var(--red)' : 'var(--green)'); }
-function go(t) { ui.tab = t; history.replaceState(null, '', '#' + t); $('#view').innerHTML = ''; paint(); scrollTo(0, 0); }
+function go(t) { ui.tab = t; if (zm) { zm.remove(); zm = null; } history.replaceState(null, '', '#' + t); $('#view').innerHTML = ''; paint(); scrollTo(0, 0); }
 
 document.addEventListener('click', async e => {
   if (e.target.id === 'veil') return closeD();
-  const b = e.target.closest('button,[data-open],[data-zoom]'); if (!b) return; const d = b.dataset, [, id] = ui.open || [], x = ui.open && by(LIST[ui.open[0]], id);
+  const b = e.target.closest('button,[data-open],[data-zoom],[data-zone]'); if (!b) return; if (b.dataset.zone) { if (zm) zm.setView(b.dataset.zone.split(',').map(Number), 14); return; } const d = b.dataset, [, id] = ui.open || [], x = ui.open && by(LIST[ui.open[0]], id);
   if (d.tab) return go(d.tab);
   if ('close' in d) return closeD();
   if (d.open) return openD(d.open, d.id);
@@ -318,12 +372,12 @@ document.addEventListener('click', async e => {
   if (d.page) { tst(ui.tab).page += +d.page; tableView(ui.tab); return scrollTo(0, 0); }
   if (d.export === 'log') return exportCsv('journal', ['Quand', 'Qui', 'Action'], logList().map(l => [at(l.at), l.who, l.what]));
   if (d.export) { const c = T[d.export]; return exportCsv({shops:'commerces', users:'comptes', offers:'offres', res:'reservations'}[d.export], c.cols.map(h => h[0]), list(d.export).map(r => c.cols.map(([h, v]) => { const y = v(r); return /^(Inscrit|Réservé) le$/.test(h) ? at(y) : typeof y === 'number' ? String(y).replace('.', ',') : y; }))); }
-  if (d.src) { src = d.src; if (src === 'app' && !read('localdrop.v1')) { src = 'ex'; return toast('Ouvre d\'abord l\'app dans ce navigateur : elle créera ses données.'); } localStorage.setItem('voisidrop.admin.src', JSON.stringify(src)); closeD(); load(); $('#view').innerHTML = ''; return paint(); }
+  if (d.src) { src = d.src; if (src === 'app' && !read('localdrop.v1')) { src = 'ex'; return toast('Ouvre d\'abord l\'app dans ce navigateur : elle créera ses données.'); } localStorage.setItem('voisidrop.admin.src', JSON.stringify(src)); Z = null; closeD(); load(); $('#view').innerHTML = ''; return paint(); }
   if ('real' in d) return NET.mode('real');
   if ('out' in d) { await NET.signOut(); D = blank(); closeD(); return login(); }
   if (d.shop) {
-    const [t, m, ok] = {active:['Approuver ce commerce ?', 'Il devient visible par les clients.', x.status === 'pending' ? 'Approuver' : 'Réactiver'], refused:['Refuser ce commerce ?', 'Le commerçant est prévenu.', 'Refuser'], suspended:['Suspendre ce commerce ?', 'Ses offres sont cachées tout de suite. Les réservations déjà faites restent valables.', 'Suspendre']}[d.shop];
-    const w = await ask(t, m, {ok, field:d.shop === 'active' ? '' : 'Raison envoyée au commerçant', danger:d.shop !== 'active'}); if (w !== null) act({o:'adm_shop', id, status:d.shop, why:w}, 'C\'est fait, le commerçant est prévenu.'); return;
+    const [t, m, ok] = {active:['Approuver ce commerce ?', 'Il devient visible par les clients.', /pending|fix/.test(x.status) ? 'Approuver' : 'Réactiver'], refused:['Refuser ce commerce ?', 'Le commerçant est prévenu.', 'Refuser'], fix:['Demander une correction ?', 'Le commerçant est prévenu. Il corrige sa fiche et la renvoie, sans tout recommencer.', 'Envoyer la demande'], suspended:['Suspendre ce commerce ?', 'Ses offres sont cachées tout de suite. Les réservations déjà faites restent valables.', 'Suspendre']}[d.shop];
+    const w = await ask(t, m, {ok, field:d.shop === 'active' ? '' : d.shop === 'fix' ? 'Ce qu\'il faut corriger, envoyé au commerçant' : 'Raison envoyée au commerçant', danger:!/active|fix/.test(d.shop), need:d.shop === 'fix'}); if (w !== null) act({o:'adm_shop', id, status:d.shop, why:w}, 'C\'est fait, le commerçant est prévenu.'); return;
   }
   if (d.boost) return act({o:'adm_boost', id, on:d.boost === '1'}, d.boost === '1' ? 'Boost activé.' : 'Boost arrêté.');
   if (d.user) { const w = await ask(d.user === 'suspended' ? 'Suspendre ce compte ?' : 'Réactiver ce compte ?', d.user === 'suspended' ? `${x.name} ne pourra plus utiliser VoisiDrop.` : `${x.name} pourra de nouveau se connecter.`, {danger:d.user === 'suspended'}); if (w !== null) act({o:'adm_user', id, status:d.user}, 'Compte mis à jour.'); return; }

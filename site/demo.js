@@ -47,6 +47,7 @@ function demoAct(D, op) {
     sched_new: () => { D.scheds.push({last:'', ...p, id:op.id}); if (op.photo) D.photos[p.tpl.photo] = op.photo; }, sched_set: () => { by('scheds', op.id).on = op.on; }, sched_del: () => { D.scheds = D.scheds.filter(c => c.id !== op.id); },
     reply: () => { Object.assign(by('reviews', op.id), {reply:op.text || null, replyAt:n}); }, report: () => { by('reviews', op.id).reported = true; },
     boost: () => { by('shops', op.id).boost = op.on; }, shop_set: () => Object.assign(by('shops', op.id), p),
-    shop_new: () => { D.shops.push({hours:null, win:60, note:'', vac:null, close1:null, boost:false, ...p, id:op.id, fixed:true, status:'pending', owner:u.id, created:n}); u.shopIds.push(op.id); }
+    shop_new: () => { D.shops.push({hours:null, win:60, note:'', vac:null, close1:null, boost:false, ...p, id:op.id, fixed:true, status:'pending', owner:u.id, created:n}); u.shopIds.push(op.id); },
+    shop_fix: () => { const s = by('shops', op.id); if (!s || s.status !== 'fix') no('Cette fiche n\'attend pas de correction.'); Object.assign(s, p, {status:'pending', why:''}); }
   }[op.o] || (() => no('Action inconnue.')))();
 }

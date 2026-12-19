@@ -1,8 +1,8 @@
 /* VoisiDrop hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
-const CACHE = 'voisidrop-3.1';
+const CACHE = 'voisidrop-3.2';
 const PAGE = './index.html';
-const LOCAL = ['api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'site/', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
-  ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`)];
+const LOCAL = ['api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'site/', 'site/lang.js', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+  ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`), ...['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `site/lang/${l}.js`)];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
@@ -53,4 +53,17 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin || LIBS.includes(u.href)) {
     e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(r => r || fetch(e.request)));
   }
+});
+
+/* Notification reçue, même app fermée */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification('VoisiDrop', {body: d.b || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site'}}));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const site = (e.notification.data || {}).site, base = self.registration.scope;
+  e.waitUntil((async () => {
+    for (const w of await self.clients.matchAll({type: 'window', includeUncontrolled: true})) { const p = w.url.slice(base.length); if (w.url.startsWith(base) && !/^(admin|confidentialite)/.test(p) && p.startsWith('site/') === site) { w.postMessage({vd: 'inbox'}); return w.focus(); } }
+    return self.clients.openWindow(base + (site ? 'site/#/compte/msg' : 'index.html?app&msg'));
+  })());
 });

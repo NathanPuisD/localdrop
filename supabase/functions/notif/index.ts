@@ -1,0 +1,71 @@
+// VoisiDrop : envoie les notifications quand l'app est fermée.
+// À coller dans Supabase > Edge Functions > Deploy a new function > Via Editor, avec le nom « notif ».
+// Aucun secret à remplir : Supabase fournit l'accès à la base, et les clés d'envoi sont créées au premier appel puis gardées dans la base.
+// N'importe qui peut la réveiller, mais elle n'envoie que les messages déjà en attente, à leur destinataire.
+
+const URL0 = Deno.env.get('SUPABASE_URL');
+const keyOf = () => { try { const k = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'); return k.default || Object.values(k)[0] || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'); } catch { return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'); } };
+const SITE = 'https://nathanpuisd.github.io/localdrop/';
+const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS'};
+const out = (v, status = 200) => new Response(JSON.stringify(v), {status, headers: {...CORS, 'Content-Type': 'application/json'}});
+
+async function rpc(fn, args = {}) {
+  const k = String(keyOf()), r = await fetch(`${URL0}/rest/v1/rpc/${fn}`, {method: 'POST', headers: {apikey: k, 'Content-Type': 'application/json', ...(k.startsWith('eyJ') ? {Authorization: `Bearer ${k}`} : {})}, body: JSON.stringify(args)});
+  if (!r.ok) throw new Error(`${fn} ${r.status} ${(await r.text()).slice(0, 200)}`);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+
+const enc = new TextEncoder();
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const join = (...l) => { const r = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of l) { r.set(x, i); i += x.length; } return r; };
+const hkdf = async (salt, ikm, info, n) => new Uint8Array(await crypto.subtle.deriveBits({name: 'HKDF', hash: 'SHA-256', salt, info}, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+
+// Clés d'envoi : une seule paire pour toute l'app
+let vapid = null;
+async function keys() {
+  if (vapid) return vapid;
+  let v = await rpc('vd_push_keys');
+  if (!v) {
+    const p = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']);
+    v = await rpc('vd_push_keys', {pub: b64(await crypto.subtle.exportKey('raw', p.publicKey)), priv: await crypto.subtle.exportKey('jwk', p.privateKey)});
+  }
+  return vapid = {pub: v.pub, key: await crypto.subtle.importKey('jwk', v.priv, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['sign'])};
+}
+async function ticket(endpoint) {
+  const v = await keys(), p = x => b64(enc.encode(JSON.stringify(x)));
+  const t = `${p({typ: 'JWT', alg: 'ES256'})}.${p({aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: SITE})}`;
+  return `vapid t=${t}.${b64(await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, v.key, enc.encode(t)))}, k=${v.pub}`;
+}
+// Le contenu est chiffré pour le téléphone (RFC 8291) : Apple et Google ne peuvent pas le lire
+async function seal(sub, text) {
+  const ua = raw(sub.p256dh), me = await crypto.subtle.generateKey({name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveBits']);
+  const pub = new Uint8Array(await crypto.subtle.exportKey('raw', me.publicKey)), salt = crypto.getRandomValues(new Uint8Array(16));
+  const dh = new Uint8Array(await crypto.subtle.deriveBits({name: 'ECDH', public: await crypto.subtle.importKey('raw', ua, {name: 'ECDH', namedCurve: 'P-256'}, false, [])}, me.privateKey, 256));
+  const ikm = await hkdf(raw(sub.auth), dh, join(enc.encode('WebPush: info\0'), ua, pub), 32);
+  const cek = await crypto.subtle.importKey('raw', await hkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, ['encrypt']);
+  const iv = await hkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12);
+  const body = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, cek, join(enc.encode(text), new Uint8Array([2]))));
+  return join(salt, new Uint8Array([0, 0, 16, 0, 65]), pub, body);
+}
+async function send(m) {
+  const r = await fetch(m.endpoint, {method: 'POST', signal: AbortSignal.timeout(8000), headers: {Authorization: await ticket(m.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '14400', Urgency: 'high'},
+    body: await seal(m, JSON.stringify({b: String(m.txt).slice(0, 600), id: m.id, p: m.page}))});
+  if (!r.ok) console.warn('refus', new URL(m.endpoint).host, r.status, (await r.text()).slice(0, 200));
+  return r.status;
+}
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', {headers: CORS});
+  try {
+    const q = await req.json().catch(() => ({}));
+    if (q.key) return out({key: (await keys()).pub});
+    const gone = [];
+    for (let i = 0; i < 5; i++) {
+      const l = await rpc('vd_push_take'); if (!l || !l.length) break;
+      for (let j = 0; j < l.length; j += 20) await Promise.all(l.slice(j, j + 20).map(m => send(m).then(s => { if (s === 404 || s === 410) gone.push(m.endpoint); }, e => console.warn('envoi', String(e)))));
+    }
+    if (gone.length) await rpc('vd_push_drop', {eps: gone});
+    return out({ok: true});
+  } catch (e) { console.error(String(e)); return out({ok: false}, 500); }
+});

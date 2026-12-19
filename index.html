@@ -662,7 +662,7 @@ button:hover,.card:hover{filter:brightness(.97)}
         <button id="vBig" data-view="big" aria-pressed="false">Photos</button>
         <button id="vMap" data-view="map" aria-pressed="false">Carte</button>
       </div>
-      <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une offre"></div>
+      <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Pain, pizza, fruits…" aria-label="Rechercher une offre"></div>
       <div class="chips" id="chips"></div>
       <div class="chips qf" id="qf" role="group" aria-label="Filtres rapides"></div>
       <div class="tools" id="tools" hidden>
@@ -930,7 +930,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '3.1';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '3.2';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1149,6 +1149,25 @@ const EN = {
   "Plans":"Apple Maps",
   "Google Maps":"Google Maps",
   "Alertes":"Alerts",
+  "Pain, pizza, fruits…":"Bread, pizza, fruit…",
+  "Ta fiche est à corriger.":"Your shop page needs a correction.",
+  "Corriger ma fiche":"Fix my page",
+  "À corriger":"To correct",
+  "Activer les notifications":"Turn on notifications",
+  "Notifications":"Notifications",
+  "Activées sur cet appareil.":"On for this device.",
+  "Reçois tes messages même quand l'app est fermée.":"Get your messages even when the app is closed.",
+  "Bloquées. Autorise VoisiDrop dans les réglages de ton téléphone.":"Blocked. Allow VoisiDrop in your phone settings.",
+  "Ajoute d'abord l'app à ton écran d'accueil, puis ouvre-la depuis son icône.":"First add the app to your home screen, then open it from its icon.",
+  "Cet appareil ne gère pas les notifications.":"This device does not support notifications.",
+  "Désactiver":"Turn off",
+  "Activer":"Turn on",
+  "Le texte des notifications est en français.":"Notification text is in French.",
+  "Notifications activées.":"Notifications on.",
+  "Notifications arrêtées.":"Notifications off.",
+  "Notifications refusées. Tu peux les autoriser dans les réglages de ton appareil.":"Notifications refused. You can allow them in your device settings.",
+  "Les notifications ne sont pas encore ouvertes sur VoisiDrop.":"Notifications are not open on VoisiDrop yet.",
+  "Cet appareil refuse les notifications. Réessaie plus tard.":"This device refuses notifications. Try again later.",
   "Mes alertes et messages":"My alerts and messages",
   "Ouvrir un espace commerçant":"Open a merchant account",
   "Nouvelle offre":"New offer",
@@ -1994,7 +2013,9 @@ const ENR = [
   [/^(.+) a annulé ta réservation : rien n'a été prélevé\.$/, m => `${m[1]} cancelled your booking: nothing was charged.`],
   [/^(.+) a rétabli ta réservation\.$/, m => `${m[1]} restored your booking.`],
   [/^VoisiDrop t'a remboursé (.+) : (.+)$/, m => `VoisiDrop refunded you ${m[1]}: ${m[2]}`],
-  [/^Action impossible\. Réessaie\. \((.+)\)$/, m => `That didn't work. Try again. (${m[1]})`]
+  [/^Action impossible\. Réessaie\. \((.+)\)$/, m => `That didn't work. Try again. (${m[1]})`],
+  [/^(.+) : ta fiche est à corriger\.( .+)?$/, m => `${m[1]}: your shop page needs a correction.${m[2] || ''}`],
+  [/^À retirer avant (\S+) : (.+)$/, m => `Pick up before ${m[1]}: ${tr(m[2])}`]
 ];
 
 /* Autres langues : un fichier lang/xx.js par langue, chargé seulement si besoin. Ce qui n'est pas traduit s'affiche en anglais. */
@@ -2368,7 +2389,7 @@ function buzz(el) {
 
 function visibleOffers() {
   const boosted = S.shops.filter(s => s.boost).map(s => s.id).slice(0, MAX_BOOST);
-  const q = ui.q.trim().toLowerCase();
+  const q = ui.q.trim();
   const by = {
     reco: (a, b) => b.b - a.b || a.o.to.localeCompare(b.o.to),
     end: (a, b) => a.o.to.localeCompare(b.o.to),
@@ -2383,7 +2404,7 @@ function visibleOffers() {
     .filter(o => !ui.shopF || o.shopId === ui.shopF)
     .filter(o => ui.cat === 'all' || (ui.cat === 'fav' ? isFav(o.shopId) : o.cat === ui.cat))
     .filter(o => !ui.diet || (o.tags || []).includes(ui.diet))
-    .filter(o => !q || (o.title + ' ' + shopOf(o.shopId).name + ' ' + CATS[o.cat].l + ' ' + T(o.title) + ' ' + T(CATS[o.cat].l)).toLowerCase().includes(q))
+    .filter(o => !q || VDFIND(q, o.title, o.desc, shopOf(o.shopId).name, CATS[o.cat].l, T(o.title), T(CATS[o.cat].l)))
     .map(o => ({o, b: boosted.includes(o.shopId)}))
     .sort((a, b) => (b.o.qty > 0) - (a.o.qty > 0) || by(a, b));
 }
@@ -2596,6 +2617,7 @@ function renderPro() {
   const shop = shopOf(S.merchant), sst = shop.status || 'active';
   $('#proBanner').innerHTML = sst === 'active' ? '' : `<div class="note">${ICON.info}<span>${{
     pending:'<b style="color:var(--ink)">En attente de validation.</b> L\'équipe VoisiDrop vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.',
+    fix:'<b style="color:var(--ink)">Ta fiche est à corriger.</b> <span data-nt>' + esc(shop.why || '') + '</span><br><a href="site/#/pro" style="color:inherit">Corriger ma fiche</a>',
     refused:'<b style="color:var(--red)">Inscription refusée.</b> Contacte le support VoisiDrop pour en savoir plus.',
     suspended:'<b style="color:var(--red)">Commerce suspendu.</b> Tes offres ne sont plus visibles. Contacte le support VoisiDrop.'}[sst] || ''}</span></div>`;
   const t = today();
@@ -2803,7 +2825,7 @@ $('#locate').addEventListener('click', () => {
   toast('Recherche de ta position…');
   navigator.geolocation.getCurrentPosition(p => {
     const c = [p.coords.latitude, p.coords.longitude];
-    S.me = c; placeShops(c); save();
+    S.me = c; placeShops(c); save(); NET.seek(c);
     if (map) { map.setView(c, 16); drawMarkers(); }
     toast(NET.on ? 'Position trouvée : les distances sont à jour.' : 'Position trouvée : les commerces d\'exemple sont placés autour de toi.');
   }, () => toast('Position refusée ou introuvable. Autorise-la dans Réglages, Safari, Localisation.'), {enableHighAccuracy:true, timeout:10000});
@@ -3863,7 +3885,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- Espace administrateur ---------- */
-const STL = {active:['Actif', 'ok'], pending:['À valider', 'wait'], refused:['Refusé', 'bad'], suspended:['Suspendu', 'bad']};
+const STL = {active:['Actif', 'ok'], pending:['À valider', 'wait'], fix:['À corriger', 'wait'], refused:['Refusé', 'bad'], suspended:['Suspendu', 'bad']};
 function renderAdmin() {
   const u = me(); if (!u || u.role !== 'admin') return;
   const cap = S.res.filter(r => r.pay && r.pay.status === 'captured').reduce((t, r) => t + r.pay.amount, 0)
@@ -3920,7 +3942,7 @@ function renderAdmin() {
     <h2>Commerces</h2>
     <div class="group">${S.shops.map(s => { const st = s.status || 'active', [l, c] = STL[st] || ['', '']; return `<div class="it mine">
       <div><div class="title">${esc(s.name)}</div><div class="meta"><span class="stt ${c}">${l}</span>${s.boost ? ' · Boost' : ''} · ${rating(s.id).count} avis</div></div>
-      ${st === 'active' ? `<button class="btn danger sm" data-adm="suspend" data-id="${esc(s.id)}">Suspendre</button>` : st === 'pending' ? '' : `<button class="btn sec sm" data-adm="activate" data-id="${esc(s.id)}">Réactiver</button>`}</div>`; }).join('')}</div>
+      ${st === 'active' ? `<button class="btn danger sm" data-adm="suspend" data-id="${esc(s.id)}">Suspendre</button>` : st === 'pending' || st === 'fix' ? '' : `<button class="btn sec sm" data-adm="activate" data-id="${esc(s.id)}">Réactiver</button>`}</div>`; }).join('')}</div>
 
     <h2>Comptes</h2>
     <div class="group">${S.users.map(x => `<div class="it mine"><div style="min-width:0"><div class="title">${esc(x.name)}</div>
@@ -4093,7 +4115,7 @@ const SHEETS = {
       ${list.length ? `<div class="group">${list.map(m => `<button class="it lnk rowbtn msg" ${m.offerId ? `data-x="msgo" data-v="${esc(m.offerId)}"` : 'disabled'}><span><span class="${m.read ? '' : 'unread'}">${esc(m.txt)}</span><br><span class="meta">${new Date(m.at).toLocaleString(LOC, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:H12})}</span></span></button>`).join('')}</div>`
         : emptyBox('bag', u.role === 'client' ? 'Aucun message pour l\'instant.<br>Active l\'alerte d\'un commerce pour savoir quand il publie.' : 'Aucun message pour l\'instant.')}
       ${u.role !== 'client' ? '' : `<h2>Mes alertes</h2>` + (al.length ? `<div class="group">${al.map(s => `<div class="it mine"><div class="title">${esc(s.name)}</div><button class="btn sec sm" data-x="alert" data-v="${esc(s.id)}">Arrêter</button></div>`).join('')}</div>` : '<p class="meta">Ouvre la fiche d\'un commerce, puis touche « M\'alerter ».</p>')}
-      <p class="dm test">Mode test : les messages s'affichent seulement dans l'app, sur ce téléphone.</p>`;
+      ${NET.on ? ui.push === 'off' ? '<p style="margin-top:14px"><button class="btn sec full" data-x="push" data-v="1">Activer les notifications</button></p>' : '' : '<p class="dm test">Mode test : les messages s\'affichent seulement dans l\'app, sur ce téléphone.</p>'}`;
     if (list.some(m => !m.read)) { list.forEach(m => { m.read = true; }); save(); renderBell(); }
   },
   issue(B) {
@@ -4297,7 +4319,7 @@ function extra(a, v, el) {
   const u = me(), by = (arr, id) => (arr || []).find(x => x.id === id);
   if (a === 'lang') { setLang(v); return; }
   if (!u) return;
-  if (a === 'inbox') return openSheet('inbox', 'inbox');
+  if (a === 'inbox') { pushLook(); return openSheet('inbox', 'inbox'); }
   if (a === 'msgo') { const o = by(S.offers, v); if (!o || !isLive(o)) { toast('Cette offre n\'est plus disponible.'); return; } ui.sm = 'offer'; ui.sid = v; ui.sheetQty = 1; ui.cart = {}; drawSheet(); $('#sheet').scrollTop = 0; return; }
   if (a === 'alert') {
     const on = !(u.alerts || []).includes(v); u.alerts = on ? [...(u.alerts || []), v] : u.alerts.filter(x => x !== v); save(); buzz(el); drawSheet();
@@ -4631,7 +4653,7 @@ async function openRoute() {
   ui.rt = {mode:MODES[S.move] ? S.move : 'foot', pos:S.me || null};
   openSheet('route', 'route');
   const p = await getPos(); if (ui.sm !== 'route') return;
-  if (p) { S.me = p; placeShops(p); save(); ui.rt.pos = p; }
+  if (p) { S.me = p; placeShops(p); save(); NET.seek(p); ui.rt.pos = p; }
   ui.rt.asked = true; calcRoute();
 }
 const secHM = s => hm(fromMin(Math.ceil(s / 60)));
@@ -4697,6 +4719,11 @@ function applyTheme() {
 }
 darkMq.addEventListener('change', applyTheme);
 const segHtml = (k, cur, opts) => `<div class="seg${opts.length === 3 ? ' three' : ''}" role="group" style="margin-top:0">${opts.map(([v, l]) => `<button type="button" data-x="set" data-v="${k}:${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+/* Notifications app fermée : selon l'appareil, on propose ou on explique */
+const PUSH = {on:'Activées sur cet appareil.', off:'Reçois tes messages même quand l\'app est fermée.', denied:'Bloquées. Autorise VoisiDrop dans les réglages de ton téléphone.', home:'Ajoute d\'abord l\'app à ton écran d\'accueil, puis ouvre-la depuis son icône.', no:'Cet appareil ne gère pas les notifications.'};
+const pushHtml = () => PUSH[ui.push] ? `<h2>Notifications</h2><div class="group"><div class="it mine"><div class="meta">${PUSH[ui.push]}</div>${ui.push === 'on' || ui.push === 'off' ? `<button class="btn sec sm" data-x="push" data-v="${ui.push === 'on' ? '' : 1}">${ui.push === 'on' ? 'Désactiver' : 'Activer'}</button>` : ''}</div>${LANG === 'fr' ? '' : '<div class="it meta">Le texte des notifications est en français.</div>'}</div>` : '';
+async function pushLook() { const s = await NET.pushState().catch(() => 'no'); if (s === ui.push) return; ui.push = s; renderSet(); }
+async function pushSet(yes) { try { await (yes ? NET.pushOn() : NET.pushOff()); toast(yes ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (e) { toast(e.message); } await pushLook(); if (ui.sm === 'inbox') drawSheet(); }
 function renderSet() {
   const on = ui.tab === 'me' && ui.set;
   $('#meMain').hidden = on; $('#setPage').hidden = !on; $('#gear').hidden = ui.tab !== 'me' || on || !me(); $('#setBack').hidden = !on;
@@ -4710,6 +4737,7 @@ function renderSet() {
     <h2>Heures</h2>${segHtml('clock', S.clock || 'auto', [['auto', 'Auto'], ['24', '18:30'], ['12', '6:30 pm']])}
     <h2>GPS</h2>${segHtml('gps', S.gps || 'auto', [['auto', 'Auto'], ['apple', 'Plans'], ['google', 'Google Maps']])}
     <div style="height:8px"></div>${segHtml('move', S.move || 'foot', Object.entries(MODES).map(([k, m]) => [k, m.l]))}
+    ${pushHtml()}
     ${isClient() ? `<h2>Alertes</h2><div class="group"><button class="it lnk rowbtn" data-x="inbox" style="justify-content:space-between"><span>Mes alertes et messages</span>${ICON.chev}</button></div><div class="group"><a class="it lnk rowbtn" href="site/#/pro" style="justify-content:space-between;text-decoration:none;color:inherit"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a></div>` : ''}`;
 }
 
@@ -4792,7 +4820,8 @@ function extra21(a, v, el) {
   if (a === 'qf') { ui.qf = !v ? [] : ui.qf.includes(v) ? ui.qf.filter(x => x !== v) : [...ui.qf, v]; renderQf(); renderClient(true); return true; }
   if (a === 'more') { ui.more = !ui.more; if (!ui.more) { S.sort = 'reco'; ui.diet = ''; save(); renderChips(); renderClient(true); } renderQf(); return true; }
   if (!u) return false;
-  if (a === 'gear') { ui.set = true; render(); scrollTo(0, 0); return true; }
+  if (a === 'push') { pushSet(!!v); return true; }
+  if (a === 'gear') { ui.set = true; pushLook(); render(); scrollTo(0, 0); return true; }
   if (a === 'setback') { ui.set = false; render(); scrollTo(0, 0); return true; }
   if (a === 'set') {
     const [k, x] = v.split(':'); S[k] = x;
@@ -4842,6 +4871,7 @@ function netState() { $('#off').hidden = navigator.onLine !== false && !NET.stat
 applyTheme();
 addEventListener('online', netState); addEventListener('offline', netState); netState();
 if ('serviceWorker' in navigator && window.top === window && /^(nathanpuisd\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vd === 'inbox' && me()) openSheet('inbox', 'inbox'); });
 
 /* Comptes à rebours, fermeture automatique des offres et clôture des réservations non récupérées */
 const typing = sel => { const a = document.activeElement; return a && a.closest && a.closest(sel) && /TEXTAREA|INPUT/.test(a.tagName); };
@@ -4982,7 +5012,7 @@ function start(data) {
     let first = !me() && !!NET.user;
     NET.start({
       state: () => S,
-      applied: k => { if (first && NET.link !== 'recovery' && me()) { first = false; setSession(me()); } netFresh(); },
+      applied: k => { if (first && NET.link !== 'recovery' && me()) { first = false; setSession(me()); pushLook(); if (/[?&]msg\b/.test(location.search)) { history.replaceState(null, '', location.pathname + '?app'); openSheet('inbox', 'inbox'); } } netFresh(); },
       refused: e => { if (ui.sm === 'booked' || ui.sm === 'paying') { ui.sm = null; } render(); toast(e[0].msg); },
       status: () => netState(),
       /* Le compte ne se charge pas : on dit pourquoi et on laisse une sortie. L'app réessaie toutes les 8 secondes. */
