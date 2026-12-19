@@ -1,12 +1,12 @@
 # VoisiDrop
 
-Les invendus de ton quartier, à prix cassés. Prototype d'app web (sauvegarde locale sur le téléphone).
+Les invendus de ton quartier, à prix cassés. App pour téléphone et ordinateur. Sans base en ligne, elle marche en démo, avec une sauvegarde sur l'appareil.
 
 ## Mettre l'app en ligne gratuitement (GitHub Pages)
 
 1. Crée un compte gratuit sur https://github.com
 2. Clique sur **+** puis **New repository**, nomme-le `localdrop`, choisis **Public**, puis **Create repository**.
-3. Clique sur **uploading an existing file** et glisse **tout le contenu** de ce dossier (`index.html`, `version.json`, `sw.js`, `manifest.webmanifest`, les dossiers `icons` et `lang`). Clique sur **Commit changes**.
+3. Clique sur **uploading an existing file** et glisse **tout le contenu** de ce dossier (tous les fichiers, et les dossiers `icons`, `lang` et `supabase`). Clique sur **Commit changes**.
 4. Va dans **Settings** puis **Pages**. Dans **Branch**, choisis `main` et `/ (root)`, puis **Save**.
 5. Après 1 à 2 minutes, l'adresse de l'app s'affiche : `https://TON-PSEUDO.github.io/localdrop/`
 
@@ -39,3 +39,22 @@ Ces traductions sont à faire relire avant un vrai lancement. L'espace admin res
 ## GPS
 
 L'ordre et la durée des tournées viennent de `routing.openstreetmap.de` (gratuit, public) ; sans réponse, l'app estime en ligne droite. La recherche d'adresse du commerçant passe par Nominatim (OpenStreetMap).
+
+## Site web et admin
+
+- `index.html` : l'app. Sur un écran large, elle passe toute seule en version ordinateur.
+- `admin.html` : l'administration pour ordinateur.
+- `confidentialite.html` : brouillon à compléter (responsable et contact) avant d'ouvrir au public.
+
+## Mettre la base en ligne (Supabase)
+
+Tant que `config.js` est vide, tout reste en démo et rien n'est synchronisé entre les appareils.
+
+1. Crée un compte et un projet sur https://supabase.com. Garde le mot de passe de la base pour toi.
+2. Dans **SQL Editor**, colle tout `supabase/schema.sql`, puis **Run**.
+3. Dans **Authentication > Providers > Email**, coupe **Confirm Email** pendant les tests.
+4. Dans **Settings > API Keys**, copie la clé **publishable**. Mets-la dans `config.js` avec l'adresse du projet. Jamais la clé secrète ni le mot de passe.
+5. Crée ton compte dans l'app, puis lance dans **SQL Editor** : `select vd.make_owner('ton e-mail');`
+
+`schema.sql` n'a pas encore été exécuté : à tester avec de faux comptes avant tout vrai client. Le paiement est simulé.
+Avant l'ouverture au public : remettre **Confirm Email** et brancher un vrai service d'envoi d'e-mails (SMTP).

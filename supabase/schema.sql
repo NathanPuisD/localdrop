@@ -1,0 +1,730 @@
+-- VoisiDrop 3.0 : la base commune (Supabase / Postgres)
+-- À coller en entier dans Supabase > SQL Editor > New query, puis Run. Peut être relancé sans perdre de données.
+--
+-- Principe de sécurité : les tables sont dans le schéma privé « vd », invisible depuis internet.
+-- L'app ne peut appeler que 5 fonctions : vd_rev, vd_pull, vd_push, vd_photos, vd_delete_me.
+-- C'est la base qui recalcule les prix, le stock, les droits et les étapes d'une réservation, jamais le téléphone.
+-- Le paiement reste simulé : aucune donnée bancaire n'est stockée (seulement les 4 derniers caractères de l'IBAN).
+
+create schema if not exists vd;
+revoke all on schema vd from public;
+
+-- ---------- Tables ----------
+create table if not exists vd.settings (
+  id int primary key default 1 check (id = 1),
+  commission numeric not null default 0.10,
+  boost_price numeric not null default 4.99,
+  max_boost int not null default 3,
+  tz text not null default 'Europe/Paris',
+  cleaned text not null default ''
+);
+insert into vd.settings (id) values (1) on conflict do nothing;
+
+create table if not exists vd.rev (id int primary key default 1 check (id = 1), n bigint not null default 1);
+insert into vd.rev (id) values (1) on conflict do nothing;
+
+create table if not exists vd.users (
+  id uuid primary key references auth.users (id) on delete cascade,
+  role text not null default 'client' check (role in ('client', 'merchant', 'admin')),
+  team text check (team in ('owner', 'manager', 'support', 'reader')),
+  name text not null default '',
+  email text not null default '',
+  status text not null default 'active' check (status in ('active', 'suspended')),
+  quarter text not null default '',
+  diets jsonb not null default '[]',
+  favs jsonb not null default '[]',
+  alerts jsonb not null default '[]',
+  goal int not null default 4,
+  g jsonb not null default '{}',
+  credit int not null default 0,
+  code text unique,
+  ref_by uuid references vd.users (id) on delete set null,
+  created bigint not null,
+  seen bigint
+);
+
+create table if not exists vd.shops (
+  id text primary key,
+  owner uuid references vd.users (id) on delete set null,
+  status text not null default 'pending' check (status in ('pending', 'active', 'refused', 'suspended')),
+  name text not null, cat text not null, addr text not null,
+  lat double precision, lng double precision,
+  hours jsonb, win int, note text not null default '',
+  vac jsonb, close1 text,
+  boost boolean not null default false, boost_until bigint,
+  siret text not null default '', iban_end text not null default '',
+  created bigint not null
+);
+create index if not exists shops_owner on vd.shops (owner);
+
+create table if not exists vd.photos (
+  id text primary key, shop_id text, user_id uuid, kind text not null check (kind in ('offer', 'issue')),
+  data text not null, at bigint not null
+);
+
+create table if not exists vd.offers (
+  id text primary key,
+  shop_id text not null references vd.shops (id) on delete cascade,
+  cat text not null, title text not null, descr text not null default '',
+  old numeric not null, price numeric not null, qty int not null check (qty between 0 and 999), qty0 int not null,
+  day text not null, t_from text not null, t_to text not null,
+  tags jsonb not null default '[]', allerg jsonb not null default '[]', photo text,
+  gone boolean not null default false, created bigint not null
+);
+create index if not exists offers_day on vd.offers (day);
+create index if not exists offers_shop on vd.offers (shop_id, day);
+
+create table if not exists vd.waits (
+  offer_id text references vd.offers (id) on delete cascade, user_id uuid references vd.users (id) on delete cascade,
+  primary key (offer_id, user_id)
+);
+
+create table if not exists vd.bookings (
+  id text primary key,
+  user_id uuid references vd.users (id) on delete set null,
+  shop_id text not null references vd.shops (id) on delete cascade,
+  offer_id text not null, title text not null,
+  price numeric not null, old numeric not null, qty int not null check (qty > 0),
+  code text not null, grp text, day text not null, t_from text not null, t_to text not null,
+  status text not null default 'pending' check (status in ('pending', 'done', 'cancelled', 'noshow')),
+  cancelled_by text, cancelled_at bigint,
+  pay text not null default 'authorized' check (pay in ('authorized', 'captured', 'released', 'refunded')),
+  method text not null default 'card', amount numeric not null, com numeric not null,
+  coming bigint, created bigint not null, done_at bigint, captured_at bigint, refunded_at bigint
+);
+create index if not exists bookings_user on vd.bookings (user_id);
+create index if not exists bookings_shop on vd.bookings (shop_id, day);
+
+create table if not exists vd.reviews (
+  id text primary key,
+  shop_id text not null references vd.shops (id) on delete cascade,
+  user_id uuid references vd.users (id) on delete set null,
+  res_id text not null unique, stars int not null check (stars between 1 and 5),
+  tags jsonb not null default '[]', txt text not null default '', name text not null default 'Client',
+  reply text, reply_at bigint, reported boolean not null default false, kept boolean not null default false,
+  hidden boolean not null default false, at bigint not null
+);
+
+create table if not exists vd.issues (
+  id text primary key, res_id text not null unique references vd.bookings (id) on delete cascade,
+  shop_id text not null, user_id uuid references vd.users (id) on delete set null,
+  reason text not null, txt text not null default '', photo text,
+  status text not null default 'open' check (status in ('open', 'refunded', 'refused')),
+  answer text not null default '', closed_by text, closed_at bigint, at bigint not null
+);
+
+create table if not exists vd.messages (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references vd.users (id) on delete cascade,
+  txt text not null, offer_id text, read boolean not null default false, at bigint not null
+);
+create index if not exists messages_user on vd.messages (user_id, at desc);
+
+create table if not exists vd.scheds (
+  id text primary key, shop_id text not null references vd.shops (id) on delete cascade,
+  tpl jsonb not null, days jsonb not null, at text not null, active boolean not null default true, last text not null default ''
+);
+
+create table if not exists vd.log (
+  id bigint generated always as identity primary key,
+  at bigint not null, who text not null, what text not null, ref text
+);
+
+create table if not exists vd.pushes (id text primary key, user_id uuid, at bigint not null, errors jsonb not null default '[]');
+
+-- Double protection : même si quelqu'un exposait ce schéma, aucune ligne ne serait lisible.
+do $$ declare t text; begin
+  for t in select tablename from pg_tables where schemaname = 'vd' loop
+    execute format('alter table vd.%I enable row level security', t);
+  end loop;
+end $$;
+
+-- ---------- Petits outils ----------
+create or replace function vd.ms() returns bigint language sql volatile as $$ select (extract(epoch from clock_timestamp()) * 1000)::bigint $$;
+create or replace function vd.loc() returns timestamp language sql stable as $$ select now() at time zone (select tz from vd.settings) $$;
+create or replace function vd.today() returns text language sql stable as $$ select to_char(vd.loc(), 'YYYY-MM-DD') $$;
+create or replace function vd.hm() returns text language sql stable as $$ select to_char(vd.loc(), 'HH24:MI') $$;
+create or replace function vd.txt(v jsonb, k text, n int) returns text language sql immutable as $$ select left(btrim(coalesce(v ->> k, '')), n) $$;
+create or replace function vd.is_hm(t text) returns boolean language sql immutable as $$ select coalesce(t ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$', false) $$;
+create or replace function vd.is_day(t text) returns boolean language sql immutable as $$ select coalesce(t ~ '^20[0-9]{2}-[01][0-9]-[0-3][0-9]$', false) $$;
+create or replace function vd.num(v jsonb, k text) returns numeric language plpgsql immutable as $$
+begin return (v ->> k)::numeric; exception when others then return null; end $$;
+create or replace function vd.words(a jsonb, n int default 60) returns jsonb language sql immutable as $$
+  select coalesce(jsonb_agg(x), '[]'::jsonb) from (
+    select x from jsonb_array_elements_text(case when jsonb_typeof(a) = 'array' then a else '[]'::jsonb end) x
+    where x ~ '^[a-zA-Z0-9_-]{1,40}$' limit n) q $$;
+create or replace function vd.ident(t text) returns text language plpgsql immutable as $$
+begin if t is null or t !~ '^[a-zA-Z0-9-]{3,40}$' then raise exception 'Identifiant invalide.'; end if; return t; end $$;
+create or replace function vd.fr(n numeric) returns text language sql immutable as $$ select replace(to_char(n, 'FM999990.00'), '.', ',') || ' €' $$;
+create or replace function vd.newcode(n int) returns text language sql volatile as $$
+  select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '') from generate_series(1, n) $$;
+create or replace function vd.say(u vd.users, what text, ref text default null) returns void language sql as $$
+  insert into vd.log (at, who, what, ref) values (vd.ms(), coalesce(u.email, 'système'), what, ref) $$;
+create or replace function vd.notify(uid uuid, t text, o text default null) returns void language plpgsql as $$
+begin
+  if uid is null then return; end if;
+  insert into vd.messages (user_id, txt, offer_id, at) values (uid, t, o, vd.ms());
+  delete from vd.messages m where m.user_id = uid and m.id not in (select id from vd.messages where user_id = uid order by id desc limit 30);
+end $$;
+-- Verrou : une seule écriture à la fois, donc jamais deux ventes du même dernier panier
+create or replace function vd.bump() returns void language sql as $$ update vd.rev set n = n + 1 where id = 1 $$;
+create or replace function vd.closed(s vd.shops, d text) returns boolean language sql stable as $$
+  select coalesce(s.close1 = d, false) or coalesce(d >= s.vac ->> 0 and d <= s.vac ->> 1, false) $$;
+create or replace function vd.can(u vd.users, what text) returns boolean language sql immutable as $$
+  select coalesce(u.role = 'admin' and u.status = 'active' and case u.team
+    when 'owner' then true
+    when 'manager' then what in ('read', 'shops', 'users', 'refund', 'reviews', 'message')
+    when 'support' then what in ('read', 'refund', 'reviews')
+    when 'reader' then what = 'read' end, false) $$;
+
+-- Le compte de la personne connectée, créé à sa première visite
+create or replace function vd.me() returns vd.users language plpgsql security definer set search_path = vd, pg_temp as $$
+declare u vd.users; a record; c text;
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi pour continuer.'; end if;
+  select * into u from vd.users where id = auth.uid();
+  if found then return u; end if;
+  select id, email, raw_user_meta_data m into a from auth.users where id = auth.uid();
+  if not found then raise exception 'Connecte-toi pour continuer.'; end if;
+  loop c := vd.newcode(7); exit when not exists (select 1 from vd.users where code = c); end loop;
+  insert into vd.users (id, role, name, email, created, code)
+  values (a.id, case when a.m ->> 'role' = 'merchant' then 'merchant' else 'client' end,
+    coalesce(nullif(left(btrim(coalesce(a.m ->> 'name', '')), 40), ''), 'Toi'), coalesce(a.email, ''), vd.ms(), c)
+  on conflict (id) do nothing;
+  select * into u from vd.users where id = auth.uid();
+  perform vd.say(u, 'Nouveau compte ' || case when u.role = 'merchant' then 'commerçant' else 'client' end, u.id::text);
+  perform vd.bump();
+  return u;
+end $$;
+
+-- ---------- Offres ----------
+create or replace function vd.photo(u vd.users, pid text, d text, k text, sid text) returns text language plpgsql as $$
+begin
+  if pid is null or d is null then return null; end if;
+  if length(d) > 900000 or d !~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$' then raise exception 'Photo refusée : format ou taille non accepté.'; end if;
+  insert into vd.photos (id, shop_id, user_id, kind, data, at) values (vd.ident(pid), sid, u.id, k, d, vd.ms()) on conflict (id) do nothing;
+  return pid;
+end $$;
+
+create or replace function vd.put_offer(s vd.shops, o jsonb, d text) returns void language plpgsql as $$
+declare p numeric := round(vd.num(o, 'price'), 2); x numeric := round(vd.num(o, 'old'), 2); q int := vd.num(o, 'qty')::int; c record;
+begin
+  if vd.txt(o, 'title', 60) = '' then raise exception 'Donne un nom au produit.'; end if;
+  if p is null or x is null or p <= 0 or x > 2000 then raise exception 'Indique les deux prix.'; end if;
+  if p >= x then raise exception 'Le prix VoisiDrop doit être plus bas que le prix normal.'; end if;
+  if q is null or q < 1 or q > 99 then raise exception 'La quantité doit être entre 1 et 99.'; end if;
+  if not vd.is_hm(o ->> 'from') or not vd.is_hm(o ->> 'to') or o ->> 'from' >= o ->> 'to' then raise exception 'L''heure de fin doit être après l''heure de début.'; end if;
+  if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
+  insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, photo, created)
+  values (vd.ident(o ->> 'id'), s.id, o ->> 'cat', vd.txt(o, 'title', 60), vd.txt(o, 'desc', 160), x, p, q, q, d, o ->> 'from', o ->> 'to',
+    vd.words(o -> 'tags', 4), vd.words(o -> 'allerg', 14), case when exists (select 1 from vd.photos where id = o ->> 'photo' and kind = 'offer') then o ->> 'photo' end, vd.ms());
+  if s.status = 'active' and not vd.closed(s, d) then
+    for c in select id from vd.users where alerts ? s.id and status = 'active' loop
+      perform vd.notify(c.id, s.name || ' vient de publier : ' || vd.txt(o, 'title', 60), o ->> 'id');
+    end loop;
+  end if;
+end $$;
+
+-- Un panier s'est libéré : on prévient la liste d'attente
+create or replace function vd.freed(oid text) returns void language plpgsql as $$
+declare o vd.offers; w record;
+begin
+  select * into o from vd.offers where id = oid and not gone and qty > 0 and day = vd.today() and t_to > vd.hm();
+  if not found then return; end if;
+  for w in delete from vd.waits where offer_id = oid returning user_id loop
+    perform vd.notify(w.user_id, 'Un panier s''est libéré : ' || o.title, o.id);
+  end loop;
+end $$;
+
+-- ---------- Entretien automatique : retraits non faits, Boost terminé, paniers programmés ----------
+create or replace function vd.tick() returns void language plpgsql as $$
+declare d text := vd.today(); h text := vd.hm(); n bigint := vd.ms(); w int := extract(dow from vd.loc())::int; c record; s vd.shops; z text;
+begin
+  if not (exists (select 1 from vd.bookings where status = 'pending' and (day < d or (day = d and t_to <= h)))
+    or exists (select 1 from vd.shops where boost_until < n)
+    or exists (select 1 from vd.scheds where active and last <> d and at <= h and days @> to_jsonb(w))
+    or (select cleaned <> d from vd.settings)) then return; end if;
+  perform vd.bump();
+  update vd.bookings b set status = 'noshow',
+    pay = case when pay = 'authorized' and not exists (select 1 from vd.issues i where i.res_id = b.id and i.status = 'open') then 'captured' else pay end,
+    captured_at = case when pay = 'authorized' and not exists (select 1 from vd.issues i where i.res_id = b.id and i.status = 'open') then n else captured_at end
+  where status = 'pending' and (day < d or (day = d and t_to <= h));
+  update vd.shops set boost = false, boost_until = null where boost_until < n;
+  for c in select * from vd.scheds where active and last <> d and at <= h and days @> to_jsonb(w) for update loop
+    select * into s from vd.shops where id = c.shop_id;
+    if s.status = 'active' and not vd.closed(s, d) then
+      update vd.scheds set last = d where id = c.id;
+      if h < c.tpl ->> 'to' then
+        begin perform vd.put_offer(s, c.tpl || jsonb_build_object('id', 'p' || lower(vd.newcode(12))), d);
+        exception when others then raise warning 'programmation %: %', c.id, sqlerrm; end;
+      end if;
+    else update vd.scheds set last = d where id = c.id; end if;
+  end loop;
+  if (select cleaned <> d from vd.settings) then
+    update vd.settings set cleaned = d;
+    z := to_char(vd.loc() - interval '40 days', 'YYYY-MM-DD');
+    delete from vd.pushes where at < n - 172800000;
+    delete from vd.messages where at < n - 90 * 86400000::bigint;
+    delete from vd.log where at < n - 400 * 86400000::bigint;
+    delete from vd.photos p where at < n - 40 * 86400000::bigint
+      and not exists (select 1 from vd.offers o where o.photo = p.id and o.day >= z)
+      and not exists (select 1 from vd.scheds c where c.tpl ->> 'photo' = p.id)
+      and not exists (select 1 from vd.issues i where i.photo = p.id and i.status = 'open');
+  end if;
+end $$;
+
+-- ---------- Remboursements et litiges ----------
+create or replace function vd.give_back(b vd.bookings, who text) returns void language plpgsql as $$
+begin
+  update vd.bookings set
+    pay = case pay when 'captured' then 'refunded' when 'authorized' then 'released' else pay end,
+    refunded_at = case when pay = 'captured' then vd.ms() else refunded_at end,
+    status = case when status = 'pending' then 'cancelled' else status end,
+    cancelled_by = case when status = 'pending' then who else cancelled_by end,
+    cancelled_at = case when status = 'pending' then vd.ms() else cancelled_at end
+  where id = b.id;
+end $$;
+
+create or replace function vd.decide(u vd.users, iid text, ok boolean, who text, answer text) returns void language plpgsql as $$
+declare i vd.issues; b vd.bookings;
+begin
+  select * into i from vd.issues where id = iid;
+  if not found then raise exception 'Litige introuvable.'; end if;
+  if i.status <> 'open' then return; end if;
+  select * into b from vd.bookings where id = i.res_id;
+  if ok then perform vd.give_back(b, who);
+  elsif b.pay = 'authorized' and b.status = 'noshow' then update vd.bookings set pay = 'captured', captured_at = vd.ms() where id = b.id; end if;
+  update vd.issues set status = case when ok then 'refunded' else 'refused' end, closed_by = who, closed_at = vd.ms(), answer = left(btrim(coalesce(decide.answer, '')), 500) where id = iid;
+  perform vd.notify(i.user_id, case when ok then 'Ta demande est acceptée : ' || vd.fr(b.amount) || ' rendus.' else 'Ta demande a été refusée : ' || b.title end);
+  if btrim(coalesce(answer, '')) <> '' then perform vd.notify(i.user_id, 'VoisiDrop : ' || left(btrim(answer), 500)); end if;
+  perform vd.say(u, 'Problème ' || b.code || ' : ' || case when ok then 'remboursé' else 'refusé' end, b.id);
+end $$;
+
+-- ---------- Une action demandée par l'app ou par l'admin ----------
+create or replace function vd.act(u vd.users, o jsonb) returns void language plpgsql as $$
+declare
+  k text := o ->> 'o'; i text := o ->> 'id'; p jsonb := coalesce(o -> 'p', '{}'::jsonb);
+  d text := vd.today(); h text := vd.hm(); n bigint := vd.ms();
+  s vd.shops; f vd.offers; b vd.bookings; v vd.reviews; x vd.users; l jsonb; c text; q int; t text; hit int := 0;
+  st vd.settings;
+begin
+  select * into st from vd.settings;
+
+  -- ===== Tout le monde =====
+  if k = 'me' then
+    update vd.users set
+      name = case when p ? 'name' then coalesce(nullif(vd.txt(p, 'name', 40), ''), name) else name end,
+      quarter = case when p ? 'quarter' then vd.txt(p, 'quarter', 60) else quarter end,
+      diets = case when p ? 'diets' then vd.words(p -> 'diets', 4) else diets end,
+      favs = case when p ? 'favs' then vd.words(p -> 'favs', 200) else favs end,
+      alerts = case when p ? 'alerts' then vd.words(p -> 'alerts', 100) else alerts end,
+      goal = case when p ? 'goal' then greatest(1, least(30, coalesce(vd.num(p, 'goal'), 4)))::int else goal end,
+      g = case when p ? 'g' and jsonb_typeof(p -> 'g') = 'object' and length((p -> 'g')::text) < 500 then p -> 'g' else g end
+    where id = u.id; return;
+  elsif k = 'read' then update vd.messages set read = true where user_id = u.id and not read; return;
+  elsif k = 'ref' then
+    select * into x from vd.users where code = upper(btrim(coalesce(o ->> 'code', '')));
+    if not found then raise exception 'Code de parrainage introuvable.'; end if;
+    if x.id = u.id then raise exception 'C''est ton propre code.'; end if;
+    if u.ref_by is not null then raise exception 'Tu as déjà été parrainé.'; end if;
+    if x.role <> u.role then raise exception 'Ce code est pour un autre type de compte.'; end if;
+    if x.ref_by = u.id then raise exception 'Vous êtes déjà parrain et filleul.'; end if;
+    update vd.users set ref_by = x.id, credit = credit + case when u.role = 'merchant' then 1 else 0 end where id = u.id;
+    if u.role = 'merchant' then update vd.users set credit = credit + 1 where id = x.id; end if;
+    perform vd.notify(x.id, u.name || ' a utilisé ton code de parrainage.'); return;
+  end if;
+
+  -- ===== Client =====
+  if u.role = 'client' then
+    if k = 'book' then
+      if exists (select 1 from vd.bookings where id = o -> 'lines' -> 0 ->> 'id' and user_id = u.id) then return; end if;
+      if jsonb_typeof(o -> 'lines') <> 'array' or jsonb_array_length(o -> 'lines') not between 1 and 10 then raise exception 'Réservation invalide.'; end if;
+      if (select count(*) from vd.bookings where user_id = u.id and status = 'pending') >= 20 then raise exception 'Tu as déjà beaucoup de réservations en cours.'; end if;
+      c := o ->> 'code';
+      for l in select value from jsonb_array_elements(o -> 'lines') loop
+        select * into f from vd.offers where id = l ->> 'offer' and not gone;
+        if not found then raise exception 'Cette offre n''est plus disponible.'; end if;
+        if s.id is null then
+          select * into s from vd.shops where id = f.shop_id;
+          if s.status <> 'active' or vd.closed(s, d) then raise exception 'Cette offre n''est plus disponible.'; end if;
+          while c is null or c !~ '^[A-Z2-9]{4}$' or exists (select 1 from vd.bookings where shop_id = s.id and day = d and code = c) loop c := vd.newcode(4); end loop;
+        elsif s.id <> f.shop_id then raise exception 'Réservation invalide.'; end if;
+        q := vd.num(l, 'qty')::int;
+        if f.day <> d or f.t_to <= h or q is null or q < 1 or f.qty < q then raise exception 'Cette offre n''est plus disponible.'; end if;
+        t := case when vd.is_hm(o ->> 'from') and o ->> 'from' >= f.t_from and o ->> 'from' < f.t_to then o ->> 'from' else f.t_from end;
+        update vd.offers set qty = qty - q where id = f.id;
+        insert into vd.bookings (id, user_id, shop_id, offer_id, title, price, old, qty, code, grp, day, t_from, t_to, method, amount, com, created)
+        values (vd.ident(l ->> 'id'), u.id, s.id, f.id, f.title, f.price, f.old, q, c, case when o ->> 'grp' is not null then vd.ident(o ->> 'grp') end, d, t,
+          case when vd.is_hm(o ->> 'to') and o ->> 'to' <= f.t_to and o ->> 'to' > t then o ->> 'to' else f.t_to end,
+          case when o ->> 'method' = 'applepay' then 'applepay' else 'card' end, round(f.price * q, 2), st.commission, n);
+        delete from vd.waits where offer_id = f.id and user_id = u.id;
+      end loop;
+      perform vd.notify(s.owner, 'Nouvelle réservation : code ' || c); return;
+    elsif k in ('cancel', 'uncancel', 'coming') then
+      select * into b from vd.bookings where id = i and user_id = u.id;
+      if not found then raise exception 'Réservation introuvable.'; end if;
+      if k = 'cancel' then
+        if b.status = 'cancelled' then return; end if;
+        if b.status <> 'pending' or b.day <> d or h >= b.t_from then raise exception 'Le créneau a commencé : cette réservation ne peut plus être annulée.'; end if;
+        update vd.bookings set status = 'cancelled', cancelled_by = 'me', cancelled_at = n, pay = 'released' where id = i;
+        update vd.offers set qty = least(999, qty + b.qty) where id = b.offer_id;
+        perform vd.freed(b.offer_id);
+        perform vd.notify((select owner from vd.shops where id = b.shop_id), 'Réservation annulée par le client : code ' || b.code);
+      elsif k = 'uncancel' then
+        if b.status = 'pending' then return; end if;
+        if b.status <> 'cancelled' or b.cancelled_by <> 'me' or n - b.cancelled_at > 120000 or b.t_to <= h then raise exception 'Cette annulation est définitive.'; end if;
+        update vd.offers set qty = qty - b.qty where id = b.offer_id and not gone and qty >= b.qty;
+        if not found then raise exception 'L''offre n''est plus disponible.'; end if;
+        update vd.bookings set status = 'pending', cancelled_by = null, cancelled_at = null, pay = 'authorized' where id = i;
+      else update vd.bookings set coming = case when (o ->> 'on')::boolean then n end where id = i and status = 'pending'; end if;
+      return;
+    elsif k = 'review' then
+      select * into b from vd.bookings where id = p ->> 'resId' and user_id = u.id;
+      if not found or b.status <> 'done' or n - coalesce(b.done_at, b.created) > 172800000 then raise exception 'Tu peux noter un retrait pendant 48 heures.'; end if;
+      insert into vd.reviews (id, shop_id, user_id, res_id, stars, tags, txt, name, at)
+      select vd.ident(i), b.shop_id, u.id, b.id, greatest(1, least(5, vd.num(p, 'stars')))::int,
+        (select coalesce(jsonb_agg(y), '[]'::jsonb) from (select left(y, 40) y from jsonb_array_elements_text(coalesce(p -> 'tags', '[]'::jsonb)) y limit 6) z), vd.txt(p, 'text', 300), u.name, n
+      on conflict (res_id) do nothing; return;
+    elsif k = 'unreview' then delete from vd.reviews where id = i and user_id = u.id and n - at < 600000; return;
+    elsif k = 'issue' then
+      select * into b from vd.bookings where id = p ->> 'resId' and user_id = u.id;
+      if not found or b.pay not in ('authorized', 'captured') or not (
+        (b.status = 'pending' and (b.day < d or h >= b.t_from)) or (b.status in ('done', 'noshow') and n - coalesce(b.done_at, b.captured_at, b.created) < 172800000))
+        then raise exception 'Cette réservation ne peut plus être signalée.'; end if;
+      if p ->> 'reason' not in ('closed', 'wrong', 'bad', 'allerg', 'other') then raise exception 'Choisis le type de problème.'; end if;
+      insert into vd.issues (id, res_id, shop_id, user_id, reason, txt, photo, at)
+      values (vd.ident(i), b.id, b.shop_id, u.id, p ->> 'reason', vd.txt(p, 'text', 500), vd.photo(u, p ->> 'photo', o ->> 'photo', 'issue', b.shop_id), n)
+      on conflict (res_id) do nothing;
+      perform vd.notify((select owner from vd.shops where id = b.shop_id), 'Un client signale un problème : code ' || b.code);
+      perform vd.say(u, 'Problème signalé : ' || b.code, b.id); return;
+    elsif k = 'wait' then
+      if (o ->> 'on')::boolean then insert into vd.waits select id, u.id from vd.offers where id = i and not gone and day = d on conflict do nothing;
+      else delete from vd.waits where offer_id = i and user_id = u.id; end if; return;
+    end if;
+
+  -- ===== Commerçant =====
+  elsif u.role = 'merchant' then
+    if k = 'shop_new' then
+      if exists (select 1 from vd.shops where id = i and owner = u.id) then return; end if;
+      if (select count(*) from vd.shops where owner = u.id) >= 10 then raise exception 'Nombre de commerces maximum atteint.'; end if;
+      if vd.txt(p, 'name', 50) = '' then raise exception 'Indique le nom du commerce.'; end if;
+      if vd.txt(p, 'addr', 120) = '' then raise exception 'Indique l''adresse du commerce.'; end if;
+      if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
+      if p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
+      insert into vd.shops (id, owner, name, cat, addr, siret, iban_end, created)
+      values (vd.ident(i), u.id, vd.txt(p, 'name', 50), p ->> 'cat', vd.txt(p, 'addr', 120), p ->> 'siret', vd.txt(p, 'ibanEnd', 4), n);
+      perform vd.say(u, 'Demande d''inscription : ' || vd.txt(p, 'name', 50), i);
+      if p ? 'lat' then perform vd.shop_patch(i, p); end if; return;
+    end if;
+
+    -- À partir d'ici, il faut posséder le commerce concerné
+    if k in ('shop_set', 'boost', 'boostfree') then select * into s from vd.shops where id = i and owner = u.id;
+    elsif k = 'offer_new' then select * into s from vd.shops where id = p ->> 'shopId' and owner = u.id;
+    elsif k = 'sched_new' then select * into s from vd.shops where id = p ->> 'shopId' and owner = u.id;
+    elsif k in ('sched_set', 'sched_del') then select z.* into s from vd.shops z join vd.scheds y on y.shop_id = z.id where y.id = i and z.owner = u.id;
+    elsif k in ('offer_qty', 'offer_del') then
+      select z.* into s from vd.shops z join vd.offers y on y.shop_id = z.id where y.id = i and z.owner = u.id; select * into f from vd.offers where id = i;
+    elsif k in ('done', 'undone', 'mcancel', 'unmcancel') then
+      select z.* into s from vd.shops z join vd.bookings y on y.shop_id = z.id where y.id = i and z.owner = u.id; select * into b from vd.bookings where id = i;
+    elsif k in ('reply', 'report') then
+      select z.* into s from vd.shops z join vd.reviews y on y.shop_id = z.id where y.id = i and z.owner = u.id;
+    elsif k = 'issue_ok' then select z.* into s from vd.shops z join vd.issues y on y.shop_id = z.id where y.id = i and z.owner = u.id;
+    else raise exception 'Action non autorisée.'; end if;
+    if s.id is null then raise exception 'Ce commerce n''est pas le tien.'; end if;
+
+    if k = 'shop_set' then perform vd.shop_patch(i, p);
+    elsif k = 'boost' then update vd.shops set boost = (o ->> 'on')::boolean and status = 'active', boost_until = null where id = i;
+      perform vd.say(u, case when (o ->> 'on')::boolean then 'Boost activé : ' else 'Boost arrêté : ' end || s.name, i);
+    elsif k = 'boostfree' then
+      update vd.users set credit = credit - 1 where id = u.id and credit > 0;
+      if not found then raise exception 'Tu n''as plus de mois offert.'; end if;
+      update vd.shops set boost = true, boost_until = n + 30 * 86400000::bigint where id = i;
+    elsif k = 'offer_new' then
+      if s.status not in ('active', 'pending') then raise exception 'Ce commerce est suspendu.'; end if;
+      if vd.closed(s, d) then raise exception 'Ton commerce est fermé : rouvre-le pour publier.'; end if;
+      select * into f from vd.offers where id = p ->> 'id';
+      if found then
+        if f.shop_id <> s.id then raise exception 'Identifiant invalide.'; end if;
+        update vd.offers set gone = false where id = f.id; return;
+      end if;
+      if p ->> 'to' <= h then raise exception 'Ce créneau est déjà passé : choisis une heure de fin plus tard.'; end if;
+      if (select count(*) from vd.offers where shop_id = s.id and day = d and not gone) >= 60 then raise exception 'Trop d''offres publiées aujourd''hui.'; end if;
+      perform vd.photo(u, p ->> 'photo', o ->> 'photo', 'offer', s.id);
+      perform vd.put_offer(s, p, d);
+    elsif k = 'offer_qty' then
+      update vd.offers set qty = greatest(0, least(99, qty + coalesce(vd.num(o, 'dq'), 0)::int)) where id = i;
+      if vd.num(o, 'dq') > 0 then perform vd.freed(i); end if;
+    elsif k = 'offer_del' then update vd.offers set gone = true where id = i;
+    elsif k = 'done' then
+      if b.status = 'done' then return; end if;
+      if b.status <> 'pending' then raise exception 'Cette réservation ne peut plus être validée.'; end if;
+      update vd.bookings set status = 'done', done_at = n, pay = case when pay = 'authorized' then 'captured' else pay end, captured_at = n where id = i;
+    elsif k = 'undone' then
+      if b.status = 'done' and n - b.done_at < 300000 and b.t_to > h and not exists (select 1 from vd.reviews where res_id = i) then
+        update vd.bookings set status = 'pending', done_at = null, pay = 'authorized', captured_at = null where id = i;
+      elsif b.status <> 'pending' then raise exception 'Trop tard pour annuler cette action.'; end if;
+    elsif k = 'mcancel' then
+      if b.status = 'cancelled' then return; end if;
+      if b.status <> 'pending' then raise exception 'Cette réservation ne peut plus être annulée.'; end if;
+      perform vd.give_back(b, 'shop');
+      perform vd.notify(b.user_id, s.name || ' a annulé ta réservation : rien n''a été prélevé.');
+    elsif k = 'unmcancel' then
+      if b.status = 'cancelled' and b.cancelled_by = 'shop' and n - b.cancelled_at < 120000 then
+        update vd.bookings set status = 'pending', cancelled_by = null, cancelled_at = null, pay = 'authorized' where id = i;
+        perform vd.notify(b.user_id, s.name || ' a rétabli ta réservation.');
+      elsif b.status <> 'pending' then raise exception 'Trop tard pour annuler cette action.'; end if;
+    elsif k = 'reply' then update vd.reviews set reply = nullif(vd.txt(o, 'text', 300), ''), reply_at = n where id = i;
+    elsif k = 'report' then
+      update vd.reviews set reported = true, kept = false where id = i and not kept;
+      perform vd.say(u, 'Avis signalé par ' || s.name, i);
+    elsif k = 'issue_ok' then perform vd.decide(u, i, true, 'shop', '');
+    elsif k = 'sched_new' then
+      if (select count(*) from vd.scheds where shop_id = s.id) >= 30 then raise exception 'Trop de paniers programmés.'; end if;
+      if not vd.is_hm(p ->> 'at') or jsonb_typeof(p -> 'days') <> 'array' or jsonb_typeof(p -> 'tpl') <> 'object' or length((p -> 'tpl')::text) > 3000 then raise exception 'Programmation invalide.'; end if;
+      if not vd.is_hm(p -> 'tpl' ->> 'from') or not vd.is_hm(p -> 'tpl' ->> 'to') or vd.num(p -> 'tpl', 'price') is null or vd.num(p -> 'tpl', 'old') is null then raise exception 'Programmation invalide.'; end if;
+      perform vd.photo(u, p -> 'tpl' ->> 'photo', o ->> 'photo', 'offer', s.id);
+      insert into vd.scheds (id, shop_id, tpl, days, at, active, last)
+      values (vd.ident(i), s.id, (p -> 'tpl') || jsonb_build_object('tags', vd.words(p -> 'tpl' -> 'tags', 4), 'allerg', vd.words(p -> 'tpl' -> 'allerg', 14)),
+        (select coalesce(jsonb_agg(y), '[]'::jsonb) from (select distinct y::int y from jsonb_array_elements_text(p -> 'days') y where y ~ '^[0-6]$') z), p ->> 'at', coalesce((p ->> 'on')::boolean, true), '')
+      on conflict (id) do nothing;
+    elsif k = 'sched_set' then update vd.scheds set active = (o ->> 'on')::boolean where id = i;
+    elsif k = 'sched_del' then delete from vd.scheds where id = i;
+    end if;
+    return;
+
+  -- ===== Équipe VoisiDrop =====
+  elsif u.role = 'admin' then
+    if k in ('adm_shop', 'adm_shop_edit', 'adm_offer_del', 'adm_boost') then
+      if not vd.can(u, 'shops') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
+      if k = 'adm_offer_del' then
+        update vd.offers set gone = true where id = i returning * into f;
+        if not found then raise exception 'Offre introuvable.'; end if;
+        perform vd.say(u, 'Offre retirée : ' || f.title, f.shop_id);
+        perform vd.notify((select owner from vd.shops where id = f.shop_id), 'VoisiDrop a retiré ton offre : ' || f.title); return;
+      end if;
+      select * into s from vd.shops where id = i;
+      if not found then raise exception 'Commerce introuvable.'; end if;
+      if k = 'adm_shop_edit' then perform vd.shop_patch(i, p); perform vd.say(u, 'Fiche modifiée : ' || s.name, i); return; end if;
+      if k = 'adm_boost' then update vd.shops set boost = (o ->> 'on')::boolean, boost_until = null where id = i;
+        perform vd.say(u, 'Boost ' || case when (o ->> 'on')::boolean then 'activé' else 'arrêté' end || ' : ' || s.name, i); return; end if;
+      t := o ->> 'status';
+      if t = s.status then return; end if;
+      if t = 'active' and (s.lat is null or s.lng is null) then raise exception 'Place d''abord ce commerce sur la carte.'; end if;
+      update vd.shops set status = t, boost = boost and t = 'active' where id = i;
+      perform vd.say(u, 'Commerce ' || case t when 'active' then case when s.status = 'pending' then 'validé' else 'réactivé' end when 'refused' then 'refusé' else 'suspendu' end || ' : ' || s.name
+        || case when vd.txt(o, 'why', 300) <> '' then ' (' || vd.txt(o, 'why', 300) || ')' else '' end, i);
+      perform vd.notify(s.owner, case t when 'active' then s.name || ' est validé et visible par les clients.' when 'refused' then 'Inscription de ' || s.name || ' refusée.' else s.name || ' est suspendu : ses offres sont masquées.' end
+        || case when vd.txt(o, 'why', 300) <> '' then ' ' || vd.txt(o, 'why', 300) else '' end); return;
+    elsif k = 'adm_user' then
+      if not vd.can(u, 'users') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
+      select * into x from vd.users where id::text = i;
+      if not found then raise exception 'Compte introuvable.'; end if;
+      if x.role = 'admin' then raise exception 'Un membre de l''équipe se gère dans Sécurité.'; end if;
+      update vd.users set status = case when o ->> 'status' = 'suspended' then 'suspended' else 'active' end where id = x.id;
+      perform vd.say(u, case when o ->> 'status' = 'suspended' then 'Compte suspendu : ' else 'Compte réactivé : ' end || x.email, i); return;
+    elsif k in ('adm_refund', 'adm_void') then
+      if not vd.can(u, 'refund') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
+      select * into b from vd.bookings where id = i;
+      if not found then raise exception 'Réservation introuvable.'; end if;
+      if b.pay in ('refunded', 'released') then return; end if;
+      if exists (select 1 from vd.issues where res_id = i and status = 'open') then
+        perform vd.decide(u, (select id from vd.issues where res_id = i), true, 'admin', ''); return; end if;
+      if b.status = 'pending' then update vd.offers set qty = least(999, qty + b.qty) where id = b.offer_id; end if;
+      perform vd.give_back(b, 'admin');
+      if b.status = 'pending' then perform vd.freed(b.offer_id); end if;
+      perform vd.say(u, case when b.status = 'pending' then 'Réservation annulée : ' || b.code else 'Remboursement ' || b.code || ' : ' || vd.fr(b.amount) end, i);
+      perform vd.notify(b.user_id, 'VoisiDrop t''a remboursé ' || vd.fr(b.amount) || ' : ' || b.title); return;
+    elsif k in ('adm_review', 'adm_issue') then
+      if not vd.can(u, 'reviews') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
+      if k = 'adm_issue' then perform vd.decide(u, i, (o ->> 'ok')::boolean, 'admin', o ->> 'answer'); return; end if;
+      update vd.reviews set hidden = (o ->> 'hidden')::boolean, reported = false, kept = not (o ->> 'hidden')::boolean where id = i returning * into v;
+      if not found then raise exception 'Avis introuvable.'; end if;
+      perform vd.say(u, case when v.hidden then 'Avis masqué (' else 'Avis conservé (' end || (select name from vd.shops where id = v.shop_id) || ')', v.shop_id); return;
+    elsif k = 'adm_settings' then
+      if not vd.can(u, 'settings') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
+      if not coalesce(vd.num(p, 'commission') between 0 and 0.5 and vd.num(p, 'boostPrice') between 0 and 100 and vd.num(p, 'maxBoost') between 0 and 20, false) then
+        raise exception 'Valeurs possibles : commission 0 à 50 %%, Boost 0 à 100 €, 0 à 20 places.'; end if;
+      update vd.settings set commission = vd.num(p, 'commission'), boost_price = round(vd.num(p, 'boostPrice'), 2), max_boost = vd.num(p, 'maxBoost')::int;
+      perform vd.say(u, 'Réglages : commission ' || replace(trim_scale(vd.num(p, 'commission') * 100)::text, '.', ',') || ' %, Boost ' || vd.fr(vd.num(p, 'boostPrice')) || ', ' || vd.num(p, 'maxBoost')::int || ' places', 'settings'); return;
+    elsif k = 'adm_message' then
+      if not vd.can(u, 'message') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
+      t := vd.txt(o, 'text', 500);
+      if t = '' then raise exception 'Écris ton message.'; end if;
+      for x in select * from vd.users where status = 'active' and role <> 'admin' and (o ->> 'to' = 'all' or role = o ->> 'to' or id::text = o ->> 'to') loop
+        perform vd.notify(x.id, 'VoisiDrop : ' || t); hit := hit + 1;
+      end loop;
+      if hit = 0 then raise exception 'Aucun destinataire.'; end if;
+      perform vd.say(u, 'Message envoyé à ' || hit || ' compte' || case when hit > 1 then 's' else '' end || ' : ' || left(t, 120), 'message'); return;
+    elsif k = 'adm_team' then
+      if not vd.can(u, 'team') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
+      select * into x from vd.users where lower(email) = lower(btrim(coalesce(o ->> 'email', '')));
+      if not found then raise exception 'Cette personne doit d''abord créer un compte client avec cet e-mail.'; end if;
+      if x.id = u.id then raise exception 'Tu ne peux pas changer tes propres droits.'; end if;
+      if o ->> 'team' = 'none' then
+        if x.role <> 'admin' then return; end if;
+        update vd.users set role = 'client', team = null where id = x.id;
+      else
+        if o ->> 'team' not in ('owner', 'manager', 'support', 'reader') then raise exception 'Rôle inconnu.'; end if;
+        if exists (select 1 from vd.shops where owner = x.id) then raise exception 'Ce compte possède un commerce : utilise un autre e-mail.'; end if;
+        update vd.users set role = 'admin', team = o ->> 'team' where id = x.id;
+      end if;
+      perform vd.say(u, 'Équipe : ' || x.email || ' → ' || case o ->> 'team' when 'owner' then 'propriétaire' when 'manager' then 'gestionnaire' when 'support' then 'support' when 'reader' then 'lecture seule' else 'retiré' end, x.id::text); return;
+    end if;
+  end if;
+  raise exception 'Action non autorisée.';
+end $$;
+
+create or replace function vd.shop_patch(i text, p jsonb) returns void language plpgsql as $$
+declare y jsonb; a numeric := vd.num(p, 'lat'); g numeric := vd.num(p, 'lng');
+begin
+  if p ? 'cat' and p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
+  if p ? 'hours' and jsonb_typeof(p -> 'hours') = 'array' then
+    if jsonb_array_length(p -> 'hours') <> 7 then raise exception 'Horaires invalides.'; end if;
+    for y in select value from jsonb_array_elements(p -> 'hours') loop
+      if jsonb_typeof(y) <> 'null' and not (jsonb_typeof(y) = 'array' and vd.is_hm(y ->> 0) and vd.is_hm(y ->> 1) and y ->> 0 < y ->> 1) then raise exception 'Horaires invalides.'; end if;
+    end loop;
+  end if;
+  if p ? 'vac' and jsonb_typeof(p -> 'vac') <> 'null' and not (vd.is_day(p -> 'vac' ->> 0) and vd.is_day(p -> 'vac' ->> 1)) then raise exception 'Dates invalides.'; end if;
+  if p ? 'close1' and p ->> 'close1' is not null and not vd.is_day(p ->> 'close1') then raise exception 'Dates invalides.'; end if;
+  if (a is not null or g is not null) and not coalesce(a between -90 and 90 and g between -180 and 180, false) then raise exception 'Position invalide.'; end if;
+  update vd.shops set
+    name = case when p ? 'name' then coalesce(nullif(vd.txt(p, 'name', 50), ''), name) else name end,
+    addr = case when p ? 'addr' then coalesce(nullif(vd.txt(p, 'addr', 120), ''), addr) else addr end,
+    cat = coalesce(p ->> 'cat', cat),
+    hours = case when jsonb_typeof(p -> 'hours') = 'array' then p -> 'hours' else hours end,
+    win = case when p ? 'win' then greatest(0, least(600, coalesce(vd.num(p, 'win'), 60)))::int else win end,
+    note = case when p ? 'note' then vd.txt(p, 'note', 200) else note end,
+    vac = case when p ? 'vac' then nullif(p -> 'vac', 'null'::jsonb) else vac end,
+    close1 = case when p ? 'close1' then p ->> 'close1' else close1 end,
+    lat = coalesce(a, lat), lng = coalesce(g, lng)
+  where id = i;
+end $$;
+
+-- ---------- Ce que chaque personne a le droit de voir ----------
+create or replace function vd.snap(u vd.users) returns jsonb language plpgsql as $$
+declare
+  adm boolean := vd.can(u, 'read'); d text := vd.today(); mine text[]; since text := to_char(vd.loc() - interval '60 days', 'YYYY-MM-DD'); r jsonb; st vd.settings;
+begin
+  select * into st from vd.settings;
+  select coalesce(array_agg(id), '{}') into mine from vd.shops where owner = u.id;
+  r := jsonb_build_object('rev', (select n from vd.rev), 'now', vd.ms(), 'me', u.id, 'team', u.team,
+    'settings', jsonb_build_object('commission', st.commission, 'boostPrice', st.boost_price, 'maxBoost', st.max_boost));
+  r := r || jsonb_build_object('users', (select coalesce(jsonb_agg(
+      case when x.id = u.id then jsonb_build_object('id', x.id, 'role', x.role, 'team', x.team, 'name', x.name, 'email', x.email, 'providers', '["email"]'::jsonb, 'verified', true, 'status', x.status,
+        'quarter', x.quarter, 'diets', x.diets, 'favs', x.favs, 'alerts', x.alerts, 'goal', x.goal, 'g', x.g, 'credit', x.credit, 'code', x.code, 'refBy', x.ref_by,
+        'refs', (select count(*) from vd.users where ref_by = x.id), 'shopIds', to_jsonb(mine), 'created', x.created,
+        'inbox', (select coalesce(jsonb_agg(jsonb_build_object('id', 'm' || m.id, 'at', m.at, 'txt', m.txt, 'offerId', m.offer_id, 'read', m.read) order by m.id desc), '[]'::jsonb) from vd.messages m where m.user_id = x.id))
+      when adm then jsonb_build_object('id', x.id, 'role', x.role, 'team', x.team, 'name', x.name, 'email', case when u.team = 'reader' then '' else x.email end, 'providers', '["email"]'::jsonb, 'verified', true, 'status', x.status,
+        'quarter', x.quarter, 'credit', x.credit, 'created', x.created, 'seen', x.seen, 'shopIds', (select coalesce(jsonb_agg(id), '[]'::jsonb) from vd.shops where owner = x.id))
+      else jsonb_build_object('id', x.id, 'role', x.role, 'name', x.name, 'email', '', 'providers', '["email"]'::jsonb) end), '[]'::jsonb)
+    from vd.users x where x.id = u.id or adm or (u.role = 'merchant' and exists (select 1 from vd.bookings b where b.user_id = x.id and b.shop_id = any (mine) and b.day >= since))));
+  r := r || jsonb_build_object('shops', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'cat', s.cat, 'addr', s.addr, 'lat', s.lat, 'lng', s.lng, 'fixed', s.lat is not null,
+        'hours', s.hours, 'win', s.win, 'note', s.note, 'vac', s.vac, 'close1', s.close1, 'boost', s.boost, 'boostUntil', s.boost_until, 'status', s.status, 'created', s.created)
+      || case when adm or s.owner = u.id then jsonb_build_object('owner', s.owner, 'siret', s.siret, 'ibanEnd', s.iban_end) else '{}'::jsonb end order by s.created), '[]'::jsonb)
+    from vd.shops s where adm or s.owner = u.id or s.status = 'active' or exists (select 1 from vd.bookings b where b.user_id = u.id and b.shop_id = s.id)));
+  r := r || jsonb_build_object('offers', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'shopId', o.shop_id, 'cat', o.cat, 'title', o.title, 'desc', o.descr, 'old', o.old, 'price', o.price, 'qty', o.qty, 'qty0', o.qty0,
+        'date', o.day, 'from', o.t_from, 'to', o.t_to, 'tags', o.tags, 'allerg', o.allerg, 'photo', o.photo, 'created', o.created, 'seed', false,
+        'wait', (select coalesce(jsonb_agg(case when w.user_id = u.id then w.user_id::text else 'x' end), '[]'::jsonb) from vd.waits w where w.offer_id = o.id and (w.user_id = u.id or adm or o.shop_id = any (mine)))) order by o.created), '[]'::jsonb)
+    from vd.offers o join vd.shops s on s.id = o.shop_id where not o.gone and ((o.day >= d and s.status = 'active') or ((adm or o.shop_id = any (mine)) and o.day >= since))));
+  r := r || jsonb_build_object('res', (select coalesce(jsonb_agg(j), '[]'::jsonb) from (select jsonb_build_object('id', b.id, 'userId', b.user_id, 'shopId', b.shop_id, 'offerId', b.offer_id, 'title', b.title, 'price', b.price, 'old', b.old, 'qty', b.qty,
+        'code', b.code, 'grp', b.grp, 'date', b.day, 'from', b.t_from, 'to', b.t_to, 'status', b.status, 'cancelledBy', b.cancelled_by, 'coming', b.coming, 'created', b.created, 'doneAt', b.done_at,
+        'mine', b.user_id = u.id, 'com', b.com, 'pay', jsonb_build_object('status', b.pay, 'method', b.method, 'amount', b.amount, 'at', b.created, 'capturedAt', b.captured_at, 'refundedAt', b.refunded_at)) j
+    from vd.bookings b where b.user_id = u.id or adm or b.shop_id = any (mine) order by b.created desc limit 8000) q));
+  r := r || jsonb_build_object('reviews', (select coalesce(jsonb_agg(j), '[]'::jsonb) from (select jsonb_build_object('id', v.id, 'shopId', v.shop_id, 'resId', case when v.user_id = u.id or adm then v.res_id end, 'stars', v.stars, 'tags', v.tags, 'text', v.txt,
+        'name', v.name, 'reply', v.reply, 'replyAt', v.reply_at, 'reported', v.reported, 'kept', v.kept, 'hidden', v.hidden, 'at', v.at, 'userId', case when v.user_id = u.id or adm then v.user_id end) j
+    from vd.reviews v join vd.shops s on s.id = v.shop_id where adm or v.user_id = u.id or s.owner = u.id or (s.status = 'active' and not v.hidden) order by v.at desc limit 3000) q));
+  r := r || jsonb_build_object('issues', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'resId', i.res_id, 'shopId', i.shop_id, 'userId', i.user_id, 'reason', i.reason, 'text', i.txt, 'photo', i.photo, 'at', i.at,
+        'status', i.status, 'answer', i.answer, 'closedBy', i.closed_by, 'closedAt', i.closed_at) order by i.at), '[]'::jsonb) from vd.issues i where adm or i.user_id = u.id or i.shop_id = any (mine)));
+  r := r || jsonb_build_object('scheds', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'tpl', c.tpl, 'days', c.days, 'at', c.at, 'on', c.active, 'last', c.last)), '[]'::jsonb) from vd.scheds c where c.shop_id = any (mine)));
+  r := r || jsonb_build_object('log', case when adm then (select coalesce(jsonb_agg(j), '[]'::jsonb) from (select jsonb_build_object('at', l.at, 'who', case when u.team = 'reader' then '' else l.who end, 'what', case when u.team = 'reader' then regexp_replace(l.what, '[^ ]+@[^ ]+', '(e-mail masqué)', 'g') else l.what end, 'ref', l.ref) j from vd.log l order by l.id desc limit 500) q) else '[]'::jsonb end);
+  return r;
+end $$;
+
+-- ---------- Les seules portes ouvertes sur internet ----------
+create or replace function public.vd_rev() returns bigint language sql stable security definer set search_path = vd, pg_temp as $$ select n from vd.rev $$;
+
+create or replace function public.vd_pull() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+declare u vd.users := vd.me();
+begin
+  if u.status = 'suspended' then return jsonb_build_object('suspended', true); end if;
+  perform vd.tick();
+  update vd.users set seen = vd.ms() where id = u.id and coalesce(seen, 0) < vd.ms() - 3600000;
+  return vd.snap(u);
+end $$;
+
+create or replace function public.vd_push(push text, ops jsonb) returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+declare u vd.users := vd.me(); o jsonb; e jsonb := '[]'; old jsonb;
+begin
+  if u.status = 'suspended' then return jsonb_build_object('suspended', true); end if;
+  if push is null or push !~ '^[a-z0-9-]{8,60}$' or jsonb_typeof(ops) <> 'array' or jsonb_array_length(ops) > 200 then raise exception 'Demande invalide.'; end if;
+  perform vd.bump();
+  perform vd.tick();
+  -- Réponse perdue en route puis renvoyée : on ne refait pas les actions
+  select errors into old from vd.pushes where id = push and user_id = u.id;
+  if old is null then
+    for o in select value from jsonb_array_elements(ops) loop
+      begin
+        select * into u from vd.users where id = u.id;
+        perform vd.act(u, o);
+      exception when others then
+        e := e || jsonb_build_object('o', o ->> 'o', 'id', o ->> 'id', 'msg', case when sqlstate = 'P0001' then sqlerrm else 'Action impossible. Réessaie.' end);
+        if sqlstate <> 'P0001' then raise warning 'vd_push %: %', o ->> 'o', sqlerrm; end if;
+      end;
+    end loop;
+    insert into vd.pushes (id, user_id, at, errors) values (push, u.id, vd.ms(), e) on conflict (id) do nothing;
+  else e := old; end if;
+  select * into u from vd.users where id = u.id;
+  return vd.snap(u) || jsonb_build_object('errors', e);
+end $$;
+
+create or replace function public.vd_photos(ids jsonb) returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+declare u vd.users := vd.me();
+begin
+  if u.status = 'suspended' then return '{}'::jsonb; end if;
+  return (select coalesce(jsonb_object_agg(q.id, q.data), '{}'::jsonb) from (select p.id, p.data from vd.photos p
+    where p.id in (select jsonb_array_elements_text(vd.words(ids, 20)))
+      and (p.kind = 'offer' or p.user_id = u.id or vd.can(u, 'read') or exists (select 1 from vd.shops s where s.id = p.shop_id and s.owner = u.id))) q);
+end $$;
+
+-- Droit à l'effacement : supprime le compte, rend l'argent bloqué, garde les ventes sans nom
+create or replace function public.vd_delete_me() returns void language plpgsql security definer set search_path = vd, pg_temp as $$
+declare u vd.users := vd.me(); b vd.bookings;
+begin
+  if u.role = 'admin' then raise exception 'Un compte de l''équipe se retire dans Sécurité.'; end if;
+  perform vd.bump();
+  for b in select * from vd.bookings where status = 'pending' and (user_id = u.id or shop_id in (select id from vd.shops where owner = u.id)) loop
+    if b.user_id = u.id then update vd.offers set qty = least(999, qty + b.qty) where id = b.offer_id; perform vd.freed(b.offer_id);
+    else perform vd.notify(b.user_id, 'Réservation annulée, rien n''a été prélevé : ' || b.title); end if;
+    perform vd.give_back(b, case when b.user_id = u.id then 'me' else 'shop' end);
+  end loop;
+  update vd.reviews set name = 'Ancien client' where user_id = u.id;
+  update vd.shops set status = 'suspended', boost = false, iban_end = '' where owner = u.id;
+  delete from vd.photos where user_id = u.id and kind = 'issue';
+  update vd.log set who = 'compte supprimé' where who = u.email;
+  update vd.log set what = replace(what, u.email, 'compte supprimé') where u.email <> '' and what like '%' || u.email || '%';
+  insert into vd.log (at, who, what) values (vd.ms(), 'compte supprimé', 'Compte supprimé par son titulaire');
+  delete from auth.users where id = u.id;
+end $$;
+
+-- Premier administrateur : à lancer UNE fois dans SQL Editor, après avoir créé ton compte dans l'app :
+--   select vd.make_owner('ton-adresse@exemple.fr');
+create or replace function vd.make_owner(mail text) returns text language plpgsql security definer set search_path = vd, pg_temp as $$
+declare a record;
+begin
+  select id, email, raw_user_meta_data ->> 'name' nom into a from auth.users where lower(email) = lower(btrim(mail));
+  if not found then return 'Aucun compte avec cet e-mail : crée-le d''abord dans l''app.'; end if;
+  if exists (select 1 from vd.shops where owner = a.id) then return 'Ce compte possède un commerce : utilise un autre e-mail.'; end if;
+  insert into vd.users (id, role, team, name, email, created, code) values (a.id, 'admin', 'owner', coalesce(nullif(a.nom, ''), 'Admin'), a.email, vd.ms(), vd.newcode(7))
+  on conflict (id) do update set role = 'admin', team = 'owner', status = 'active';
+  insert into vd.log (at, who, what, ref) values (vd.ms(), 'système', 'Équipe : ' || a.email || ' → propriétaire', a.id::text);
+  perform vd.bump();
+  return 'C''est fait : ' || a.email || ' est propriétaire de l''administration.';
+end $$;
+
+-- ---------- Droits ----------
+revoke all on all tables in schema vd from public, anon, authenticated;
+revoke all on all functions in schema vd from public, anon, authenticated;
+revoke all on schema vd from anon, authenticated;
+revoke all on function public.vd_rev(), public.vd_pull(), public.vd_push(text, jsonb), public.vd_photos(jsonb), public.vd_delete_me() from public, anon, authenticated;
+grant execute on function public.vd_rev(), public.vd_pull(), public.vd_push(text, jsonb), public.vd_photos(jsonb), public.vd_delete_me() to authenticated;
+notify pgrst, 'reload schema';

@@ -1,0 +1,227 @@
+/* VoisiDrop : lien avec la base commune, partagé par l'app (index.html) et l'admin (admin.html).
+   L'app continue de travailler sur ses données locales ; ce fichier envoie ce qui a changé et rapporte ce que les autres ont fait.
+   C'est la base qui décide : si elle refuse une action, sa version remplace celle du téléphone. */
+window.VDNET = (() => {
+  const C = window.VD_CONFIG || {}, AK = 'voisidrop.auth', BK = 'voisidrop.base', MK = 'voisidrop.mode';
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const configured = /^https?:\/\/[^/]+$/.test(String(C.url || '').replace(/\/+$/, '')) && !!C.key && !/^sb_secret_/.test(C.key);
+  const URL0 = String(C.url || '').replace(/\/+$/, '');
+  const on = configured && get(MK) !== 'demo';
+  const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+  const copy = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+  const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+
+  /* ---------- Connexion ---------- */
+  class Err extends Error { constructor(msg, code) { super(msg); this.code = code; } }
+  const MSG = {
+    invalid_credentials: 'E-mail ou mot de passe incorrect.', email_not_confirmed: 'Confirme d\'abord ton e-mail.',
+    user_already_exists: 'Un compte existe déjà avec cet e-mail.', email_exists: 'Un compte existe déjà avec cet e-mail.',
+    weak_password: 'Choisis un mot de passe plus solide.', otp_expired: 'Code incorrect ou expiré.', over_email_send_rate_limit: 'Trop d\'e-mails envoyés. Réessaie plus tard.',
+    over_request_rate_limit: 'Trop d\'essais. Réessaie dans quelques minutes.', email_address_not_authorized: 'L\'envoi d\'e-mails n\'est pas encore activé.',
+    signup_disabled: 'Les inscriptions sont fermées pour le moment.', same_password: 'Choisis un mot de passe différent de l\'ancien.', email_address_invalid: 'Entre une adresse e-mail valide.'
+  };
+  async function http(path, body, {method = 'POST', token} = {}) {
+    let r; const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+    try {
+      r = await fetch(URL0 + path, {method, signal:ctl.signal, cache:'no-store', headers:{apikey:C.key, 'Content-Type':'application/json', ...(token ? {Authorization:'Bearer ' + token} : {})}, body: body === undefined ? undefined : JSON.stringify(body)});
+    } catch (e) { throw new Err('Pas de connexion internet. Réessaie dans un instant.', 'net'); } finally { clearTimeout(t); }
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (r.ok) return j;
+    const c = (j && (j.error_code || j.code)) || '';
+    if (r.status >= 500) throw new Err('Le serveur ne répond pas. Réessaie dans un instant.', 'net');
+    throw new Err(MSG[c] || (c === 'P0001' && j.message) || (r.status === 429 ? MSG.over_request_rate_limit : 'Action impossible. Réessaie.'), r.status === 401 ? 'auth' : c || r.status);
+  }
+  let auth = on ? get(AK) : null;
+  function keep(j) {
+    if (!j || !j.access_token) return null;
+    auth = {at:j.access_token, rt:j.refresh_token, exp:Date.now() + (j.expires_in || 3600) * 1000, id:(j.user || {}).id || (auth || {}).id, email:(j.user || {}).email || (auth || {}).email};
+    put(AK, auth); return auth;
+  }
+  const lock = (n, f) => navigator.locks ? navigator.locks.request(n, f) : f();
+  async function token() {
+    if (!auth) throw new Err('Connecte-toi pour continuer.', 'auth');
+    if (auth.exp - Date.now() > 60000) return auth.at;
+    return lock('vd-auth', async () => {
+      const s = get(AK); if (s && s.exp > auth.exp) auth = s; /* un autre onglet l'a déjà renouvelée */
+      if (auth.exp - Date.now() > 60000) return auth.at;
+      try { return keep(await http('/auth/v1/token?grant_type=refresh_token', {refresh_token:auth.rt})).at; }
+      catch (e) { if (e.code === 'net') throw e; signedOut(); throw new Err('Ta session a expiré : reconnecte-toi.', 'auth'); }
+    });
+  }
+  function signedOut() { auth = null; put(AK, null); put(BK, null); base = null; }
+  const signIn = async (email, password) => keep(await http('/auth/v1/token?grant_type=password', {email, password}));
+  /* Renvoie la session, ou null si un code doit être confirmé par e-mail */
+  const signUp = async (email, password, name, role) => keep(await http('/auth/v1/signup', {email, password, data:{name, role, cgu:new Date().toISOString()}}));
+  const verify = async (email, code, type) => keep(await http('/auth/v1/verify', {email, token:code, type}));
+  const recover = email => http('/auth/v1/recover', {email});
+  const resend = email => http('/auth/v1/resend', {email, type:'signup'});
+  const setPw = async password => http('/auth/v1/user', {password}, {method:'PUT', token:await token()});
+  async function signOut() { const t = auth && auth.at; signedOut(); if (t) try { await http('/auth/v1/logout?scope=local', {}, {token:t}); } catch (e) {} }
+  async function rpc(fn, args) {
+    try { return await http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
+    catch (e) { if (e.code !== 'auth' || !auth) throw e; auth.exp = 0; return http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
+  }
+  /* Lien reçu par e-mail (confirmation ou mot de passe oublié) */
+  let link = '';
+  if (on && /access_token=/.test(location.hash)) {
+    const h = new URLSearchParams(location.hash.slice(1)), at = h.get('access_token');
+    try {
+      const c = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      keep({access_token:at, refresh_token:h.get('refresh_token'), expires_in:+h.get('expires_in') || 3600, user:{id:c.sub, email:c.email}}); link = h.get('type') || 'signup';
+    } catch (e) {}
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  /* ---------- Différences entre la base et l'app, traduites en actions ---------- */
+  const LISTS = ['shops', 'offers', 'res', 'reviews', 'issues', 'scheds', 'users'];
+  const slim = S => { const o = {settings:copy(S.settings)}; LISTS.forEach(k => { o[k] = copy(S[k] || []); }); return o; };
+  const idx = l => new Map((l || []).map(x => [x.id, x]));
+  const pick = (a, b, ks) => { const p = {}; ks.forEach(k => { if (!same(a[k], b[k])) p[k] = b[k] === undefined ? null : b[k]; }); return p; };
+  function diff(B, S, uid) {
+    const u = (S.users || []).find(x => x.id === uid), out = []; if (!u) return out;
+    const b = {}; LISTS.forEach(k => { b[k] = idx(B[k]); });
+    const bu = b.users.get(uid) || {}, ph = id => id && (S.photos || {})[id] || undefined;
+    const p = pick(bu, u, ['name', 'quarter', 'diets', 'favs', 'alerts', 'goal', 'g']); if (Object.keys(p).length) out.push({o:'me', p});
+    const old = new Map((bu.inbox || []).map(m => [m.id, m.read])); if ((u.inbox || []).some(m => m.read && old.get(m.id) === false)) out.push({o:'read'});
+    if (u.role === 'client') {
+      const groups = new Map();
+      S.res.forEach(r => {
+        const a = b.res.get(r.id); if (r.userId !== uid) return;
+        if (!a) { const k = r.grp || r.id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); return; }
+        if (a.status === 'pending' && r.status === 'cancelled') out.push({o:'cancel', id:r.id});
+        else if (a.status === 'cancelled' && r.status === 'pending') out.push({o:'uncancel', id:r.id});
+        else if (r.status === 'pending' && !a.coming !== !r.coming) out.push({o:'coming', id:r.id, on:!!r.coming});
+      });
+      groups.forEach(g => out.push({o:'book', id:g[0].id, grp:g[0].grp || undefined, code:g[0].code, from:g[0].from, to:g[0].to, method:(g[0].pay || {}).method, lines:g.map(r => ({id:r.id, offer:r.offerId, qty:r.qty}))}));
+      S.reviews.forEach(v => { if (!b.reviews.has(v.id) && v.userId === uid) out.push({o:'review', id:v.id, p:{resId:v.resId, stars:v.stars, tags:v.tags, text:v.text}}); });
+      const rv = idx(S.reviews); B.reviews.forEach(v => { if (v.userId === uid && !rv.has(v.id)) out.push({o:'unreview', id:v.id}); });
+      S.issues.forEach(i => { if (!b.issues.has(i.id) && i.userId === uid) out.push({o:'issue', id:i.id, p:{resId:i.resId, reason:i.reason, text:i.text, photo:i.photo}, photo:ph(i.photo)}); });
+      S.offers.forEach(o => { const a = b.offers.get(o.id); if (!a) return; const x = (a.wait || []).includes(uid), y = (o.wait || []).includes(uid); if (x !== y) out.push({o:'wait', id:o.id, on:y}); });
+    } else if (u.role === 'merchant') {
+      const own = new Set(u.shopIds || []);
+      S.shops.forEach(s => {
+        const a = b.shops.get(s.id), F = ['name', 'addr', 'cat', 'hours', 'win', 'note', 'close1', 'vac'];
+        if (!a) { if (s.owner === uid) out.push({o:'shop_new', id:s.id, p:{...pick({}, s, F), siret:s.siret, ibanEnd:s.ibanEnd, ...(s.fixed ? {lat:s.lat, lng:s.lng} : {})}}); return; }
+        if (!own.has(s.id)) return;
+        const q = pick(a, s, F); if (s.fixed && (a.lat !== s.lat || a.lng !== s.lng)) { q.lat = s.lat; q.lng = s.lng; }
+        if (Object.keys(q).length) out.push({o:'shop_set', id:s.id, p:q});
+        if (s.boostUntil && s.boostUntil !== a.boostUntil && s.boost) out.push({o:'boostfree', id:s.id}); else if (!!a.boost !== !!s.boost) out.push({o:'boost', id:s.id, on:!!s.boost});
+      });
+      S.scheds.forEach(c => { const a = b.scheds.get(c.id); if (!a) out.push({o:'sched_new', id:c.id, p:c, photo:ph(c.tpl.photo)}); else if (!!a.on !== !!c.on) out.push({o:'sched_set', id:c.id, on:!!c.on}); });
+      const sc = idx(S.scheds); B.scheds.forEach(c => { if (!sc.has(c.id)) out.push({o:'sched_del', id:c.id}); });
+      const so = idx(S.offers); B.offers.forEach(o => { if (own.has(o.shopId) && !so.has(o.id)) out.push({o:'offer_del', id:o.id}); });
+      S.offers.forEach(o => {
+        if (!own.has(o.shopId)) return; const a = b.offers.get(o.id);
+        if (!a) out.push({o:'offer_new', id:o.id, p:pick({}, o, ['id', 'shopId', 'cat', 'title', 'desc', 'old', 'price', 'qty', 'from', 'to', 'tags', 'allerg', 'photo']), photo:ph(o.photo)});
+        else if (a.qty !== o.qty) out.push({o:'offer_qty', id:o.id, dq:o.qty - a.qty});
+      });
+      S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && a.status === 'open' && i.status === 'refunded') out.push({o:'issue_ok', id:i.id}); });
+      S.res.forEach(r => {
+        const a = b.res.get(r.id); if (!a || a.status === r.status || out.some(x => x.o === 'issue_ok' && (b.issues.get(x.id) || {}).resId === r.id)) return;
+        const k = a.status + '>' + r.status, o = {'pending>done':'done', 'done>pending':'undone', 'pending>cancelled':'mcancel', 'cancelled>pending':'unmcancel'}[k]; if (o) out.push({o, id:r.id});
+      });
+      S.reviews.forEach(v => { const a = b.reviews.get(v.id); if (!a) return; if ((a.reply || '') !== (v.reply || '')) out.push({o:'reply', id:v.id, text:v.reply || ''}); if (!a.reported && v.reported) out.push({o:'report', id:v.id}); });
+    } else if (u.role === 'admin') {
+      S.shops.forEach(s => { const a = b.shops.get(s.id); if (a && a.status !== s.status) out.push({o:'adm_shop', id:s.id, status:s.status}); });
+      S.users.forEach(x => { const a = b.users.get(x.id); if (a && x.id !== uid && a.status !== x.status) out.push({o:'adm_user', id:x.id, status:x.status}); });
+      S.reviews.forEach(v => { const a = b.reviews.get(v.id); if (a && (!!a.hidden !== !!v.hidden || (a.reported && !v.reported))) out.push({o:'adm_review', id:v.id, hidden:!!v.hidden}); });
+      const done = new Set();
+      S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && a.status === 'open' && i.status !== 'open') { done.add(i.resId); out.push({o:'adm_issue', id:i.id, ok:i.status === 'refunded'}); } });
+      S.res.forEach(r => { const a = b.res.get(r.id); if (!a || done.has(r.id)) return; if ((r.pay || {}).status === 'refunded' && a.pay.status !== 'refunded') out.push({o:'adm_refund', id:r.id}); else if (a.status === 'pending' && r.status === 'cancelled') out.push({o:'adm_void', id:r.id}); });
+      if (!same(pick({}, B.settings || {}, ['commission', 'boostPrice', 'maxBoost']), pick({}, S.settings || {}, ['commission', 'boostPrice', 'maxBoost']))) out.push({o:'adm_settings', p:S.settings});
+    }
+    return out;
+  }
+
+  /* Range la version de la base dans l'app sans casser les objets déjà affichés */
+  const LOCAL = {shops:['dist'], users:['allergies'], offers:[], res:[], reviews:[], issues:[], scheds:[]};
+  function merge(S, snap) {
+    LISTS.forEach(k => {
+      const cur = idx(S[k]);
+      S[k] = (snap[k] || []).map(n => {
+        n = copy(n); const c = cur.get(n.id); if (!c) return n;
+        LOCAL[k].forEach(f => { if (c[f] !== undefined) n[f] = c[f]; });
+        Object.keys(c).forEach(f => { if (!(f in n)) delete c[f]; });
+        return Object.assign(c, n);
+      });
+    });
+    S.settings = copy(snap.settings); S.log = copy(snap.log || []); S.session = snap.me; S.team = snap.team || null;
+  }
+
+  /* ---------- Moteur de synchronisation ---------- */
+  let base = on ? get(BK) : null, H = null, busy = null, again = false, pull = false, pend = null, last = 0, offline = false, errs = [];
+  const state = () => ({offline, waiting: !!(auth && base && H && diff(base.d, H.state(), base.me).length)});
+  const setOff = v => { if (offline !== v) { offline = v; H && H.status && H.status(state()); } };
+  async function photos(S) {
+    S.photos = S.photos || {};
+    const want = [...new Set([...S.offers, ...S.issues, ...S.scheds.map(c => c.tpl)].map(o => o.photo).filter(p => p && !S.photos[p]))].slice(0, 60);
+    let got = false;
+    for (let i = 0; i < want.length; i += 12) { try { const r = await rpc('vd_photos', {ids:want.slice(i, i + 12)}); Object.assign(S.photos, r); got = got || Object.keys(r).length > 0; } catch (e) { break; } }
+    if (got && S === H.state()) H.applied('photos');
+  }
+  function take(snap) {
+    if (snap.suspended) { signedOut(); H.out('Ce compte est suspendu. Contacte le support VoisiDrop.'); return false; }
+    const S = H.state(); merge(S, snap);
+    base = {me:snap.me, rev:snap.rev, d:slim(S)}; put(BK, base); last = Date.now();
+    H.applied('data'); photos(S); return true;
+  }
+  /* Un aller-retour. Répond « true » s'il reste quelque chose à envoyer. */
+  async function round(force) {
+    const S = H.state();
+    if (base && auth && base.me !== auth.id) base = null;
+    const ops = base ? diff(base.d, S, base.me) : [];
+    if (!ops.length) {
+      if (base && !force && Date.now() - last < 60000) { const r = await rpc('vd_rev'); setOff(false); if (r === base.rev) return false; }
+      const snap = await rpc('vd_pull'); setOff(false);
+      if (!snap.suspended && diffNow()) return true;
+      take(snap); return false;
+    }
+    const key = JSON.stringify(ops); if (!pend || pend.key !== key) pend = {key, id:rid()};
+    const sent = slim(S), r = await rpc('vd_push', {push:pend.id, ops}); pend = null; setOff(false);
+    if (r.suspended) { take(r); return false; }
+    errs.push(...(r.errors || []));
+    /* L'app a encore changé pendant l'envoi : on repart de ce qui vient d'être accepté */
+    if (diff(sent, H.state(), base.me).length) { base = {...base, d:sent}; return true; }
+    take(r); return false;
+  }
+  /* Envoie puis rapporte. Renvoie la liste des refus ; lève une erreur s'il n'y a pas de connexion. */
+  function sync(force) {
+    if (!on || !auth || !H) return Promise.resolve([]);
+    if (busy) { again = true; pull = pull || !!force; return busy; }
+    busy = (async () => {
+      errs = []; let f = !!force, more, n = 0;
+      try {
+        do { again = false; more = await round(f); f = pull; pull = false; } while ((more || again) && auth && ++n < 8);
+        if (errs.length) H.refused(errs);
+        return errs;
+      }
+      catch (e) { if (e.code === 'net') setOff(true); else if (e.code === 'auth' && !auth) H.out('Ta session a expiré : reconnecte-toi.'); throw e; }
+      finally { busy = null; again = pull = false; }
+    })();
+    return busy;
+  }
+  const diffNow = () => !!(base && H && auth && diff(base.d, H.state(), base.me).length);
+  let deb;
+  function changed() { if (!on || !auth || !H) return; clearTimeout(deb); deb = setTimeout(() => run(), 150); }
+  const run = force => sync(force).catch(() => {});
+  /* Action directe (admin, parrainage) : la base répond oui ou dit pourquoi non */
+  async function act(...ops) {
+    if (busy) await busy.catch(() => {});
+    const r = await rpc('vd_push', {push:rid(), ops});
+    if (!diffNow() || r.suspended) take(r); else changed();
+    if (r.errors && r.errors.length) throw new Err(r.errors[0].msg, 'refused');
+    return r;
+  }
+  function start(h) {
+    H = h; if (!on) return;
+    if (auth) run(true);
+    setInterval(() => { if (!document.hidden && auth) run(); }, 8000);
+    addEventListener('online', () => run(true));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) run(true); });
+    addEventListener('storage', e => { if (e.key === AK && !e.newValue && auth) { auth = null; base = null; H.out(''); } });
+  }
+  const mode = m => { put(MK, m === 'demo' ? 'demo' : null); location.reload(); };
+  const deleteMe = async () => { await rpc('vd_delete_me'); signedOut(); };
+  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, signUp, signOut, verify, recover, resend, setPw, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
+})();
