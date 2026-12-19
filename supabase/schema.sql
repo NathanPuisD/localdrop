@@ -268,7 +268,7 @@ begin
     delete from vd.log where at < n - 400 * 86400000::bigint;
     delete from vd.photos p where at < n - 40 * 86400000::bigint
       and not exists (select 1 from vd.offers o where o.photo = p.id and o.day >= z)
-      and not exists (select 1 from vd.scheds c where c.tpl ->> 'photo' = p.id)
+      and not exists (select 1 from vd.scheds pl where pl.tpl ->> 'photo' = p.id)
       and not exists (select 1 from vd.issues i where i.photo = p.id and i.status = 'open');
   end if;
 end $$;
