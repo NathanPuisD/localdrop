@@ -2,6 +2,18 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>
+/* Sur un ordinateur, l'adresse ouvre le site web. L'app installée, le téléphone, les liens reçus par e-mail et « ?app » restent ici. */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search), alone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (q.has('app')) sessionStorage.setItem('voisidrop.app', '1');
+    if (alone || self !== top || q.has('app') || sessionStorage.getItem('voisidrop.app') || /access_token=|error=/.test(location.hash)) return;
+    if (innerWidth < 1000 || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    location.replace('site/' + (q.get('shop') ? '#/commerce/' + encodeURIComponent(q.get('shop')) : ''));
+  } catch (e) {}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
@@ -918,7 +930,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '3.0.3';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '3.1';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1138,6 +1150,7 @@ const EN = {
   "Google Maps":"Google Maps",
   "Alertes":"Alerts",
   "Mes alertes et messages":"My alerts and messages",
+  "Ouvrir un espace commerçant":"Open a merchant account",
   "Nouvelle offre":"New offer",
   "Prendre une photo":"Take a photo",
   "Choisir dans mes photos":"Choose from my photos",
@@ -4697,7 +4710,7 @@ function renderSet() {
     <h2>Heures</h2>${segHtml('clock', S.clock || 'auto', [['auto', 'Auto'], ['24', '18:30'], ['12', '6:30 pm']])}
     <h2>GPS</h2>${segHtml('gps', S.gps || 'auto', [['auto', 'Auto'], ['apple', 'Plans'], ['google', 'Google Maps']])}
     <div style="height:8px"></div>${segHtml('move', S.move || 'foot', Object.entries(MODES).map(([k, m]) => [k, m.l]))}
-    ${isClient() ? `<h2>Alertes</h2><div class="group"><button class="it lnk rowbtn" data-x="inbox" style="justify-content:space-between"><span>Mes alertes et messages</span>${ICON.chev}</button></div>` : ''}`;
+    ${isClient() ? `<h2>Alertes</h2><div class="group"><button class="it lnk rowbtn" data-x="inbox" style="justify-content:space-between"><span>Mes alertes et messages</span>${ICON.chev}</button></div><div class="group"><a class="it lnk rowbtn" href="site/#/pro" style="justify-content:space-between;text-decoration:none;color:inherit"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a></div>` : ''}`;
 }
 
 /* Feuilles v2.1 */
@@ -4954,6 +4967,8 @@ function start(data) {
   if (data && data.tab) ui.tab = data.tab;
   if (data && data.draft) { ui.draft = data.draft; for (const [k, val] of Object.entries(ui.draft)) { const el = document.getElementById(k); if (el) el.value = val; } }
   if (!ui.draft['f-cat']) $('#f-cat').value = shopOf(S.merchant).cat;
+  /* Déconnecté ou changé de compte sur le site pendant que l'app était fermée : on n'affiche pas l'ancien compte */
+  if (NET.on && S.session && (!NET.user || NET.user.id !== S.session)) offline2('');
   if (runSched().length) save();
   if (ui.deep && me() && S.shops.some(s => s.id === ui.deep)) { ui.shopF = ui.deep; ui.deep = null; ui.tab = 'client'; }
   langStart(); applyZoom(); if (LANG !== wantLang()) langLoad(true);

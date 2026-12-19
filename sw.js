@@ -1,7 +1,7 @@
 /* VoisiDrop hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
-const CACHE = 'voisidrop-3.0.3';
+const CACHE = 'voisidrop-3.1';
 const PAGE = './index.html';
-const LOCAL = ['api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+const LOCAL = ['api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'site/', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`)];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
@@ -46,7 +46,8 @@ async function lang(u) {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.pathname.endsWith('version.json')) return;
-  if (u.origin === location.origin && /\/(admin|confidentialite)\.html$/.test(u.pathname)) { e.respondWith(lang(u)); return; }
+  /* Le site et l'admin ont leurs propres pages : jamais celle de l'app à leur place */
+  if (u.origin === location.origin && (/\/(admin|confidentialite)\.html$/.test(u.pathname) || u.pathname.includes('/site/'))) { e.respondWith(lang(u)); return; }
   if (e.request.mode === 'navigate') { e.respondWith(page(e.request)); return; }
   if (u.origin === location.origin && (u.pathname.includes('/lang/') || /\/(api|config|admin)\.js$/.test(u.pathname))) { e.respondWith(lang(u)); return; }
   if (u.origin === location.origin || LIBS.includes(u.href)) {

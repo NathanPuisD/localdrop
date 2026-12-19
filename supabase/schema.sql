@@ -332,6 +332,19 @@ begin
     update vd.users set ref_by = x.id, credit = credit + case when u.role = 'merchant' then 1 else 0 end where id = u.id;
     if u.role = 'merchant' then update vd.users set credit = credit + 1 where id = x.id; end if;
     perform vd.notify(x.id, u.name || ' a utilisé ton code de parrainage.'); return;
+  -- Demande d'espace commerçant : ouverte à tout compte, invisible des clients tant que l'équipe n'a pas validé
+  elsif k = 'shop_new' and u.role in ('client', 'merchant') then
+    if exists (select 1 from vd.shops where id = i and owner = u.id) then return; end if;
+    if u.role = 'client' and exists (select 1 from vd.shops where owner = u.id and status <> 'refused') then raise exception 'Ta demande est déjà en cours de vérification.'; end if;
+    if (select count(*) from vd.shops where owner = u.id) >= case when u.role = 'client' then 4 else 10 end then raise exception 'Nombre de commerces maximum atteint.'; end if;
+    if vd.txt(p, 'name', 50) = '' then raise exception 'Indique le nom du commerce.'; end if;
+    if vd.txt(p, 'addr', 120) = '' then raise exception 'Indique l''adresse du commerce.'; end if;
+    if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
+    if p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
+    insert into vd.shops (id, owner, name, cat, addr, siret, iban_end, created)
+    values (vd.ident(i), u.id, vd.txt(p, 'name', 50), p ->> 'cat', vd.txt(p, 'addr', 120), p ->> 'siret', vd.txt(p, 'ibanEnd', 4), n);
+    perform vd.say(u, 'Demande d''inscription : ' || vd.txt(p, 'name', 50), i);
+    if p ? 'lat' then perform vd.shop_patch(i, p); end if; return;
   end if;
 
   -- ===== Client =====
@@ -404,18 +417,6 @@ begin
 
   -- ===== Commerçant =====
   elsif u.role = 'merchant' then
-    if k = 'shop_new' then
-      if exists (select 1 from vd.shops where id = i and owner = u.id) then return; end if;
-      if (select count(*) from vd.shops where owner = u.id) >= 10 then raise exception 'Nombre de commerces maximum atteint.'; end if;
-      if vd.txt(p, 'name', 50) = '' then raise exception 'Indique le nom du commerce.'; end if;
-      if vd.txt(p, 'addr', 120) = '' then raise exception 'Indique l''adresse du commerce.'; end if;
-      if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
-      if p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
-      insert into vd.shops (id, owner, name, cat, addr, siret, iban_end, created)
-      values (vd.ident(i), u.id, vd.txt(p, 'name', 50), p ->> 'cat', vd.txt(p, 'addr', 120), p ->> 'siret', vd.txt(p, 'ibanEnd', 4), n);
-      perform vd.say(u, 'Demande d''inscription : ' || vd.txt(p, 'name', 50), i);
-      if p ? 'lat' then perform vd.shop_patch(i, p); end if; return;
-    end if;
 
     -- À partir d'ici, il faut posséder le commerce concerné
     if k in ('shop_set', 'boost', 'boostfree') then select * into s from vd.shops where id = i and owner = u.id;
@@ -511,6 +512,7 @@ begin
       if t = s.status then return; end if;
       if t = 'active' and (s.lat is null or s.lng is null) then raise exception 'Place d''abord ce commerce sur la carte.'; end if;
       update vd.shops set status = t, boost = boost and t = 'active' where id = i;
+      if t = 'active' then update vd.users set role = 'merchant' where id = s.owner and role = 'client'; end if; -- la demande d'un client est acceptée
       perform vd.say(u, 'Commerce ' || case t when 'active' then case when s.status = 'pending' then 'validé' else 'réactivé' end when 'refused' then 'refusé' else 'suspendu' end || ' : ' || s.name
         || case when vd.txt(o, 'why', 300) <> '' then ' (' || vd.txt(o, 'why', 300) || ')' else '' end, i);
       perform vd.notify(s.owner, case t when 'active' then s.name || ' est validé et visible par les clients.' when 'refused' then 'Inscription de ' || s.name || ' refusée.' else s.name || ' est suspendu : ses offres sont masquées.' end
@@ -721,10 +723,36 @@ begin
   return 'C''est fait : ' || a.email || ' est propriétaire de l''administration.';
 end $$;
 
+-- ---------- Le site web : ce que voit un visiteur sans compte ----------
+-- Seulement les commerces validés, leurs offres du moment et les avis publiés. Aucun client, aucune vente, aucun e-mail, ni SIRET ni IBAN.
+create or replace function public.vd_public() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+declare jour text := vd.today(); heure text := vd.hm();
+begin
+  perform vd.tick();
+  return jsonb_build_object('now', vd.ms(),
+    'settings', (select jsonb_build_object('commission', cfg.commission, 'boostPrice', cfg.boost_price, 'maxBoost', cfg.max_boost) from vd.settings cfg),
+    'shops', (select coalesce(jsonb_agg(jsonb_build_object('id', sh.id, 'name', sh.name, 'cat', sh.cat, 'addr', sh.addr, 'lat', sh.lat, 'lng', sh.lng, 'fixed', true, 'hours', sh.hours, 'win', sh.win,
+      'note', sh.note, 'vac', sh.vac, 'close1', sh.close1, 'boost', sh.boost, 'status', sh.status, 'created', sh.created) order by sh.created), '[]'::jsonb)
+      from vd.shops sh where sh.status = 'active' and sh.lat is not null),
+    'offers', (select coalesce(jsonb_agg(jsonb_build_object('id', ofr.id, 'shopId', ofr.shop_id, 'cat', ofr.cat, 'title', ofr.title, 'desc', ofr.descr, 'old', ofr.old, 'price', ofr.price, 'qty', ofr.qty, 'qty0', ofr.qty0,
+      'date', ofr.day, 'from', ofr.t_from, 'to', ofr.t_to, 'tags', ofr.tags, 'allerg', ofr.allerg, 'photo', ofr.photo, 'created', ofr.created) order by ofr.created), '[]'::jsonb)
+      from vd.offers ofr join vd.shops sh on sh.id = ofr.shop_id where not ofr.gone and ofr.day = jour and ofr.t_to > heure and sh.status = 'active'),
+    'reviews', (select coalesce(jsonb_agg(rw.j), '[]'::jsonb) from (select jsonb_build_object('id', rv.id, 'shopId', rv.shop_id, 'stars', rv.stars, 'tags', rv.tags, 'text', rv.txt, 'name', rv.name, 'reply', rv.reply, 'at', rv.at) j
+      from vd.reviews rv join vd.shops sh on sh.id = rv.shop_id where sh.status = 'active' and not rv.hidden order by rv.at desc limit 1000) rw));
+end $$;
+
+-- Photos des offres visibles en ce moment, et rien d'autre
+create or replace function public.vd_public_photos(ids jsonb) returns jsonb language sql stable security definer set search_path = vd, pg_temp as $$
+  select coalesce(jsonb_object_agg(ph.id, ph.data), '{}'::jsonb) from vd.photos ph
+  where ph.kind = 'offer' and ph.id in (select jsonb_array_elements_text(vd.words(ids, 20)))
+    and exists (select 1 from vd.offers ofr join vd.shops sh on sh.id = ofr.shop_id where ofr.photo = ph.id and not ofr.gone and ofr.day = vd.today() and sh.status = 'active') $$;
+
 -- ---------- Droits ----------
 revoke all on all tables in schema vd from public, anon, authenticated;
 revoke all on all functions in schema vd from public, anon, authenticated;
 revoke all on schema vd from anon, authenticated;
 revoke all on function public.vd_rev(), public.vd_pull(), public.vd_push(text, jsonb), public.vd_photos(jsonb), public.vd_delete_me() from public, anon, authenticated;
 grant execute on function public.vd_rev(), public.vd_pull(), public.vd_push(text, jsonb), public.vd_photos(jsonb), public.vd_delete_me() to authenticated;
+revoke all on function public.vd_public(), public.vd_public_photos(jsonb) from public;
+grant execute on function public.vd_public(), public.vd_public_photos(jsonb) to anon, authenticated;
 notify pgrst, 'reload schema';

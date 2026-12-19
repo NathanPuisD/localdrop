@@ -1,8 +1,10 @@
 /* VoisiDrop : lien avec la base commune, partagé par l'app (index.html) et l'admin (admin.html).
    L'app continue de travailler sur ses données locales ; ce fichier envoie ce qui a changé et rapporte ce que les autres ont fait.
    C'est la base qui décide : si elle refuse une action, sa version remplace celle du téléphone. */
+/* L'app garde sur l'appareil sa dernière version synchronisée (voisidrop.base) pour repérer ses propres changements.
+   Le site et l'admin (window.VD_PAGE) n'y touchent pas : ils envoient des actions directes. Sinon l'app croirait avoir changé ce qu'elle n'a pas encore reçu. */
 window.VDNET = (() => {
-  const C = window.VD_CONFIG || {}, AK = 'voisidrop.auth', BK = 'voisidrop.base', MK = 'voisidrop.mode';
+  const C = window.VD_CONFIG || {}, AK = 'voisidrop.auth', SOLO = !!window.VD_PAGE, BK = 'voisidrop.base', MK = 'voisidrop.mode';
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const configured = /^https?:\/\/[^/]+$/.test(String(C.url || '').replace(/\/+$/, '')) && !!C.key && !/^sb_secret_/.test(C.key);
@@ -62,6 +64,8 @@ window.VDNET = (() => {
     try { return await http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
     catch (e) { if (e.code !== 'auth' || !auth) throw e; auth.exp = 0; return http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
   }
+  /* Sans compte : ce que le site montre à tout le monde */
+  const pub = (fn, args) => http('/rest/v1/rpc/' + fn, args || {});
   /* Lien reçu par e-mail (confirmation ou mot de passe oublié) */
   let link = '';
   if (on && /access_token=/.test(location.hash)) {
@@ -150,7 +154,7 @@ window.VDNET = (() => {
   }
 
   /* ---------- Moteur de synchronisation ---------- */
-  let base = on ? get(BK) : null, H = null, busy = null, again = false, pull = false, pend = null, last = 0, offline = false, errs = [];
+  let base = on && !SOLO ? get(BK) : null, H = null, busy = null, again = false, pull = false, pend = null, last = 0, offline = false, errs = [];
   const state = () => ({offline, waiting: !!(auth && base && H && diff(base.d, H.state(), base.me).length)});
   const setOff = v => { if (offline !== v) { offline = v; H && H.status && H.status(state()); } };
   async function photos(S) {
@@ -163,7 +167,7 @@ window.VDNET = (() => {
   function take(snap) {
     if (snap.suspended) { signedOut(); H.out('Ce compte est suspendu. Contacte le support VoisiDrop.'); return false; }
     const S = H.state(); merge(S, snap);
-    base = {me:snap.me, rev:snap.rev, d:slim(S)}; put(BK, base); last = Date.now();
+    base = {me:snap.me, rev:snap.rev, d:slim(S)}; if (!SOLO) put(BK, base); last = Date.now();
     H.applied('data'); photos(S); return true;
   }
   /* Un aller-retour. Répond « true » s'il reste quelque chose à envoyer. */
@@ -223,5 +227,5 @@ window.VDNET = (() => {
   }
   const mode = m => { put(MK, m === 'demo' ? 'demo' : null); location.reload(); };
   const deleteMe = async () => { await rpc('vd_delete_me'); signedOut(); };
-  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, signUp, signOut, verify, recover, resend, setPw, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
+  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, signUp, signOut, verify, recover, resend, setPw, pub, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
