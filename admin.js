@@ -336,7 +336,7 @@ function drawD() {
   if (dm) { dm.remove(); dm = null; }
   $('#drawer').innerHTML = DR[k](x); $('#drawer').hidden = $('#veil').hidden = false; if (k === 'shop') { mapD(); regLook(x); }
 }
-let leaf; const leaflet = () => leaf = leaf || new Promise((ok, ko) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.append(c); const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; s.onload = ok; s.onerror = () => { leaf = null; ko(); }; document.head.append(s); });
+let leaf; const leaflet = () => leaf = leaf || new Promise((ok, ko) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; c.integrity = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H'; c.crossOrigin = 'anonymous'; document.head.append(c); const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; s.integrity = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => { leaf = null; ko(); }; document.head.append(s); });
 async function mapD() {
   try { await leaflet(); } catch (e) { const b = $('#dmap'); if (b) b.innerHTML = '<p class="empty">La carte a besoin d\'une connexion internet.</p>'; return; }
   if (!$('#dmap') || dm) return; const L = window.L, c = pos || [48.8566, 2.3522]; dm = L.map('dmap', {scrollWheelZoom:false}).setView(c, pos ? 16 : 11);

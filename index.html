@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://recherche-entreprises.api.gouv.fr; worker-src 'self'; manifest-src 'self'">
 <script>
 /* Sur un ordinateur, l'adresse ouvre le site web. L'app installée, le téléphone, les liens reçus par e-mail et « ?app » restent ici. */
 (function () {
@@ -1024,6 +1025,13 @@ const LIB = {
   leafletCss: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
   jsqr: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
   qrgen: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
+};
+/* Empreintes d'integrite (SRI) : le navigateur refuse le fichier si le CDN l'a altere */
+const SRI = {
+  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js': 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH',
+  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css': 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H',
+  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js': 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx',
+  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js': 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k'
 };
 let LANG = 'fr', LOC = 'fr-FR', DEC = ',';
 const $ = s => document.querySelector(s);
@@ -2211,8 +2219,8 @@ const libs = {};
 function lib(src, css) {
   if (libs[src]) return libs[src];
   return libs[src] = new Promise((ok, ko) => {
-    if (css) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; document.head.append(l); }
-    const s = document.createElement('script'); s.src = src; s.onload = ok;
+    if (css) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; if (SRI[css]) { l.integrity = SRI[css]; l.crossOrigin = 'anonymous'; } document.head.append(l); }
+    const s = document.createElement('script'); s.src = src; if (SRI[src]) { s.integrity = SRI[src]; s.crossOrigin = 'anonymous'; } s.onload = ok;
     s.onerror = () => { delete libs[src]; s.remove(); ko(new Error('lib')); };
     document.head.append(s);
   });

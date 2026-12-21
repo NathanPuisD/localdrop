@@ -53,7 +53,8 @@ let tt;
 function toast(m) { const t = $('#toast'); t.textContent = m; try { t.hidePopover(); t.showPopover(); } catch (e) {} clearTimeout(tt); tt = setTimeout(() => { try { t.hidePopover(); } catch (e) {} }, 4200); }
 function dlg(html) { const d = $('#dlg'); d.innerHTML = `<button class="x" data-close aria-label="Fermer">${IC.x}</button><div>${html}</div>`; if (!d.open) d.showModal(); d.scrollTop = 0; }
 const closeDlg = () => { if ($('#dlg').open) $('#dlg').close(); };
-const lib = (js, css) => lib[js] = lib[js] || new Promise((ok, no) => { if (css) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; document.head.append(l); } const s = document.createElement('script'); s.src = js; s.onload = ok; s.onerror = () => { delete lib[js]; no(new Error('lib')); }; document.head.append(s); });
+const SRI = {'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js':'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH','https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css':'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js':'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k'};
+const lib = (js, css) => lib[js] = lib[js] || new Promise((ok, no) => { if (css) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; if (SRI[css]) { l.integrity = SRI[css]; l.crossOrigin = 'anonymous'; } document.head.append(l); } const s = document.createElement('script'); s.src = js; if (SRI[js]) { s.integrity = SRI[js]; s.crossOrigin = 'anonymous'; } s.onload = ok; s.onerror = () => { delete lib[js]; no(new Error('lib')); }; document.head.append(s); });
 const CDN = 'https://cdn.jsdelivr.net/npm/', leaflet = () => lib(CDN + 'leaflet@1.9.4/dist/leaflet.js', CDN + 'leaflet@1.9.4/dist/leaflet.css');
 async function qrs() {
   if (!$('[data-qr]')) return;
