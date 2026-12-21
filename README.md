@@ -1,4 +1,4 @@
-# VoisiDrop
+# Yadurab
 
 Les invendus de ton quartier, à prix cassés. App pour téléphone et ordinateur. Sans base en ligne, elle marche en démo, avec une sauvegarde sur l'appareil.
 
@@ -15,9 +15,9 @@ Les invendus de ton quartier, à prix cassés. App pour téléphone et ordinateu
 1. Ouvre l'adresse dans **Safari**.
 2. Touche **Partager**, puis **Sur l'écran d'accueil**, puis **Ajouter**.
 
-L'app s'ouvre en plein écran avec l'icône VoisiDrop.
+L'app s'ouvre en plein écran avec l'icône Yadurab.
 
-Note : l'app s'appelait LocalDrop au début. L'adresse et le dépôt GitHub gardent le nom `localdrop` pour ne pas casser l'app déjà installée.
+Note : l'app s'est appelée LocalDrop, puis VoisiDrop. Les clés internes (`voisidrop.*`, `localdrop.v1`, le préfixe `VOISIDROP:` des QR codes) gardent ces noms exprès, pour ne déconnecter personne. L'adresse et le dépôt GitHub gardent le nom `localdrop` pour ne pas casser l'app déjà installée.
 
 ## Mises à jour
 

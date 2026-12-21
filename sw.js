@@ -1,5 +1,5 @@
-/* VoisiDrop hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
-const CACHE = 'voisidrop-4.0';
+/* Yadurab hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
+const CACHE = 'voisidrop-4.1';
 const PAGE = './index.html';
 const LOCAL = ['api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'site/', 'site/lang.js', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`), ...['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `site/lang/${l}.js`)];
@@ -58,7 +58,7 @@ self.addEventListener('fetch', e => {
 /* Notification reçue, même app fermée */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (x) {}
-  e.waitUntil(self.registration.showNotification('VoisiDrop', {body: d.b || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site'}}));
+  e.waitUntil(self.registration.showNotification('Yadurab', {body: (d.b || '').replace(/VoisiDrop/g, 'Yadurab') || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site'}}));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const site = (e.notification.data || {}).site, base = self.registration.scope;

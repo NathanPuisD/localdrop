@@ -30,7 +30,12 @@ Côté client : aucun XSS (tout passe par `esc()`), jeton d'auth jamais envoyé 
 - Supabase (fetch vd_public) = 200, Nominatim = 200, police Urbanist chargée, SITE charge Leaflet+qrcode via SRI : tout OK sous CSP.
 - Régression trouvée et corrigée : photos de démo sur `images.unsplash.com` → ajouté à img-src.
 
-## RESTE À FAIRE (dans l'ordre)
+## Fait en version 4.1
+- `routing.openstreetmap.de` ajouté à la CSP de `index.html` (sinon les tournées passaient en estimation à vol d'oiseau).
+- Cartes de l'app, du site et de l'admin vérifiées sous CSP + SRI.
+- Renommage VoisiDrop → Yadurab ; clés internes gardées ; ancien nom remplacé à la réception des messages de la base.
+
+## Liste d'origine (1 à 4 faits ; reste le 5, le rapport final)
 1. Re-vérif rapide : confirmer que les cartes de l'APP et de l'ADMIN se chargent bien (Leaflet) après ajout CSP+SRI
    (le test précédent n'a pas pu sonder leur portée JS, mais le SITE prouve que les empreintes/CSP sont bonnes).
    Le plus simple : lancer un petit serveur local et ouvrir une fiche avec carte dans l'app + la carte quartiers de l'admin.

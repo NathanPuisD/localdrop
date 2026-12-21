@@ -1,4 +1,4 @@
--- VoisiDrop 3.2 : à coller une fois dans Supabase (SQL Editor, puis Run), si schema.sql est déjà installé.
+-- Yadurab 3.2 : à coller une fois dans Supabase (SQL Editor, puis Run), si schema.sql est déjà installé.
 -- Contient tout ce qui a changé depuis : connexion réparée, demandes d'espace commerçant, offres pour les visiteurs du site,
 -- corrections de fiche, notifications et quartiers recherchés. Peut être relancé sans perdre de données.
 
@@ -277,7 +277,7 @@ begin
     end if;
     return;
 
-  -- ===== Équipe VoisiDrop =====
+  -- ===== Équipe Yadurab =====
   elsif u.role = 'admin' then
     if k in ('adm_shop', 'adm_shop_edit', 'adm_offer_del', 'adm_boost') then
       if not vd.can(u, 'shops') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
@@ -285,7 +285,7 @@ begin
         update vd.offers set gone = true where id = i returning * into f;
         if not found then raise exception 'Offre introuvable.'; end if;
         perform vd.say(u, 'Offre retirée : ' || f.title, f.shop_id);
-        perform vd.notify((select owner from vd.shops where id = f.shop_id), 'VoisiDrop a retiré ton offre : ' || f.title); return;
+        perform vd.notify((select owner from vd.shops where id = f.shop_id), 'Yadurab a retiré ton offre : ' || f.title); return;
       end if;
       select * into s from vd.shops where id = i;
       if not found then raise exception 'Commerce introuvable.'; end if;
@@ -320,7 +320,7 @@ begin
       perform vd.give_back(b, 'admin');
       if b.status = 'pending' then perform vd.freed(b.offer_id); end if;
       perform vd.say(u, case when b.status = 'pending' then 'Réservation annulée : ' || b.code else 'Remboursement ' || b.code || ' : ' || vd.fr(b.amount) end, i);
-      perform vd.notify(b.user_id, 'VoisiDrop t''a remboursé ' || vd.fr(b.amount) || ' : ' || b.title); return;
+      perform vd.notify(b.user_id, 'Yadurab t''a remboursé ' || vd.fr(b.amount) || ' : ' || b.title); return;
     elsif k in ('adm_review', 'adm_issue') then
       if not vd.can(u, 'reviews') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
       if k = 'adm_issue' then perform vd.decide(u, i, (o ->> 'ok')::boolean, 'admin', o ->> 'answer'); return; end if;
@@ -338,7 +338,7 @@ begin
       t := vd.txt(o, 'text', 500);
       if t = '' then raise exception 'Écris ton message.'; end if;
       for x in select * from vd.users where status = 'active' and role <> 'admin' and (o ->> 'to' = 'all' or role = o ->> 'to' or id::text = o ->> 'to') loop
-        perform vd.notify(x.id, 'VoisiDrop : ' || t); hit := hit + 1;
+        perform vd.notify(x.id, 'Yadurab : ' || t); hit := hit + 1;
       end loop;
       if hit = 0 then raise exception 'Aucun destinataire.'; end if;
       perform vd.say(u, 'Message envoyé à ' || hit || ' compte' || case when hit > 1 then 's' else '' end || ' : ' || left(t, 120), 'message'); return;
@@ -500,7 +500,7 @@ begin
 end $$;
 create or replace function public.vd_demand() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
 begin
-  if not vd.can(vd.me(), 'read') then raise exception 'Réservé à l''équipe VoisiDrop.'; end if;
+  if not vd.can(vd.me(), 'read') then raise exception 'Réservé à l''équipe Yadurab.'; end if;
   return (select coalesce(jsonb_agg(jsonb_build_object('lat', z.lat, 'lng', z.lng, 'n', z.tot) order by z.tot desc), '[]'::jsonb) from (
     select dm.lat, dm.lng, sum(dm.n) tot from vd.demand dm where dm.day >= to_char(vd.loc() - interval '60 days', 'YYYY-MM-DD') group by dm.lat, dm.lng order by 3 desc limit 800) z);
 end $$;

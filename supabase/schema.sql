@@ -1,4 +1,4 @@
--- VoisiDrop 3.0 : la base commune (Supabase / Postgres)
+-- Yadurab 3.0 : la base commune (Supabase / Postgres)
 -- À coller en entier dans Supabase > SQL Editor > New query, puis Run. Peut être relancé sans perdre de données.
 --
 -- Principe de sécurité : les tables sont dans le schéma privé « vd », invisible depuis internet.
@@ -227,7 +227,7 @@ declare p numeric := round(vd.num(o, 'price'), 2); x numeric := round(vd.num(o, 
 begin
   if vd.txt(o, 'title', 60) = '' then raise exception 'Donne un nom au produit.'; end if;
   if p is null or x is null or p <= 0 or x > 2000 then raise exception 'Indique les deux prix.'; end if;
-  if p >= x then raise exception 'Le prix VoisiDrop doit être plus bas que le prix normal.'; end if;
+  if p >= x then raise exception 'Le prix Yadurab doit être plus bas que le prix normal.'; end if;
   if q is null or q < 1 or q > 99 then raise exception 'La quantité doit être entre 1 et 99.'; end if;
   if not vd.is_hm(o ->> 'from') or not vd.is_hm(o ->> 'to') or o ->> 'from' >= o ->> 'to' then raise exception 'L''heure de fin doit être après l''heure de début.'; end if;
   if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
@@ -319,7 +319,7 @@ begin
   elsif b.pay = 'authorized' and b.status = 'noshow' then update vd.bookings set pay = 'captured', captured_at = vd.ms() where id = b.id; end if;
   update vd.issues set status = case when ok then 'refunded' else 'refused' end, closed_by = who, closed_at = vd.ms(), answer = left(btrim(coalesce(decide.answer, '')), 500) where id = iid;
   perform vd.notify(i.user_id, case when ok then 'Ta demande est acceptée : ' || vd.fr(b.amount) || ' rendus.' else 'Ta demande a été refusée : ' || b.title end);
-  if btrim(coalesce(answer, '')) <> '' then perform vd.notify(i.user_id, 'VoisiDrop : ' || left(btrim(answer), 500)); end if;
+  if btrim(coalesce(answer, '')) <> '' then perform vd.notify(i.user_id, 'Yadurab : ' || left(btrim(answer), 500)); end if;
   perform vd.say(u, 'Problème ' || b.code || ' : ' || case when ok then 'remboursé' else 'refusé' end, b.id);
 end $$;
 
@@ -533,7 +533,7 @@ begin
     end if;
     return;
 
-  -- ===== Équipe VoisiDrop =====
+  -- ===== Équipe Yadurab =====
   elsif u.role = 'admin' then
     if k in ('adm_shop', 'adm_shop_edit', 'adm_offer_del', 'adm_boost') then
       if not vd.can(u, 'shops') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
@@ -541,7 +541,7 @@ begin
         update vd.offers set gone = true where id = i returning * into f;
         if not found then raise exception 'Offre introuvable.'; end if;
         perform vd.say(u, 'Offre retirée : ' || f.title, f.shop_id);
-        perform vd.notify((select owner from vd.shops where id = f.shop_id), 'VoisiDrop a retiré ton offre : ' || f.title); return;
+        perform vd.notify((select owner from vd.shops where id = f.shop_id), 'Yadurab a retiré ton offre : ' || f.title); return;
       end if;
       select * into s from vd.shops where id = i;
       if not found then raise exception 'Commerce introuvable.'; end if;
@@ -576,7 +576,7 @@ begin
       perform vd.give_back(b, 'admin');
       if b.status = 'pending' then perform vd.freed(b.offer_id); end if;
       perform vd.say(u, case when b.status = 'pending' then 'Réservation annulée : ' || b.code else 'Remboursement ' || b.code || ' : ' || vd.fr(b.amount) end, i);
-      perform vd.notify(b.user_id, 'VoisiDrop t''a remboursé ' || vd.fr(b.amount) || ' : ' || b.title); return;
+      perform vd.notify(b.user_id, 'Yadurab t''a remboursé ' || vd.fr(b.amount) || ' : ' || b.title); return;
     elsif k in ('adm_review', 'adm_issue') then
       if not vd.can(u, 'reviews') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
       if k = 'adm_issue' then perform vd.decide(u, i, (o ->> 'ok')::boolean, 'admin', o ->> 'answer'); return; end if;
@@ -594,7 +594,7 @@ begin
       t := vd.txt(o, 'text', 500);
       if t = '' then raise exception 'Écris ton message.'; end if;
       for x in select * from vd.users where status = 'active' and role <> 'admin' and (o ->> 'to' = 'all' or role = o ->> 'to' or id::text = o ->> 'to') loop
-        perform vd.notify(x.id, 'VoisiDrop : ' || t); hit := hit + 1;
+        perform vd.notify(x.id, 'Yadurab : ' || t); hit := hit + 1;
       end loop;
       if hit = 0 then raise exception 'Aucun destinataire.'; end if;
       perform vd.say(u, 'Message envoyé à ' || hit || ' compte' || case when hit > 1 then 's' else '' end || ' : ' || left(t, 120), 'message'); return;
@@ -838,7 +838,7 @@ begin
 end $$;
 create or replace function public.vd_demand() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
 begin
-  if not vd.can(vd.me(), 'read') then raise exception 'Réservé à l''équipe VoisiDrop.'; end if;
+  if not vd.can(vd.me(), 'read') then raise exception 'Réservé à l''équipe Yadurab.'; end if;
   return (select coalesce(jsonb_agg(jsonb_build_object('lat', z.lat, 'lng', z.lng, 'n', z.tot) order by z.tot desc), '[]'::jsonb) from (
     select dm.lat, dm.lng, sum(dm.n) tot from vd.demand dm where dm.day >= to_char(vd.loc() - interval '60 days', 'YYYY-MM-DD') group by dm.lat, dm.lng order by 3 desc limit 800) z);
 end $$;

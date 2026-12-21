@@ -1,4 +1,4 @@
-// VoisiDrop : envoie les notifications quand l'app est fermée.
+// Yadurab : envoie les notifications quand l'app est fermée.
 // À coller dans Supabase > Edge Functions > Deploy a new function > Via Editor, avec le nom « notif ».
 // Aucun secret à remplir : Supabase fournit l'accès à la base, et les clés d'envoi sont créées au premier appel puis gardées dans la base.
 // N'importe qui peut la réveiller, mais elle n'envoie que les messages déjà en attente, à leur destinataire.

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://recherche-entreprises.api.gouv.fr; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://routing.openstreetmap.de https://recherche-entreprises.api.gouv.fr; worker-src 'self'; manifest-src 'self'">
 <script>
 /* Sur un ordinateur, l'adresse ouvre le site web. L'app installée, le téléphone, les liens reçus par e-mail et « ?app » restent ici. */
 (function () {
@@ -25,10 +25,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="VoisiDrop">
+<meta name="apple-mobile-web-app-title" content="Yadurab">
 <meta name="theme-color" content="#e8f0d9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d211a" media="(prefers-color-scheme: dark)">
-<title>VoisiDrop</title>
+<title>Yadurab</title>
 <meta name="claude:search" content="Prototype d'application mobile anti-gaspillage au style iOS natif : les commerces de quartier publient leurs invendus du soir à prix réduit, les clients réservent et paient en ligne (paiement simulé, bloqué jusqu'au scan du QR code par le commerçant), puis laissent un avis vérifié. Liste ou carte, favoris, tri, étiquettes alimentaires, badges, historique. Espace commerçant avec scan du QR code, encaissement, commission, réponses aux avis. Fond vert pistache, cartes claires très arrondies, vert profond et rose.">
 <style>
 :root{color-scheme:light dark;
@@ -689,7 +689,7 @@ nav .badge{top:5px;left:auto;inset-inline-end:8px;background:var(--acc);color:va
 #bar,#install{display:none!important}
 header{padding:26px 24px 4px}main{padding:0 24px 60px}
 nav{top:0;bottom:0;left:max(0px,calc(50% - 660px));transform:none;width:212px;max-width:none;display:flex;flex-direction:column;gap:4px;padding:24px 12px;border-top:0;border-inline-end:.5px solid var(--sep);background:var(--surf)}
-nav::before{content:"VoisiDrop";font-weight:700;font-size:21px;padding:2px 12px 18px}
+nav::before{content:"Yadurab";font-weight:700;font-size:21px;padding:2px 12px 18px}
 nav button{display:flex;align-items:center;gap:12px;font-size:15px;min-height:46px;padding:0 12px;border-radius:10px;text-align:start}
 nav button:hover{background:var(--fill)}nav button[aria-current=page]{background:var(--acc);color:var(--acc-ink);font-weight:600}
 nav .badge{position:static;margin-inline-start:auto}
@@ -723,12 +723,12 @@ button:hover,.card:hover{filter:brightness(.97)}
     </g></g>
     <g id="spFood"></g><g id="spSpark"></g>
   </svg>
-  <b>VoisiDrop</b><span class="sptag">Les invendus de ton quartier</span>
+  <b>Yadurab</b><span class="sptag">Les invendus de ton quartier</span>
 </div></div>
 <div id="app">
 <div id="bar" aria-hidden="true"><span id="barTitle"></span></div>
 <div id="install" style="display:none;gap:10px;align-items:center;background:var(--surf);padding:10px 16px;font-size:14px;border-bottom:.5px solid var(--sep)">
-  <span style="flex:1">Installe VoisiDrop : touche <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</span>
+  <span style="flex:1">Installe Yadurab : touche <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</span>
   <button id="installX" type="button" class="xbtn" aria-label="Masquer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <header class="z">
@@ -910,7 +910,7 @@ button:hover,.card:hover{filter:brightness(.97)}
       <div class="group checks" id="f-allerg"></div>
       <div class="two">
         <div><label for="f-old">Prix normal (€)</label><input id="f-old" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
-        <div><label for="f-price">Prix VoisiDrop (€)</label><input id="f-price" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
+        <div><label for="f-price">Prix Yadurab (€)</label><input id="f-price" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
       </div>
       <div class="two">
         <div><label for="f-from">Retrait de</label><input id="f-from" type="time" value="18:30" required></div>
@@ -1017,7 +1017,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.0';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.1';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1092,7 +1092,7 @@ const ART = {
     + '<circle cx="56" cy="62" r="6" fill="#f2c06b"/><circle cx="56" cy="62" r="3" fill="#e5533c"/>'
 };
 const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;
-/* Logo VoisiDrop : une goutte avec une maison */
+/* Logo Yadurab : une goutte avec une maison */
 const LOGO = '<svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#dcebc4"/><path d="M45.6 15.2Q48 11.6 50.4 15.2L66 38Q73 49 73 58A25 25 0 0 1 23 58Q23 49 30 38Z" fill="#123a2a"/><rect x="53.4" y="44.6" width="3.6" height="7" rx=".8" fill="#dcebc4"/><path d="M34.5 55L47.9 43.2 61.3 55z" fill="#dcebc4" stroke="#dcebc4" stroke-width="2" stroke-linejoin="round"/><circle cx="37.4" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="42.6" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="47.9" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="53.2" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="58.4" cy="55.2" r="2.9" fill="#dcebc4"/><rect x="37.8" y="59.2" width="20.4" height="10.8" rx="1.2" fill="#dcebc4"/><path d="M45 70V65.2a3 3 0 0 1 6 0V70z" fill="#123a2a"/></svg>';
 /* Photos d'exemple (Unsplash, licence libre) : si elles ne chargent pas, l'illustration reste */
 const PH = {o1:'1623334044303-241021148842', o2:'1554475659-9fd915c8f156', o3:'1598023696416-0193a0bcd302', o4:'1635774855717-0aec182f92cc', o5:'1574894709920-11b28e7367e3', o6:'1711513335836-d6a138f7a340', o7:'1505576633757-0ac1084af824'};
@@ -1115,14 +1115,14 @@ const EN = {
   "Essayer la démo":"Try the demo",
   "Quitter la démo":"Leave the demo",
   "Elle te servira à te connecter, sur le téléphone et sur l'ordinateur.":"You'll use it to sign in, on your phone and on your computer.",
-  "Celle de ton compte VoisiDrop.":"The one for your VoisiDrop account.",
-  "J'accepte que mes données servent à faire fonctionner VoisiDrop.":"I agree that my data is used to run VoisiDrop.",
+  "Celle de ton compte Yadurab.":"The one for your Yadurab account.",
+  "J'accepte que mes données servent à faire fonctionner Yadurab.":"I agree that my data is used to run Yadurab.",
   "Lire la page confidentialité":"Read the privacy page",
   "Rien reçu ? Regarde aussi dans les courriers indésirables.":"Nothing received? Check your spam folder too.",
   "Code envoyé. Regarde tes e-mails.":"Code sent. Check your email.",
   "Coche la case pour créer ton compte.":"Tick the box to create your account.",
   "Chargement de ton compte…":"Loading your account…",
-  "Connexion lente. VoisiDrop réessaie tout seul.":"Slow connection. VoisiDrop keeps trying by itself.",
+  "Connexion lente. Yadurab réessaie tout seul.":"Slow connection. Yadurab keeps trying by itself.",
   "Ta session a expiré : reconnecte-toi.":"Your session has expired: sign in again.",
   "E-mail ou mot de passe incorrect.":"Wrong email or password.",
   "Un compte existe déjà avec cet e-mail.":"An account already exists with this email.",
@@ -1251,7 +1251,7 @@ const EN = {
   "Notifications":"Notifications",
   "Activées sur cet appareil.":"On for this device.",
   "Reçois tes messages même quand l'app est fermée.":"Get your messages even when the app is closed.",
-  "Bloquées. Autorise VoisiDrop dans les réglages de ton téléphone.":"Blocked. Allow VoisiDrop in your phone settings.",
+  "Bloquées. Autorise Yadurab dans les réglages de ton téléphone.":"Blocked. Allow Yadurab in your phone settings.",
   "Ajoute d'abord l'app à ton écran d'accueil, puis ouvre-la depuis son icône.":"First add the app to your home screen, then open it from its icon.",
   "Cet appareil ne gère pas les notifications.":"This device does not support notifications.",
   "Désactiver":"Turn off",
@@ -1260,7 +1260,7 @@ const EN = {
   "Notifications activées.":"Notifications on.",
   "Notifications arrêtées.":"Notifications off.",
   "Notifications refusées. Tu peux les autoriser dans les réglages de ton appareil.":"Notifications refused. You can allow them in your device settings.",
-  "Les notifications ne sont pas encore ouvertes sur VoisiDrop.":"Notifications are not open on VoisiDrop yet.",
+  "Les notifications ne sont pas encore ouvertes sur Yadurab.":"Notifications are not open on Yadurab yet.",
   "Cet appareil refuse les notifications. Réessaie plus tard.":"This device refuses notifications. Try again later.",
   "Mes alertes et messages":"My alerts and messages",
   "Ouvrir un espace commerçant":"Open a merchant account",
@@ -1301,7 +1301,7 @@ const EN = {
   "Ton commerce est de nouveau ouvert.":"Your shop is open again.",
   "Cette langue sera chargée dès que tu auras internet.":"This language will load as soon as you are online.",
   "Les invendus de ton quartier":"Your neighbourhood's unsold food",
-  "Installe VoisiDrop : touche":"Install VoisiDrop: tap",
+  "Installe Yadurab : touche":"Install Yadurab: tap",
   "Partager":"Share",
   "puis":"then",
   "Sur l'écran d'accueil":"Add to Home Screen",
@@ -1378,7 +1378,7 @@ const EN = {
   "Primeur":"Greengrocer",
   "Étiquettes alimentaires":"Food labels",
   "Prix normal (€)":"Regular price (€)",
-  "Prix VoisiDrop (€)":"VoisiDrop price (€)",
+  "Prix Yadurab (€)":"Yadurab price (€)",
   "Retrait de":"Pickup from",
   "Jusqu'à":"Until",
   "Aperçu : ce que verront les clients":"Preview: what customers will see",
@@ -1477,7 +1477,7 @@ const EN = {
   "Choisis un panier près de chez toi.":"Choose a bag near you.",
   "Voir les offres":"See offers",
   "Annulé par le commerce":"Cancelled by the shop",
-  "Annulé par VoisiDrop":"Cancelled by VoisiDrop",
+  "Annulé par Yadurab":"Cancelled by Yadurab",
   "Tes réservations passées apparaîtront ici, mois par mois.":"Your past bookings will appear here, month by month.",
   "Nouveau sauveur":"New saver",
   "Sauveur débutant":"Beginner saver",
@@ -1508,11 +1508,11 @@ const EN = {
   "Parrainer un ami":"Refer a friend",
   "+ Ajouter un commerce":"+ Add a shop",
   "En attente de validation.":"Awaiting approval.",
-  "L'équipe VoisiDrop vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.":"The VoisiDrop team is checking your shop. You can already prepare your offers: they will be visible once approved.",
+  "L'équipe Yadurab vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.":"The Yadurab team is checking your shop. You can already prepare your offers: they will be visible once approved.",
   "Inscription refusée.":"Registration refused.",
-  "Contacte le support VoisiDrop pour en savoir plus.":"Contact VoisiDrop support to find out more.",
+  "Contacte le support Yadurab pour en savoir plus.":"Contact Yadurab support to find out more.",
   "Commerce suspendu.":"Shop suspended.",
-  "Tes offres ne sont plus visibles. Contacte le support VoisiDrop.":"Your offers are no longer visible. Contact VoisiDrop support.",
+  "Tes offres ne sont plus visibles. Contacte le support Yadurab.":"Your offers are no longer visible. Contact Yadurab support.",
   "Paniers remis aujourd'hui":"Bags handed over today",
   "Encaissé":"Collected",
   "Tu reçois":"You receive",
@@ -1556,7 +1556,7 @@ const EN = {
   "Mon commerce":"My shop",
   "Publie, valide les retraits, encaisse.":"Post, confirm pickups, get paid.",
   "Administration":"Administration",
-  "Vue d'ensemble de VoisiDrop.":"VoisiDrop overview.",
+  "Vue d'ensemble de Yadurab.":"Yadurab overview.",
   "Chargement de la carte…":"Loading the map…",
   "La carte a besoin d'une connexion internet.":"The map needs an internet connection.",
   "Pas d'offre en ce moment.":"No offers right now.",
@@ -1597,7 +1597,7 @@ const EN = {
   "Pas encore d'avis pour ce commerce.":"No reviews for this shop yet.",
   "Les avis arrivent après chaque retrait validé.":"Reviews come in after each confirmed pickup.",
   "QR code indisponible sans connexion : donne le code ci-dessus.":"QR code unavailable offline: give the code instead.",
-  "Ce QR code n'est pas un code VoisiDrop.":"This QR code is not a VoisiDrop code.",
+  "Ce QR code n'est pas un code Yadurab.":"This QR code is not a Yadurab code.",
   "Préparation de la caméra…":"Starting the camera…",
   "Le scanner a besoin d'une connexion internet la première fois. Tape le code à la place.":"The scanner needs the internet the first time. Type the code instead.",
   "Place le QR code du client dans le cadre.":"Place the customer's QR code in the frame.",
@@ -1617,7 +1617,7 @@ const EN = {
   "Merci, ton avis est publié.":"Thanks, your review is posted.",
   "Écris ta réponse avant de la publier.":"Write your reply before posting it.",
   "Réponse publiée.":"Reply posted.",
-  "Avis signalé : l'équipe VoisiDrop va le vérifier.":"Review reported: the VoisiDrop team will check it.",
+  "Avis signalé : l'équipe Yadurab va le vérifier.":"Review reported: the Yadurab team will check it.",
   "Le commerçant ne te voit plus en route.":"The shop no longer sees you on the way.",
   "Le créneau a commencé : cette réservation ne peut plus être annulée.":"The pickup window has started: this booking can no longer be cancelled.",
   "Réservation annulée.":"Booking cancelled.",
@@ -1628,7 +1628,7 @@ const EN = {
   "Cette photo n'a pas pu être lue, essaie une autre.":"This photo could not be read, try another one.",
   "Donne un nom au produit.":"Give the product a name.",
   "Indique les deux prix.":"Enter both prices.",
-  "Le prix VoisiDrop doit être plus bas que le prix normal.":"The VoisiDrop price must be lower than the regular price.",
+  "Le prix Yadurab doit être plus bas que le prix normal.":"The Yadurab price must be lower than the regular price.",
   "La quantité doit être d'au moins 1.":"The quantity must be at least 1.",
   "L'heure de fin doit être après l'heure de début.":"The end time must be after the start time.",
   "Ce créneau est déjà passé : choisis une heure de fin plus tard.":"This window has already passed: choose a later end time.",
@@ -1653,8 +1653,8 @@ const EN = {
   "Afficher":"Show",
   "Les invendus de ton quartier, à prix réduit.":"Your neighbourhood's unsold food, at a reduced price.",
   "Vends tes invendus du soir et réduis le gaspillage.":"Sell your evening leftovers and cut waste.",
-  "Accès réservé à l'équipe VoisiDrop.":"VoisiDrop team only.",
-  "Bienvenue sur VoisiDrop":"Welcome to VoisiDrop",
+  "Accès réservé à l'équipe Yadurab.":"Yadurab team only.",
+  "Bienvenue sur Yadurab":"Welcome to Yadurab",
   "Espace commerçant":"Shop area",
   "Continuer avec Apple":"Continue with Apple",
   "Continuer avec Google":"Continue with Google",
@@ -1663,7 +1663,7 @@ const EN = {
   "Tu es commerçant ? Inscris ton commerce":"Own a shop? Register it",
   "‹ Espace client":"‹ Customer area",
   "Comptes d'exemple pour tester":"Sample accounts for testing",
-  "Équipe VoisiDrop":"VoisiDrop team",
+  "Équipe Yadurab":"Yadurab team",
   "Mode test : Apple et Google sont simulés, aucun e-mail n'est envoyé.":"Test mode: Apple and Google are simulated, no email is sent.",
   "Simulation : dans la vraie app, Face ID confirme ton identifiant Apple et ces informations sont remplies toutes seules.":"Simulation: in the real app, Face ID confirms your Apple ID and this information is filled in for you.",
   "Simulation : dans la vraie app, tu choisis ton compte Google et ces informations sont remplies toutes seules.":"Simulation: in the real app, you choose your Google account and this information is filled in for you.",
@@ -1698,7 +1698,7 @@ const EN = {
   "Ton quartier, ex. Centre-ville":"Your neighbourhood, e.g. City centre",
   "Quartier":"Neighbourhood",
   "C'est parti":"Let's go",
-  "Ce compte est suspendu. Contacte le support VoisiDrop.":"This account is suspended. Contact VoisiDrop support.",
+  "Ce compte est suspendu. Contacte le support Yadurab.":"This account is suspended. Contact Yadurab support.",
   "Aucun compte avec cet e-mail.":"No account with this email.",
   "Entre une adresse e-mail valide, ex. nom@exemple.fr.":"Enter a valid email address, e.g. name@example.com.",
   "Aucun compte administrateur avec cet e-mail.":"No administrator account with this email.",
@@ -1728,7 +1728,7 @@ const EN = {
   "Touche à nouveau pour confirmer. Cette action est définitive.":"Tap again to confirm. This can't be undone.",
   "Ton compte a été supprimé.":"Your account has been deleted.",
   "Inscris ton commerce":"Register your shop",
-  "L'équipe VoisiDrop vérifie chaque commerce avant de le rendre visible aux clients.":"The VoisiDrop team checks every shop before customers can see it.",
+  "L'équipe Yadurab vérifie chaque commerce avant de le rendre visible aux clients.":"The Yadurab team checks every shop before customers can see it.",
   "Nom du commerce":"Shop name",
   "ex. Boulangerie des Lilas":"e.g. Boulangerie des Lilas",
   "ex. 4 rue des Lilas":"e.g. 4 rue des Lilas",
@@ -1740,7 +1740,7 @@ const EN = {
   "Indique l'adresse du commerce.":"Enter the shop address.",
   "Le SIRET doit faire 14 chiffres.":"The SIRET number must have 14 digits.",
   "Cet IBAN n'a pas le bon format.":"This IBAN is not in the right format.",
-  "Demande envoyée : VoisiDrop va vérifier ton commerce.":"Request sent: VoisiDrop will check your shop.",
+  "Demande envoyée : Yadurab va vérifier ton commerce.":"Request sent: Yadurab will check your shop.",
   "Valeurs possibles : commission 0 à 50 %, Boost 0 à 100 €, 0 à 20 places.":"Allowed values: commission 0 to 50%, Boost €0 to €100, 0 to 20 slots.",
   "Réglages enregistrés.":"Settings saved.",
   "Actif":"Active",
@@ -1822,7 +1822,7 @@ const EN = {
   "Itinéraire à pied":"Walking directions",
   "Calendrier":"Calendar",
   "Ajouter au calendrier":"Add to calendar",
-  "Retrait VoisiDrop":"VoisiDrop pickup",
+  "Retrait Yadurab":"Yadurab pickup",
   "Commerce fermé":"Shop closed",
   "Panier non conforme":"Bag not as described",
   "Produit abîmé ou périmé":"Damaged or expired product",
@@ -1834,7 +1834,7 @@ const EN = {
   "Demande refusée":"Request refused",
   "Demande refusée.":"Request refused.",
   "Photo du problème":"Photo of the problem",
-  "Si tu n'es pas d'accord, ne fais rien : VoisiDrop tranchera.":"If you disagree, do nothing: VoisiDrop will decide.",
+  "Si tu n'es pas d'accord, ne fais rien : Yadurab tranchera.":"If you disagree, do nothing: Yadurab will decide.",
   "Problèmes signalés":"Reported problems",
   "Aucun message pour l'instant.":"No messages yet.",
   "Active l'alerte d'un commerce pour savoir quand il publie.":"Turn on a shop's alert to know when it posts.",
@@ -1845,7 +1845,7 @@ const EN = {
   "Signaler un problème":"Report a problem",
   "Explique en quelques mots":"Explain in a few words",
   "Ce qui s'est passé":"What happened",
-  "Le commerce ou VoisiDrop examine ta demande.":"The shop or VoisiDrop will review your request.",
+  "Le commerce ou Yadurab examine ta demande.":"The shop or Yadurab will review your request.",
   "Envoyer la demande":"Send request",
   "Image impossible à créer sans connexion. Réessaie avec internet.":"The image can't be created offline. Try again with internet.",
   "Nos invendus du soir":"Tonight's unsold food",
@@ -1948,8 +1948,8 @@ const EN = {
   "Mon impact":"My impact",
   "Partager l'image":"Share the image",
   "Image créée sur ton téléphone.":"Image created on your phone.",
-  "Rejoins-moi sur VoisiDrop pour vendre tes invendus du soir.":"Join me on VoisiDrop to sell your evening leftovers.",
-  "Rejoins-moi sur VoisiDrop : les invendus du quartier à prix cassés.":"Join me on VoisiDrop: local unsold food at low prices.",
+  "Rejoins-moi sur Yadurab pour vendre tes invendus du soir.":"Join me on Yadurab to sell your evening leftovers.",
+  "Rejoins-moi sur Yadurab : les invendus du quartier à prix cassés.":"Join me on Yadurab: local unsold food at low prices.",
   "Mon code":"My code",
   "Entre un code de parrainage.":"Enter a referral code.",
   "Code introuvable. En mode test, le parrain doit être sur ce téléphone.":"Code not found. In test mode, the referrer must be on this phone.",
@@ -1965,7 +1965,7 @@ const EN = {
   "Modèle rempli : vérifie les prix et coche les allergènes.":"Template filled in: check the prices and tick the allergens.",
   "Programmation supprimée.":"Schedule deleted.",
   "Partager ou imprimer":"Share or print",
-  "Format A4. Le QR code ouvre VoisiDrop.":"A4 format. The QR code opens VoisiDrop.",
+  "Format A4. Le QR code ouvre Yadurab.":"A4 format. The QR code opens Yadurab.",
   "Coche les allergènes, ou « Aucun de ces 14 allergènes ».":"Tick the allergens, or “None of these 14 allergens”.",
   "Ce panier est noté « Sans gluten » mais contient du gluten.":"This bag is labelled “Gluten-free” but contains gluten.",
   "Ce panier est noté « Vegan » mais contient un produit animal.":"This bag is labelled “Vegan” but contains an animal product.",
@@ -2004,7 +2004,7 @@ const ENR = [
   [/^Aujourd'hui, (.+)$/, m => `Today, ${m[1]}`],
   [/^Afficher le QR code de (.+) en grand$/, m => `Show QR code ${m[1]} full size`],
   [/^Taille actuelle : environ (\d+) Ko(.*)\.$/, m => `Current size: about ${m[1]} KB${m[2] ? ', photos included' : ''}.`],
-  [/^Commission VoisiDrop \((.+) %\)$/, m => `VoisiDrop commission (${m[1]}%)`],
+  [/^Commission Yadurab \((.+) %\)$/, m => `Yadurab commission (${m[1]}%)`],
   [/^Commissions \((.+) %\)$/, m => `Commission (${m[1]}%)`],
   [/^Boost \((\d+) actifs?\)$/, m => `Boost (${m[1]} active)`],
   [/^(\S+)\/mois$/, m => `${m[1]}/month`],
@@ -2106,7 +2106,7 @@ const ENR = [
   [/^Un client signale un problème : code (.+)$/, m => `A customer reports a problem: code ${m[1]}`],
   [/^(.+) a annulé ta réservation : rien n'a été prélevé\.$/, m => `${m[1]} cancelled your booking: nothing was charged.`],
   [/^(.+) a rétabli ta réservation\.$/, m => `${m[1]} restored your booking.`],
-  [/^VoisiDrop t'a remboursé (.+) : (.+)$/, m => `VoisiDrop refunded you ${m[1]}: ${m[2]}`],
+  [/^(?:Yadurab|VoisiDrop) t'a remboursé (.+) : (.+)$/, m => `Yadurab refunded you ${m[1]}: ${m[2]}`],
   [/^Action impossible\. Réessaie\. \((.+)\)$/, m => `That didn't work. Try again. (${m[1]})`],
   [/^(.+) : ta fiche est à corriger\.( .+)?$/, m => `${m[1]}: your shop page needs a correction.${m[2] || ''}`],
   [/^À retirer avant (\S+) : (.+)$/, m => `Pick up before ${m[1]}: ${tr(m[2])}`]
@@ -2301,7 +2301,7 @@ function seed() {
 
 const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], favs:[], photos:{}, merchant:'', session:null, sort:'reco', zoom:1, onboarded:false, lang:'auto', v21:true});
 function load() {
-  try { const r = JSON.parse(localStorage.getItem(K)); if (r && Array.isArray(r.shops)) return r; } catch (e) {}
+  try { const r = JSON.parse((localStorage.getItem(K) || 'null').replace(/VoisiDrop/g, 'Yadurab')); if (r && Array.isArray(r.shops)) return r; } catch (e) {}
   return NET.on ? blank() : seed();
 }
 function save() {
@@ -2348,7 +2348,7 @@ function settle() {
 const DEMO = [
   {id:'u-client', role:'client', name:'Camille', email:'client@voisidrop.test', pw:'demo1234', quarter:'Centre-ville'},
   {id:'u-merch', role:'merchant', name:'Karim', email:'commerce@voisidrop.test', pw:'demo1234', shopIds:['s1', 's2']},
-  {id:'u-admin', role:'admin', name:'Équipe VoisiDrop', email:'admin@voisidrop.test', pw:'admin1234'}
+  {id:'u-admin', role:'admin', name:'Équipe Yadurab', email:'admin@voisidrop.test', pw:'admin1234'}
 ];
 function cyrb(str) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -2634,7 +2634,7 @@ function renderRes() {
   past.forEach(r => { const k = new Date(r.created).toLocaleDateString(LOC, {month:'long', year:'numeric'}); (months[k] = months[k] || []).push(r); });
   $('#history').innerHTML = past.length ? Object.entries(months).map(([m, rs], i) => `<p class="month" ${i ? '' : 'style="margin-top:0"'}>${m.charAt(0).toUpperCase() + m.slice(1)}</p><div class="group">` + rs.map(r => {
     const rv = S.reviews.find(v => v.resId === r.id);
-    const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par VoisiDrop' : LAB[r.status] || r.status;
+    const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par Yadurab' : LAB[r.status] || r.status;
     const ho = S.offers.find(x => x.id === r.offerId), hs = shopOf(r.shopId), hc = ho ? ho.cat : hs.cat;
     return `<div class="it hist" style="--inset:76px"><div class="thumb" style="--c:${CATS[hc] ? CATS[hc].c : '#c9864f'}">${ho ? pic(ho, 120) : art(hc)}</div><div style="min-width:0"><div class="title">${r.qty} × ${esc(r.title)}</div><div class="meta">${esc(shopOf(r.shopId).name)} · ${new Date(r.created).toLocaleDateString(LOC, {weekday:'short', day:'numeric'})}</div>
       <div class="pay">${payLabel(r)}</div>${rv ? `<div style="margin-top:2px">${starsHtml(rv.stars)}</div>` : ''}${issueTxt(r)}${issueBtn(r)}</div>
@@ -2709,10 +2709,10 @@ function renderPro() {
   sel.value = S.merchant;
   const shop = shopOf(S.merchant), sst = shop.status || 'active';
   $('#proBanner').innerHTML = sst === 'active' ? '' : `<div class="note">${ICON.info}<span>${{
-    pending:'<b style="color:var(--ink)">En attente de validation.</b> L\'équipe VoisiDrop vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.',
+    pending:'<b style="color:var(--ink)">En attente de validation.</b> L\'équipe Yadurab vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.',
     fix:'<b style="color:var(--ink)">Ta fiche est à corriger.</b> <span data-nt>' + esc(shop.why || '') + '</span><br><a href="site/#/pro" style="color:inherit">Corriger ma fiche</a>',
-    refused:'<b style="color:var(--red)">Inscription refusée.</b> Contacte le support VoisiDrop pour en savoir plus.',
-    suspended:'<b style="color:var(--red)">Commerce suspendu.</b> Tes offres ne sont plus visibles. Contacte le support VoisiDrop.'}[sst] || ''}</span></div>`;
+    refused:'<b style="color:var(--red)">Inscription refusée.</b> Contacte le support Yadurab pour en savoir plus.',
+    suspended:'<b style="color:var(--red)">Commerce suspendu.</b> Tes offres ne sont plus visibles. Contacte le support Yadurab.'}[sst] || ''}</span></div>`;
   const t = today();
   const mine = S.res.filter(r => r.shopId === S.merchant && r.date === t);
   const done = mine.filter(r => r.status === 'done');
@@ -2724,7 +2724,7 @@ function renderPro() {
   $('#stats').innerHTML = [
     ['Paniers remis aujourd\'hui', items],
     ['Encaissé', eur(cashed)],
-    [`Commission VoisiDrop (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
+    [`Commission Yadurab (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
     ['Tu reçois', eur(cashed - com), 'hl'],
     ['Bloqué en attente de retrait', eur(held)],
     ['Nourriture sauvée', '≈ ' + (items * KG_PER_ITEM).toFixed(1).replace('.', DEC) + ' kg']
@@ -2829,7 +2829,7 @@ const HEADS = {
   res:['Réservations', 'Montre ton QR code au comptoir.'],
   me:['Profil', 'Ton compte et tes réglages.'],
   pro:['Mon commerce', 'Publie, valide les retraits, encaisse.'],
-  admin:['Administration', 'Vue d\'ensemble de VoisiDrop.']
+  admin:['Administration', 'Vue d\'ensemble de Yadurab.']
 };
 const ROLE_TABS = {client:['client', 'res', 'me'], merchant:['client', 'pro', 'me'], admin:['admin', 'client', 'me']};
 const HOME = {client:'client', merchant:'pro', admin:'admin'};
@@ -3082,7 +3082,7 @@ function decode(src, w, h) {
 }
 function handleQR(text) {
   const m = /^(?:VOISIDROP|LOCALDROP):([A-Z0-9]{4})$/.exec(String(text).trim());
-  if (!m) { $('#scanMsg').textContent = 'Ce QR code n\'est pas un code VoisiDrop.'; return false; }
+  if (!m) { $('#scanMsg').textContent = 'Ce QR code n\'est pas un code Yadurab.'; return false; }
   const err = validateCode(m[1]);
   if (err) { $('#scanMsg').textContent = err; return false; }
   closeScan();
@@ -3156,8 +3156,8 @@ function validateCode(raw) {
 
 async function share(o) {
   const s = shopOf(o.shopId);
-  const text = `${o.title} à ${eur(o.price)} au lieu de ${eur(o.old)} chez ${s.name}, retrait ce soir ${hm(o.from)}–${hm(o.to)}. Sur VoisiDrop : ${APP_URL}`;
-  try { if (navigator.share) { await navigator.share({title:'VoisiDrop', text}); return; } }
+  const text = `${o.title} à ${eur(o.price)} au lieu de ${eur(o.old)} chez ${s.name}, retrait ce soir ${hm(o.from)}–${hm(o.to)}. Sur Yadurab : ${APP_URL}`;
+  try { if (navigator.share) { await navigator.share({title:'Yadurab', text}); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Message copié : colle-le dans une conversation.'); }
   catch (e) { toast(text); }
@@ -3294,7 +3294,7 @@ document.addEventListener('click', e => {
   if (d.report) {
     const v = S.reviews.find(x => x.id === d.report); if (!v) return;
     v.reported = true; v.kept = false; logA(`Avis signalé par ${shopOf(v.shopId).name}`); save(); renderPro();
-    toast('Avis signalé : l\'équipe VoisiDrop va le vérifier.');
+    toast('Avis signalé : l\'équipe Yadurab va le vérifier.');
     return;
   }
   if (d.adm) return admAction(d.adm, d.id);
@@ -3467,7 +3467,7 @@ $('#pub').addEventListener('submit', e => {
   const old = +v('f-old'), price = +v('f-price'), qty = Math.round(+v('f-qty')), sch = $('#f-sch').checked, allerg = pickedAllerg(), tags = Object.keys(TAGS).filter(k => $('#f-t-' + k).checked);
   const err = !sch && isClosed(shopOf(S.merchant)) ? CLOSED_MSG : !v('f-title') ? 'Donne un nom au produit.'
     : !(old > 0 && price > 0) ? 'Indique les deux prix.'
-    : price >= old ? 'Le prix VoisiDrop doit être plus bas que le prix normal.'
+    : price >= old ? 'Le prix Yadurab doit être plus bas que le prix normal.'
     : !(qty >= 1) ? 'La quantité doit être d\'au moins 1.'
     : v('f-to') <= v('f-from') ? 'L\'heure de fin doit être après l\'heure de début.'
     : !sch && toMin(v('f-to')) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.'
@@ -3566,8 +3566,8 @@ function drawAuth() {
   A.err = '';
   let h = '';
   if (A.step === 'home') {
-    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe VoisiDrop.'}[A.mode];
-    const t = {client:'Bienvenue sur VoisiDrop', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
+    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe Yadurab.'}[A.mode];
+    const t = {client:'Bienvenue sur Yadurab', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
     h = `<div class="alogo">${LOGO}</div>
       <h1 style="text-align:center;font-size:30px">${t}</h1>
       <p class="sub" style="text-align:center;margin:6px 0 24px">${sub}</p>
@@ -3598,7 +3598,7 @@ function drawAuth() {
       ${err}<button class="btn ${ap ? 'apple' : 'google'} full">${ap ? APPLE_SVG : GOOGLE_SVG}Continuer</button></form>`;
   } else if (A.step === 'email') {
     h = back + `<h2>${A.mode === 'admin' ? 'Connexion administrateur' : 'Ton adresse e-mail'}</h2>
-      <p class="meta">${NET.on ? (A.want === 'signup' ? 'Elle te servira à te connecter, sur le téléphone et sur l\'ordinateur.' : 'Celle de ton compte VoisiDrop.') : A.mode === 'admin' ? 'Un code de sécurité te sera demandé à chaque connexion.' : 'On regarde si tu as déjà un compte.'}</p>
+      <p class="meta">${NET.on ? (A.want === 'signup' ? 'Elle te servira à te connecter, sur le téléphone et sur l\'ordinateur.' : 'Celle de ton compte Yadurab.') : A.mode === 'admin' ? 'Un code de sécurité te sera demandé à chaque connexion.' : 'On regarde si tu as déjà un compte.'}</p>
       <form data-f="email"><div class="group" style="margin-top:14px">${gi(`<input id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="nom@exemple.fr" aria-label="E-mail" value="${esc(A.email || '')}">`)}</div>
       ${err}<button class="btn full">Continuer</button></form>`;
   } else if (A.step === 'login') {
@@ -3616,7 +3616,7 @@ function drawAuth() {
         ${gi(`<input id="a-name" placeholder="Prénom" autocomplete="given-name" aria-label="Prénom" value="${esc(A.name || '')}">`)}
         ${gi(pwInput('a-pw', 'new-password', 'Mot de passe'))}
       </div><div id="pwm">${pwMeter('')}</div>
-      <div class="group checks" style="grid-template-columns:1fr;margin-top:12px"><label style="font-size:14px"><input type="checkbox" id="a-cgu">${NET.on ? `<span>J'accepte que mes données servent à faire fonctionner VoisiDrop.</span> <a href="confidentialite.html" target="_blank" rel="noopener">Lire la page confidentialité</a>` : 'J\'accepte les conditions d\'utilisation et la politique de confidentialité (exemples)'}</label></div>
+      <div class="group checks" style="grid-template-columns:1fr;margin-top:12px"><label style="font-size:14px"><input type="checkbox" id="a-cgu">${NET.on ? `<span>J'accepte que mes données servent à faire fonctionner Yadurab.</span> <a href="confidentialite.html" target="_blank" rel="noopener">Lire la page confidentialité</a>` : 'J\'accepte les conditions d\'utilisation et la politique de confidentialité (exemples)'}</label></div>
       ${err}<button class="btn full">Créer mon compte</button></form>`;
   } else if (A.step === 'verify') {
     const left = Math.max(0, Math.ceil((A.resendAt - Date.now()) / 1000));
@@ -3663,7 +3663,7 @@ function newUser(role, name, email, provider, pw) {
 }
 function finishLogin(u, isNew) {
   const A = ui.auth;
-  if (u.status === 'suspended') { A.err = 'Ce compte est suspendu. Contacte le support VoisiDrop.'; drawAuth(); return; }
+  if (u.status === 'suspended') { A.err = 'Ce compte est suspendu. Contacte le support Yadurab.'; drawAuth(); return; }
   u.lastLogin = Date.now();
   if (isNew) logA(`Nouveau ${ROLE_L[u.role].toLowerCase()} via ${PROV[u.providers[0]]}`, u.email);
   if (isNew && u.role === 'client') { A.user = u.id; A.step = 'profile'; save(); drawAuth(); return; }
@@ -3799,7 +3799,7 @@ $('#auth').addEventListener('submit', e => {
       return fail(`Mot de passe incorrect.${A.fails >= 3 ? ' Encore ' + (5 - A.fails) + ' essai' + (5 - A.fails > 1 ? 's' : '') + '.' : ''}`);
     }
     A.fails = 0;
-    if (u.status === 'suspended') return fail('Ce compte est suspendu. Contacte le support VoisiDrop.');
+    if (u.status === 'suspended') return fail('Ce compte est suspendu. Contacte le support Yadurab.');
     if (!u.verified) return sendCode('verify-login');
     if (u.role === 'admin') return sendCode('2fa');
     return finishLogin(u);
@@ -3933,7 +3933,7 @@ async function acctAction(a) {
 
 /* ---------- Inscription d'un commerce ---------- */
 const shopForm = canCancel => `<h2 style="margin-top:4px">Inscris ton commerce</h2>
-  <p class="meta" style="margin:0 4px">L'équipe VoisiDrop vérifie chaque commerce avant de le rendre visible aux clients.</p>
+  <p class="meta" style="margin:0 4px">L'équipe Yadurab vérifie chaque commerce avant de le rendre visible aux clients.</p>
   <form id="shopForm">
     <label for="n-name">Nom du commerce</label><input id="n-name" maxlength="50" placeholder="ex. Boulangerie des Lilas">
     <label for="n-addr">Adresse</label><input id="n-addr" maxlength="80" placeholder="ex. 4 rue des Lilas" autocomplete="street-address">
@@ -4026,7 +4026,7 @@ function renderAdmin() {
       const p = r.pay || {status:'counter'}, cl = userOf(r.userId);
       const act = p.status === 'captured' ? `<button class="btn danger sm" data-adm="refund" data-id="${esc(r.id)}">Rembourser</button>`
         : r.status === 'pending' ? `<button class="btn danger sm" data-adm="void" data-id="${esc(r.id)}">Annuler</button>` : '';
-      const lab = r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par VoisiDrop' : r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : LAB[r.status];
+      const lab = r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par Yadurab' : r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : LAB[r.status];
       return `<div class="it mine"><div style="min-width:0"><div class="title">${esc(r.code)} · ${r.qty} × ${esc(r.title)}</div>
         <div class="meta">${esc(shopOf(r.shopId).name)} · ${cl ? esc(cl.name) : 'Client d\'exemple'} · <span class="st ${r.status}">${lab}</span></div>
         <div class="pay">${payLabel(r)}</div></div>${act}</div>`;
@@ -4127,7 +4127,7 @@ async function giveFile(blob, name, share) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 async function shareText(text) {
-  try { if (navigator.share) { await navigator.share({title:'VoisiDrop', text}); return; } }
+  try { if (navigator.share) { await navigator.share({title:'Yadurab', text}); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Message copié : colle-le dans une conversation.'); }
   catch (e) { toast(text); }
@@ -4135,10 +4135,10 @@ async function shareText(text) {
 function icsFor(r) {
   const s = shopOf(r.shopId), x = v => String(v).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
   const dt = h => r.date.replace(/-/g, '') + 'T' + h.replace(':', '') + '00';
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VoisiDrop//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + r.id + '@voisidrop',
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yadurab//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + r.id + '@voisidrop',
     'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), 'DTSTART:' + dt(r.from), 'DTEND:' + dt(r.to),
-    'SUMMARY:' + x(T('Retrait VoisiDrop') + ' : ' + s.name), 'LOCATION:' + x(s.addr), 'DESCRIPTION:' + x(`${groupOf(r).map(y => `${y.qty} × ${T(y.title)}`).join(', ')}. ${T('Code de retrait')} : ${r.code}${s.note ? '\n' + s.note : ''}`),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M', 'DESCRIPTION:' + x(T('Retrait VoisiDrop')), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    'SUMMARY:' + x(T('Retrait Yadurab') + ' : ' + s.name), 'LOCATION:' + x(s.addr), 'DESCRIPTION:' + x(`${groupOf(r).map(y => `${y.qty} × ${T(y.title)}`).join(', ')}. ${T('Code de retrait')} : ${r.code}${s.note ? '\n' + s.note : ''}`),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M', 'DESCRIPTION:' + x(T('Retrait Yadurab')), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
 
 /* Messages dans l'app (cloche). Les vraies notifications demanderont un serveur. */
@@ -4195,7 +4195,7 @@ const issueCard = (i, admin) => {
     <div class="meta">${esc(r.code)} · ${r.qty} × ${esc(r.title)} · ${eur((r.pay || {}).amount || 0)}${admin ? ' · ' + esc(shopOf(r.shopId).name) : ''}${cl ? ' · ' + esc(cl.name) : ''}</div>
     ${i.text ? `<div data-nt>${esc(i.text)}</div>` : ''}${i.photo && S.photos[i.photo] ? `<img class="issimg" src="${esc(S.photos[i.photo])}" alt="Photo du problème">` : ''}
     <div class="row"><button class="btn ${admin ? 'danger' : 'sec'} sm" data-x="issok" data-v="${esc(i.id)}">Rembourser</button>${admin ? `<button class="btn sec sm" data-x="issno" data-v="${esc(i.id)}">Refuser</button>` : ''}</div>
-    ${admin ? '' : '<div class="meta">Si tu n\'es pas d\'accord, ne fais rien : VoisiDrop tranchera.</div>'}</div>`;
+    ${admin ? '' : '<div class="meta">Si tu n\'es pas d\'accord, ne fais rien : Yadurab tranchera.</div>'}</div>`;
 };
 const issuesHtml = (list, admin) => list.length ? `<h2>Problèmes signalés <span class="coming">${list.length}</span></h2><div class="group">${list.map(i => issueCard(i, admin)).join('')}</div>` : '';
 
@@ -4221,7 +4221,7 @@ const SHEETS = {
       <label for="iss-p">Photo (facultatif)</label>
       ${f.photo ? `<img class="issimg" src="${esc(f.photo)}" alt="Photo du problème">` : ''}
       <input type="file" id="iss-p" accept="image/*">
-      <div class="note">${ICON.lock}<span><span>Le commerce ou VoisiDrop examine ta demande.</span> <span>Si elle est acceptée, tu récupères ${eur((r.pay || {}).amount || 0)}.</span></span></div>
+      <div class="note">${ICON.lock}<span><span>Le commerce ou Yadurab examine ta demande.</span> <span>Si elle est acceptée, tu récupères ${eur((r.pay || {}).amount || 0)}.</span></span></div>
       <p class="err" id="issErr"></p>
       <button class="btn full" data-x="isssend">Envoyer la demande</button>`;
     $('#iss-t').addEventListener('input', e => { f.text = e.target.value; });
@@ -4265,7 +4265,7 @@ const posterFor = s => async () => {
   g.fillStyle = '#123a2a';
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect(x0 + off + j * m, y0 + off + i * m, m, m);
   fitText(g, T('Scanne, réserve, viens chercher ton panier'), 620, 1480, 50, 1120, 700);
-  fitText(g, 'VoisiDrop', 620, 1600, 84, 1000);
+  fitText(g, 'Yadurab', 620, 1600, 84, 1000);
   g.globalAlpha = .7; fitText(g, T('Les invendus de ton quartier'), 620, 1665, 38, 1000, 600);
   return c;
 };
@@ -4281,7 +4281,7 @@ async function impactImg() {
   fitText(g, T(k.n > 1 ? 'paniers de la poubelle' : 'panier de la poubelle'), 540, 890, 70, 960);
   rbox(g, 90, 970, 900, 150, 40);
   g.fillStyle = '#e8f0d9'; fitText(g, `≈ ${dec1(k.kg)} kg  ·  ${eur(k.saved)} ${T('économisés')}`, 540, 1062, 52, 840, 700);
-  g.fillStyle = '#123a2a'; fitText(g, 'VoisiDrop', 540, 1220, 72, 900);
+  g.fillStyle = '#123a2a'; fitText(g, 'Yadurab', 540, 1220, 72, 900);
   g.globalAlpha = .7; fitText(g, T('Les invendus de ton quartier'), 540, 1280, 36, 900, 600);
   return c;
 }
@@ -4385,7 +4385,7 @@ function renderProExtra(shop) {
 function updAdvice() {
   const old = +$('#f-old').value, p = +$('#f-price').value, q = Math.max(1, Math.round(+$('#f-qty').value) || 1), box = $('#advice');
   if (!(old > 0 && p > 0)) { box.innerHTML = '<span class="meta">Entre tes deux prix pour voir ce que tu gagnes.</span>'; return; }
-  if (p >= old) { box.innerHTML = '<span class="meta">Le prix VoisiDrop doit être plus bas que le prix normal.</span>'; return; }
+  if (p >= old) { box.innerHTML = '<span class="meta">Le prix Yadurab doit être plus bas que le prix normal.</span>'; return; }
   const off = Math.round((1 - p / old) * 100), half = Math.max(.5, Math.round(old * 5) / 10), net = p * (1 - COMMISSION);
   const tip = off < 40 ? 'Réduction un peu faible pour un invendu.' : off > 70 ? 'Grosse réduction : tu peux sans doute demander plus.' : 'Bonne réduction.';
   box.innerHTML = `<div class="kv"><span>Tu gagnes par panier</span><strong>${eur(net)}</strong></div><div class="kv"><span>Si tout est vendu</span><strong>${eur(net * q)}</strong></div>
@@ -4423,7 +4423,7 @@ function extra(a, v, el) {
     o.wait = on ? [...(o.wait || []), u.id] : o.wait.filter(x => x !== u.id); save(); drawSheet();
     toast(on ? 'Tu es sur la liste d\'attente.' : 'Tu n\'es plus sur la liste d\'attente.'); return;
   }
-  if (a === 'ics') { const r = by(S.res, v); if (r) giveFile(new Blob([icsFor(r)], {type:'text/calendar'}), 'retrait-voisidrop.ics'); return; }
+  if (a === 'ics') { const r = by(S.res, v); if (r) giveFile(new Blob([icsFor(r)], {type:'text/calendar'}), 'retrait-yadurab.ics'); return; }
   if (a === 'issue') { ui.iss = {reason:'', text:'', photo:null}; return openSheet('issue', v); }
   if (a === 'issr') { ui.iss.reason = v; drawSheet(); return; }
   if (a === 'isssend') {
@@ -4446,9 +4446,9 @@ function extra(a, v, el) {
     toast(a === 'issok' ? 'Client remboursé (simulation).' : 'Demande refusée.'); return;
   }
   if (a === 'goal') { u.goal = Math.max(1, Math.min(30, (u.goal || 4) + +v)); save(); renderGoal(); return; }
-  if (a === 'impact') { if (!myImpact().n) { toast('Sauve d\'abord ton premier panier.'); return; } return void openImg('Mon impact', 'mon-impact-voisidrop.png', 'Partager l\'image', 'Image créée sur ton téléphone.', impactImg); }
+  if (a === 'impact') { if (!myImpact().n) { toast('Sauve d\'abord ton premier panier.'); return; } return void openImg('Mon impact', 'mon-impact-yadurab.png', 'Partager l\'image', 'Image créée sur ton téléphone.', impactImg); }
   if (a === 'imgshare') { const g = ui.img; if (g && g.blob) giveFile(g.blob, g.name, true); return; }
-  if (a === 'refshare') return void shareText(T(u.role === 'merchant' ? 'Rejoins-moi sur VoisiDrop pour vendre tes invendus du soir.' : 'Rejoins-moi sur VoisiDrop : les invendus du quartier à prix cassés.') + ` ${T('Mon code')} : ${refCode(u)}. ${APP_URL}`);
+  if (a === 'refshare') return void shareText(T(u.role === 'merchant' ? 'Rejoins-moi sur Yadurab pour vendre tes invendus du soir.' : 'Rejoins-moi sur Yadurab : les invendus du quartier à prix cassés.') + ` ${T('Mon code')} : ${refCode(u)}. ${APP_URL}`);
   if (a === 'refok' && NET.on) {
     const c = $('#refIn').value.trim().toUpperCase(); if (!c) { $('#refErr').textContent = 'Entre un code de parrainage.'; return; }
     NET.act({o:'ref', code:c}).then(() => { if (document.activeElement) document.activeElement.blur(); render(); buzz(); toast(u.role === 'merchant' ? 'Parrainage validé : 1 mois de Boost offert.' : 'Parrainage validé, merci !'); }, e => { const x = $('#refErr'); if (x) x.textContent = e.message; });
@@ -4484,8 +4484,8 @@ function extra(a, v, el) {
   if (a === 'day') { const d = +v; ui.days = ui.days.includes(d) ? ui.days.filter(x => x !== d) : [...ui.days, d]; drawDays(); return; }
   if (a === 'schon') { const c = by(S.scheds, v); if (c) { c.on = !c.on; runSched(); save(); render(); } return; }
   if (a === 'schdel') { const i = (S.scheds || []).findIndex(c => c.id === v); if (i < 0) return; const [c] = S.scheds.splice(i, 1); save(); render(); toast('Programmation supprimée.', () => { S.scheds.splice(i, 0, c); save(); render(); }); return; }
-  if (a === 'csv') return void giveFile(new Blob([csvFor(shop, ui.relM)], {type:'text/csv'}), `releve-voisidrop-${ui.relM}.csv`, true);
-  if (a === 'poster') { gset('poster'); save(); renderPro(); return void openImg('Affiche pour ta vitrine', 'affiche-voisidrop.png', 'Partager ou imprimer', 'Format A4. Le QR code ouvre VoisiDrop.', posterFor(shop)); }
+  if (a === 'csv') return void giveFile(new Blob([csvFor(shop, ui.relM)], {type:'text/csv'}), `releve-yadurab-${ui.relM}.csv`, true);
+  if (a === 'poster') { gset('poster'); save(); renderPro(); return void openImg('Affiche pour ta vitrine', 'affiche-yadurab.png', 'Partager ou imprimer', 'Format A4. Le QR code ouvre Yadurab.', posterFor(shop)); }
 }
 
 const FOOD_ART = [
@@ -4578,7 +4578,7 @@ function quickPub() {
   const err = isClosed(s) ? CLOSED_MSG
     : !title ? 'Donne un nom au produit.'
     : !(old > 0 && price > 0) ? 'Indique les deux prix.'
-    : price >= old ? 'Le prix VoisiDrop doit être plus bas que le prix normal.'
+    : price >= old ? 'Le prix Yadurab doit être plus bas que le prix normal.'
     : !(q.from && q.to) || q.to <= q.from ? 'L\'heure de fin doit être après l\'heure de début.'
     : toMin(q.to) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.'
     : q.edit && !q.al.length && !q.none ? 'Coche les allergènes, ou « Aucun de ces 14 allergènes ».'
@@ -4801,7 +4801,7 @@ function applyTheme() {
 darkMq.addEventListener('change', applyTheme);
 const segHtml = (k, cur, opts) => `<div class="seg${opts.length === 3 ? ' three' : ''}" role="group" style="margin-top:0">${opts.map(([v, l]) => `<button type="button" data-x="set" data-v="${k}:${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
 /* Notifications app fermée : selon l'appareil, on propose ou on explique */
-const PUSH = {on:'Activées sur cet appareil.', off:'Reçois tes messages même quand l\'app est fermée.', denied:'Bloquées. Autorise VoisiDrop dans les réglages de ton téléphone.', home:'Ajoute d\'abord l\'app à ton écran d\'accueil, puis ouvre-la depuis son icône.', no:'Cet appareil ne gère pas les notifications.'};
+const PUSH = {on:'Activées sur cet appareil.', off:'Reçois tes messages même quand l\'app est fermée.', denied:'Bloquées. Autorise Yadurab dans les réglages de ton téléphone.', home:'Ajoute d\'abord l\'app à ton écran d\'accueil, puis ouvre-la depuis son icône.', no:'Cet appareil ne gère pas les notifications.'};
 const pushHtml = () => PUSH[ui.push] ? `<h2>Notifications</h2><div class="group"><div class="it mine"><div class="meta">${PUSH[ui.push]}</div>${ui.push === 'on' || ui.push === 'off' ? `<button class="btn sec sm" data-x="push" data-v="${ui.push === 'on' ? '' : 1}">${ui.push === 'on' ? 'Désactiver' : 'Activer'}</button>` : ''}</div>${LANG === 'fr' ? '' : '<div class="it meta">Le texte des notifications est en français.</div>'}</div>` : '';
 async function pushLook() { const s = await NET.pushState().catch(() => 'no'); if (s === ui.push) return; ui.push = s; renderSet(); }
 async function pushSet(yes) { try { await (yes ? NET.pushOn() : NET.pushOff()); toast(yes ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (e) { toast(e.message); } await pushLook(); if (ui.sm === 'inbox') drawSheet(); }
@@ -5103,7 +5103,7 @@ function start(data) {
       },
       out: m => offline2(m)
     });
-    if (first) setTimeout(() => { if (first && !me() && !$('#netErr')) { $('#authBody').innerHTML += '<p class="sub" style="text-align:center">Connexion lente. VoisiDrop réessaie tout seul.</p>'; } }, 9000);
+    if (first) setTimeout(() => { if (first && !me() && !$('#netErr')) { $('#authBody').innerHTML += '<p class="sub" style="text-align:center">Connexion lente. Yadurab réessaie tout seul.</p>'; } }, 9000);
   } else addEventListener('storage', e => {
     /* Démo : un autre onglet (app ou admin) vient de changer les données */
     if (e.key !== K || !e.newValue || typing('#app') || ui.sm === 'paying') return;

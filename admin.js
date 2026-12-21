@@ -1,4 +1,4 @@
-/* VoisiDrop Admin : même base que l'app. En démo : données d'exemple, ou celles de l'app dans ce navigateur. */
+/* Yadurab Admin : même base que l'app. En démo : données d'exemple, ou celles de l'app dans ce navigateur. */
 {
 const NET = window.VDNET || {on:false, configured:false};
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -28,7 +28,7 @@ const TABS = {
 /* ---------- Données ---------- */
 const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], photos:{}, settings:{commission:.1, boostPrice:4.99, maxBoost:3}, session:null});
 const DK = 'voisidrop.admin.demo';
-const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const read = k => { try { return JSON.parse((localStorage.getItem(k) || 'null').replace(/VoisiDrop/g, 'Yadurab')); } catch (e) { return null; } };
 let src = read('voisidrop.admin.src') === 'app' && read('localdrop.v1') ? 'app' : 'ex', D = blank();
 const ui = {tab:TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'dash', per:30, metric:'vol', gran:'day', table:false, t:{}, open:null, dsp:'open', logq:''};
 
@@ -88,13 +88,13 @@ function local(o) {
       const t = o.status === 'active' ? (/pending|fix/.test(s.status) ? 'validé' : 'réactivé') : {refused:'refusé', fix:'à corriger'}[o.status] || 'suspendu'; s.status = o.status; s.why = o.status === 'active' ? '' : why; if (o.status !== 'active') s.boost = false; log(`Commerce ${t} : ${s.name}${why ? ` (${why})` : ''}`, s.id); msg(s.owner, `${s.name} est ${t}.${why ? ' ' + why : ''}`); break; }
     case 'adm_shop_edit': Object.assign(s, o.p); if (o.p.lat !== undefined) s.fixed = true; log(`Fiche modifiée : ${s.name}`, s.id); break;
     case 'adm_boost': s.boost = o.on; delete s.boostUntil; log(`Boost ${o.on ? 'activé' : 'arrêté'} : ${s.name}`, s.id); break;
-    case 'adm_offer_del': D.offers = D.offers.filter(x => x !== f); log(`Offre retirée : ${f.title}`, f.shopId); msg((by('shops', f.shopId) || {}).owner, `VoisiDrop a retiré ton offre : ${f.title}`); break;
+    case 'adm_offer_del': D.offers = D.offers.filter(x => x !== f); log(`Offre retirée : ${f.title}`, f.shopId); msg((by('shops', f.shopId) || {}).owner, `Yadurab a retiré ton offre : ${f.title}`); break;
     case 'adm_user': u.status = o.status; log(`Compte ${o.status === 'suspended' ? 'suspendu' : 'réactivé'} : ${u.email}`, u.id); break;
-    case 'adm_refund': case 'adm_void': { const x = D.issues.find(y => y.resId === r.id && y.status === 'open'); if (x) return local({o:'adm_issue', id:x.id, ok:true}); const p = r.status === 'pending'; back(r); log(p ? `Réservation annulée : ${r.code}` : `Remboursement ${r.code} : ${eur(amt(r))}`, r.id); msg(r.userId, `VoisiDrop t'a remboursé ${eur(amt(r))} : ${r.title}`); break; }
-    case 'adm_issue': { const x = by('res', i.resId); if (x && o.ok) back(x); else if (x && x.pay && x.pay.status === 'authorized' && x.status === 'noshow') x.pay.status = 'captured'; i.status = o.ok ? 'refunded' : 'refused'; i.closedAt = Date.now(); i.answer = o.answer || ''; log(`Problème ${x ? x.code : ''} : ${o.ok ? 'remboursé' : 'refusé'}`, i.resId); msg(i.userId, o.ok ? 'Ta demande est acceptée.' : 'Ta demande a été refusée.'); if (o.answer) msg(i.userId, 'VoisiDrop : ' + o.answer); break; }
+    case 'adm_refund': case 'adm_void': { const x = D.issues.find(y => y.resId === r.id && y.status === 'open'); if (x) return local({o:'adm_issue', id:x.id, ok:true}); const p = r.status === 'pending'; back(r); log(p ? `Réservation annulée : ${r.code}` : `Remboursement ${r.code} : ${eur(amt(r))}`, r.id); msg(r.userId, `Yadurab t'a remboursé ${eur(amt(r))} : ${r.title}`); break; }
+    case 'adm_issue': { const x = by('res', i.resId); if (x && o.ok) back(x); else if (x && x.pay && x.pay.status === 'authorized' && x.status === 'noshow') x.pay.status = 'captured'; i.status = o.ok ? 'refunded' : 'refused'; i.closedAt = Date.now(); i.answer = o.answer || ''; log(`Problème ${x ? x.code : ''} : ${o.ok ? 'remboursé' : 'refusé'}`, i.resId); msg(i.userId, o.ok ? 'Ta demande est acceptée.' : 'Ta demande a été refusée.'); if (o.answer) msg(i.userId, 'Yadurab : ' + o.answer); break; }
     case 'adm_review': v.hidden = o.hidden; v.reported = false; log(`Avis ${o.hidden ? 'masqué' : 'conservé'} (${shopN(v.shopId)})`, v.shopId); break;
     case 'adm_settings': D.settings = {...D.settings, ...o.p}; log(`Réglages : commission ${+(o.p.commission * 100).toFixed(2)} %, Boost ${eur(o.p.boostPrice)}, ${o.p.maxBoost} places`, 'settings'); break;
-    case 'adm_message': { const l = D.users.filter(x => x.role !== 'admin' && x.status !== 'suspended' && (o.to === 'all' || x.role === o.to || x.id === o.to)); if (!l.length) stop('Aucun destinataire.'); l.forEach(x => msg(x.id, 'VoisiDrop : ' + o.text)); log(`Message envoyé à ${l.length} compte${l.length > 1 ? 's' : ''} : ${o.text.slice(0, 120)}`, 'message'); break; }
+    case 'adm_message': { const l = D.users.filter(x => x.role !== 'admin' && x.status !== 'suspended' && (o.to === 'all' || x.role === o.to || x.id === o.to)); if (!l.length) stop('Aucun destinataire.'); l.forEach(x => msg(x.id, 'Yadurab : ' + o.text)); log(`Message envoyé à ${l.length} compte${l.length > 1 ? 's' : ''} : ${o.text.slice(0, 120)}`, 'message'); break; }
     case 'adm_team': { const x = D.users.find(y => y.email && y.email.toLowerCase() === o.email.trim().toLowerCase()); if (!x) stop('Cette personne doit d\'abord créer un compte client avec cet e-mail.'); if (x.id === D.session) stop('Tu ne peux pas changer tes propres droits.'); if ((x.shopIds || []).length) stop('Ce compte possède un commerce : utilise un autre e-mail.');
       if (o.team === 'none') { x.role = 'client'; x.team = null; } else { x.role = 'admin'; x.team = o.team; } log(`Équipe : ${x.email} → ${o.team === 'none' ? 'retiré' : TEAM[o.team][0].toLowerCase()}`, x.id); break; }
   }
@@ -117,7 +117,7 @@ const st = ([l, c] = ['–', '']) => `<span class="st ${c}">${l}</span>`;
 const csvCell = v => { v = String(v === null || v === undefined ? '' : v); if (/^[=+\-@\t\r]/.test(v) && !/^-?[\d\s]+([.,]\d+)?$/.test(v)) v = '\'' + v; return '"' + v.replace(/"/g, '""') + '"'; };
 function exportCsv(name, head, rows) {
   const b = new Blob(['\ufeff' + [head, ...rows].map(r => r.map(csvCell).join(';')).join('\r\n')], {type:'text/csv;charset=utf-8'}), a = document.createElement('a');
-  a.href = URL.createObjectURL(b); a.download = `voisidrop-${name}-${day()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(`${int(rows.length)} ligne${rows.length > 1 ? 's' : ''} exportée${rows.length > 1 ? 's' : ''}. Le fichier s'ouvre dans Excel.`);
+  a.href = URL.createObjectURL(b); a.download = `yadurab-${name}-${day()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(`${int(rows.length)} ligne${rows.length > 1 ? 's' : ''} exportée${rows.length > 1 ? 's' : ''}. Le fichier s'ouvre dans Excel.`);
 }
 const num = n => (+n || 0).toFixed(2).replace('.', ',');
 
@@ -305,7 +305,7 @@ const DR = {
   res(r) {
     const p = r.pay || {}, pend = r.status === 'pending', ok = pend || p.status === 'captured', i = D.issues.find(x => x.resId === r.id);
     const steps = [[r.created, 'Réservé, ' + eur(amt(r)) + (p.status === 'counter' ? ' à payer au comptoir' : ' bloqués')], [r.coming, 'Client en route'], [r.doneAt, 'Panier remis au client'], [i && i.at, 'Problème signalé : ' + (i ? REASONS[i.reason] : '')], [p.refundedAt, 'Remboursé']].filter(x => x[0]).sort((a, b) => a[0] - b[0]);
-    const who = {me:'le client', shop:'le commerce', admin:'VoisiDrop'}[r.cancelledBy];
+    const who = {me:'le client', shop:'le commerce', admin:'Yadurab'}[r.cancelledBy];
     return head(`Réservation ${r.code}`, st(BST[r.status])) + `<div class="row" style="margin-bottom:14px"><button class="btn r" data-refund ${can('refund') && ok ? '' : 'disabled'}>${pend ? 'Annuler et débloquer' : 'Rembourser'}</button>${r.userId ? `<button class="btn s" data-open="user" data-id="${esc(r.userId)}">Voir le client</button>` : ''}<button class="btn s" data-open="shop" data-id="${esc(r.shopId)}">Voir le commerce</button></div>
       <div class="card"><dl><dt>Produit</dt><dd>${r.qty} × ${esc(r.title)}</dd><dt>Commerce</dt><dd>${esc(shopN(r.shopId))}</dd><dt>Client</dt><dd>${esc(userN(r.userId))}</dd><dt>Retrait</dt><dd>${dfr(r.date)}, ${esc(r.from || '')}–${esc(r.to || '')}</dd><dt>Paiement</dt><dd>${PST[p.status] || '–'} (simulé)</dd><dt>Montant</dt><dd>${eur(amt(r))}</dd><dt>Commission</dt><dd>${paid(r) ? eur(comOf(r)) : '–'}</dd>${who ? `<dt>Annulé par</dt><dd>${who}</dd>` : ''}</dl></div>
       <h3>Étapes</h3><div class="card"><dl>${steps.map(([t, l]) => `<dt>${at(t)}</dt><dd>${esc(l)}</dd>`).join('')}</dl></div><h3>Historique</h3>${logHtml(hist([r.id], [r.code]))}`;
@@ -349,8 +349,8 @@ const NAVN = () => ({shops:D.shops.filter(s => s.status === 'pending').length, d
 const VIEW = {dash, zones, disputes, settings, security, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
 function paint() {
   caches(); const n = NAVN();
-  $('#side').innerHTML = `<div class="brand"><img src="icons/icon-192.png" alt="">VoisiDrop</div>${Object.entries(TABS).map(([k, [l, i]]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}${l}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</button>`).join('')}<div class="sp"></div><a href="site/">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir le site</a><a href="index.html?app">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir l'app</a>${NET.on ? `<button data-out>${I('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/>')}Se déconnecter</button>` : ''}<div id="who">${NET.on ? `${esc(meU().name)} · ${esc((TEAM[team()] || [''])[0])}` : 'Mode démo'}</div>`;
-  $('#h1').textContent = TABS[ui.tab][0]; document.title = `${TABS[ui.tab][0]} · VoisiDrop Admin`; live();
+  $('#side').innerHTML = `<div class="brand"><img src="icons/icon-192.png" alt="">Yadurab</div>${Object.entries(TABS).map(([k, [l, i]]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}${l}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</button>`).join('')}<div class="sp"></div><a href="site/">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir le site</a><a href="index.html?app">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir l'app</a>${NET.on ? `<button data-out>${I('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/>')}Se déconnecter</button>` : ''}<div id="who">${NET.on ? `${esc(meU().name)} · ${esc((TEAM[team()] || [''])[0])}` : 'Mode démo'}</div>`;
+  $('#h1').textContent = TABS[ui.tab][0]; document.title = `${TABS[ui.tab][0]} · Yadurab Admin`; live();
   $('#demo').innerHTML = NET.on ? '' : `<div class="demo"><span>${src === 'ex' ? '<b>Données d\'exemple.</b> Ces commerces, clients et ventes sont inventés pour te montrer l\'admin.' : '<b>Données de l\'app dans ce navigateur.</b> Ce que tu changes ici change aussi dans l\'app ouverte à côté.'}</span><button class="btn s" data-src="${src === 'ex' ? 'app' : 'ex'}">${src === 'ex' ? 'Voir les données de l\'app' : 'Voir les données d\'exemple'}</button>${NET.demo ? '<button class="btn" data-real>Quitter la démo</button>' : ''}</div>`;
   VIEW[ui.tab]();
   const a = document.activeElement; if (ui.open && !($('#drawer').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) { const y = $('#drawer').scrollTop; drawD(); $('#drawer').scrollTop = y; }
@@ -380,7 +380,7 @@ document.addEventListener('click', async e => {
     const w = await ask(t, m, {ok, field:d.shop === 'active' ? '' : d.shop === 'fix' ? 'Ce qu\'il faut corriger, envoyé au commerçant' : 'Raison envoyée au commerçant', danger:!/active|fix/.test(d.shop), need:d.shop === 'fix'}); if (w !== null) act({o:'adm_shop', id, status:d.shop, why:w}, 'C\'est fait, le commerçant est prévenu.'); return;
   }
   if (d.boost) return act({o:'adm_boost', id, on:d.boost === '1'}, d.boost === '1' ? 'Boost activé.' : 'Boost arrêté.');
-  if (d.user) { const w = await ask(d.user === 'suspended' ? 'Suspendre ce compte ?' : 'Réactiver ce compte ?', d.user === 'suspended' ? `${x.name} ne pourra plus utiliser VoisiDrop.` : `${x.name} pourra de nouveau se connecter.`, {danger:d.user === 'suspended'}); if (w !== null) act({o:'adm_user', id, status:d.user}, 'Compte mis à jour.'); return; }
+  if (d.user) { const w = await ask(d.user === 'suspended' ? 'Suspendre ce compte ?' : 'Réactiver ce compte ?', d.user === 'suspended' ? `${x.name} ne pourra plus utiliser Yadurab.` : `${x.name} pourra de nouveau se connecter.`, {danger:d.user === 'suspended'}); if (w !== null) act({o:'adm_user', id, status:d.user}, 'Compte mis à jour.'); return; }
   if ('refund' in d) { const p = x.status === 'pending', w = await ask(p ? 'Annuler cette réservation ?' : 'Rembourser ce client ?', `${eur(amt(x))} pour la réservation ${x.code}. Le paiement est simulé. Cette action ne s'annule pas.`, {ok:p ? 'Annuler la réservation' : 'Rembourser'}); if (w !== null) act({o:p ? 'adm_void' : 'adm_refund', id}, 'C\'est fait, le client est prévenu.'); return; }
   if ('offdel' in d) { const w = await ask('Retirer cette offre ?', 'Les clients ne la verront plus. Les réservations déjà faites restent valables.', {ok:'Retirer'}); if (w !== null && await act({o:'adm_offer_del', id}, 'Offre retirée.')) closeD(); return; }
   if (d.write) { const w = await ask(`Écrire à ${userN(d.write)}`, 'Le message arrive dans la cloche de l\'app.', {ok:'Envoyer', field:'Message', danger:false}); if (w) act({o:'adm_message', to:d.write, text:w}, 'Message envoyé.'); return; }
