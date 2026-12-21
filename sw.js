@@ -1,7 +1,7 @@
-/* Yadurab hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
-const CACHE = 'voisidrop-4.1';
+/* Hopdurab hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
+const CACHE = 'voisidrop-4.2';
 const PAGE = './index.html';
-const LOCAL = ['api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'site/', 'site/lang.js', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+const LOCAL = ['ouverture.js', 'api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'conditions.html', 'mentions.html', 'site/', 'site/lang.js', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'site/plus.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`), ...['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `site/lang/${l}.js`)];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
@@ -47,9 +47,9 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.pathname.endsWith('version.json')) return;
   /* Le site et l'admin ont leurs propres pages : jamais celle de l'app à leur place */
-  if (u.origin === location.origin && (/\/(admin|confidentialite)\.html$/.test(u.pathname) || u.pathname.includes('/site/'))) { e.respondWith(lang(u)); return; }
+  if (u.origin === location.origin && (/\/(admin|confidentialite|conditions|mentions)\.html$/.test(u.pathname) || u.pathname.includes('/site/') || /\/(commerce|ville)\//.test(u.pathname))) { e.respondWith(lang(u)); return; }
   if (e.request.mode === 'navigate') { e.respondWith(page(e.request)); return; }
-  if (u.origin === location.origin && (u.pathname.includes('/lang/') || /\/(api|config|admin)\.js$/.test(u.pathname))) { e.respondWith(lang(u)); return; }
+  if (u.origin === location.origin && (u.pathname.includes('/lang/') || /\/(api|config|admin|ouverture)\.js$/.test(u.pathname))) { e.respondWith(lang(u)); return; }
   if (u.origin === location.origin || LIBS.includes(u.href)) {
     e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(r => r || fetch(e.request)));
   }
@@ -58,12 +58,12 @@ self.addEventListener('fetch', e => {
 /* Notification reçue, même app fermée */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (x) {}
-  e.waitUntil(self.registration.showNotification('Yadurab', {body: (d.b || '').replace(/VoisiDrop/g, 'Yadurab') || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site'}}));
+  e.waitUntil(self.registration.showNotification('Hopdurab', {body: (d.b || '').replace(/VoisiDrop|Yadurab/g, 'Hopdurab') || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site'}}));
 });
 self.addEventListener('notificationclick', e => {
-  e.notification.close(); const site = (e.notification.data || {}).site, base = self.registration.scope;
+  e.notification.close(); const nd = e.notification.data || {}, site = !!nd.site, base = self.registration.scope;
   e.waitUntil((async () => {
-    for (const w of await self.clients.matchAll({type: 'window', includeUncontrolled: true})) { const p = w.url.slice(base.length); if (w.url.startsWith(base) && !/^(admin|confidentialite)/.test(p) && p.startsWith('site/') === site) { w.postMessage({vd: 'inbox'}); return w.focus(); } }
-    return self.clients.openWindow(base + (site ? 'site/#/compte/msg' : 'index.html?app&msg'));
+    for (const w of await self.clients.matchAll({type: 'window', includeUncontrolled: true})) { const p = w.url.slice(base.length); if (w.url.startsWith(base) && !/^(admin|confidentialite|conditions|mentions|commerce|ville)/.test(p) && p.startsWith('site/') === site) { w.postMessage({vd: nd.tk ? 'ticket' : 'inbox'}); return w.focus(); } }
+    return self.clients.openWindow(base + (site ? 'site/#/compte/msg' : nd.tk ? 'index.html?app' : 'index.html?app&msg'));
   })());
 });

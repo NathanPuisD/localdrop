@@ -1,4 +1,4 @@
-# Yadurab
+# Hopdurab
 
 Les invendus de ton quartier, à prix cassés. App pour téléphone et ordinateur. Sans base en ligne, elle marche en démo, avec une sauvegarde sur l'appareil.
 
@@ -15,9 +15,9 @@ Les invendus de ton quartier, à prix cassés. App pour téléphone et ordinateu
 1. Ouvre l'adresse dans **Safari**.
 2. Touche **Partager**, puis **Sur l'écran d'accueil**, puis **Ajouter**.
 
-L'app s'ouvre en plein écran avec l'icône Yadurab.
+L'app s'ouvre en plein écran avec l'icône Hopdurab.
 
-Note : l'app s'est appelée LocalDrop, puis VoisiDrop. Les clés internes (`voisidrop.*`, `localdrop.v1`, le préfixe `VOISIDROP:` des QR codes) gardent ces noms exprès, pour ne déconnecter personne. L'adresse et le dépôt GitHub gardent le nom `localdrop` pour ne pas casser l'app déjà installée.
+Note : l'app s'est appelée LocalDrop, VoisiDrop, puis Yadurab. Les clés internes (`voisidrop.*`, `localdrop.v1`, le préfixe `VOISIDROP:` des QR codes) gardent ces noms exprès, pour ne déconnecter personne. L'adresse et le dépôt GitHub gardent le nom `localdrop` pour ne pas casser l'app déjà installée.
 
 ## Mises à jour
 
@@ -64,5 +64,23 @@ Base déjà installée ? Colle seulement `supabase/ajout-site.sql`, puis **Run**
 2. Dans **Edge Functions > Deploy a new function > Via Editor**, donne le nom `notif`, remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**. Aucun secret à remplir.
 3. Dans l'app : **Profil > Paramètres > Notifications > Activer**. Sur iPhone, il faut iOS 16.4 ou plus et l'app ajoutée à l'écran d'accueil.
 
+### E-mails de suivi des inscriptions (facultatif)
+
+Le commerçant reçoit un e-mail à chaque étape : demande reçue, à corriger, acceptée, refusée.
+
+1. Colle `supabase/ajout-site.sql` dans **SQL Editor**, puis redéploie la fonction `notif`.
+2. Crée un compte sur Brevo, valide ton adresse d'envoi et crée une clé API.
+3. Dans **Edge Functions > Secrets**, ajoute `BREVO_KEY` (la clé) et `MAIL_FROM` (l'adresse). Ne mets jamais la clé dans le code.
+
+Brevo peut aussi envoyer les codes de connexion : **Authentication > Emails > SMTP Settings**.
+
 À tester avec de faux comptes avant tout vrai client. Le paiement est simulé.
 Avant l'ouverture au public : remettre **Confirm Email** et brancher un vrai service d'envoi d'e-mails (SMTP).
+
+## Pages pour Google (commerces et villes)
+
+`tools/pages.mjs` fabrique `commerce/`, `ville/` et `sitemap.xml` à partir des commerces actifs. `.github/workflows/pages.yml` le lance trois fois par jour. Ne pas modifier ces pages à la main : elles sont refaites. Quand le nom de domaine sera acheté, changer `BASE` dans `tools/pages.mjs` et les adresses en haut de `site/index.html`.
+
+## Juridique
+
+`mentions.html`, `conditions.html` et `confidentialite.html`. Les passages surlignés en rose sont à compléter, puis à faire relire avant l'ouverture au public.

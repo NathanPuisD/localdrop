@@ -1,0 +1,30 @@
+# Refait les pages par commerce et par ville, trois fois par jour, seulement si quelque chose a changé.
+name: Pages par commerce et par ville
+on:
+  schedule:
+    - cron: '17 5,11,17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: pages-commerces
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/pages.mjs
+      - name: Enregistrer et publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A commerce ville sitemap.xml tools/villes.json
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Pages par commerce et par ville"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"

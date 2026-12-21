@@ -1,4 +1,4 @@
-/* Yadurab, les langues du site. Le site est écrit en français ; un fichier lang/xx.js par langue traduit ce qui s'affiche.
+/* Hopdurab, les langues du site. Le site est écrit en français ; un fichier lang/xx.js par langue traduit ce qui s'affiche.
    {} = un nombre, une heure ou un prix ; {*} = un texte libre. Ce qui n'est pas traduit reste en français. */
 window.VDL = (() => {
   const LANGS = {fr:['Français', 'fr-FR'], en:['English', 'en-GB'], es:['Español', 'es-ES'], it:['Italiano', 'it-IT'], de:['Deutsch', 'de-DE'], pt:['Português', 'pt-PT'], nl:['Nederlands', 'nl-NL'], pl:['Polski', 'pl-PL'], tr:['Türkçe', 'tr-TR'], ar:['العربية', 'ar-EG-u-nu-latn']};

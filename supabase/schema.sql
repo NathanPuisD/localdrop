@@ -1,4 +1,4 @@
--- Yadurab 3.0 : la base commune (Supabase / Postgres)
+-- Hopdurab 3.0 : la base commune (Supabase / Postgres)
 -- À coller en entier dans Supabase > SQL Editor > New query, puis Run. Peut être relancé sans perdre de données.
 --
 -- Principe de sécurité : les tables sont dans le schéma privé « vd », invisible depuis internet.
@@ -222,12 +222,26 @@ begin
   return pid;
 end $$;
 
+-- Alertes : le commerce suivi, ou une demande sur mesure écrite par le site (voir site/plus.js)
+-- a_catégorie_centimes_heure_régime_lat_lng, positions en centièmes de degré, x = peu importe
+create or replace function vd.want(w text, s vd.shops, o jsonb) returns boolean language sql stable as $$
+  select case when w = s.id then true
+    when w !~ '^a_[a-z]+_([0-9]{1,6}|x)_([0-9]{4}|x)_[a-z]+_(-?[0-9]{1,5}_-?[0-9]{1,5}|x_x)$' then false
+    else (select (q[2] = 'x' or q[2] = o ->> 'cat')
+      and coalesce(vd.num(o, 'price') * 100 <= nullif(q[3], 'x')::numeric, true)
+      and (q[4] = 'x' or o ->> 'to' > left(q[4], 2) || ':' || right(q[4], 2))
+      and (q[5] = 'x' or coalesce(o -> 'tags', '[]'::jsonb) ? q[5])
+      and (q[6] = 'x' or coalesce(12742 * asin(least(1, sqrt(
+        power(sin(radians(s.lat::float8 - nullif(q[6], 'x')::float8 / 100) / 2), 2)
+        + cos(radians(nullif(q[6], 'x')::float8 / 100)) * cos(radians(s.lat::float8)) * power(sin(radians(s.lng::float8 - nullif(q[7], 'x')::float8 / 100) / 2), 2)))) <= 6, false))
+      from (select string_to_array(w, '_') q) z) end $$;
+
 create or replace function vd.put_offer(s vd.shops, o jsonb, d text) returns void language plpgsql as $$
 declare p numeric := round(vd.num(o, 'price'), 2); x numeric := round(vd.num(o, 'old'), 2); q int := vd.num(o, 'qty')::int; c record;
 begin
   if vd.txt(o, 'title', 60) = '' then raise exception 'Donne un nom au produit.'; end if;
   if p is null or x is null or p <= 0 or x > 2000 then raise exception 'Indique les deux prix.'; end if;
-  if p >= x then raise exception 'Le prix Yadurab doit être plus bas que le prix normal.'; end if;
+  if p >= x then raise exception 'Le prix Hopdurab doit être plus bas que le prix normal.'; end if;
   if q is null or q < 1 or q > 99 then raise exception 'La quantité doit être entre 1 et 99.'; end if;
   if not vd.is_hm(o ->> 'from') or not vd.is_hm(o ->> 'to') or o ->> 'from' >= o ->> 'to' then raise exception 'L''heure de fin doit être après l''heure de début.'; end if;
   if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
@@ -235,7 +249,7 @@ begin
   values (vd.ident(o ->> 'id'), s.id, o ->> 'cat', vd.txt(o, 'title', 60), vd.txt(o, 'desc', 160), x, p, q, q, d, o ->> 'from', o ->> 'to',
     vd.words(o -> 'tags', 4), vd.words(o -> 'allerg', 14), case when exists (select 1 from vd.photos where id = o ->> 'photo' and kind = 'offer') then o ->> 'photo' end, vd.ms());
   if s.status = 'active' and not vd.closed(s, d) then
-    for c in select id from vd.users where alerts ? s.id and status = 'active' loop
+    for c in select id from vd.users where status = 'active' and exists (select 1 from jsonb_array_elements_text(alerts) w where vd.want(w, s, o)) loop
       perform vd.notify(c.id, s.name || ' vient de publier : ' || vd.txt(o, 'title', 60), o ->> 'id');
     end loop;
   end if;
@@ -319,7 +333,7 @@ begin
   elsif b.pay = 'authorized' and b.status = 'noshow' then update vd.bookings set pay = 'captured', captured_at = vd.ms() where id = b.id; end if;
   update vd.issues set status = case when ok then 'refunded' else 'refused' end, closed_by = who, closed_at = vd.ms(), answer = left(btrim(coalesce(decide.answer, '')), 500) where id = iid;
   perform vd.notify(i.user_id, case when ok then 'Ta demande est acceptée : ' || vd.fr(b.amount) || ' rendus.' else 'Ta demande a été refusée : ' || b.title end);
-  if btrim(coalesce(answer, '')) <> '' then perform vd.notify(i.user_id, 'Yadurab : ' || left(btrim(answer), 500)); end if;
+  if btrim(coalesce(answer, '')) <> '' then perform vd.notify(i.user_id, 'Hopdurab : ' || left(btrim(answer), 500)); end if;
   perform vd.say(u, 'Problème ' || b.code || ' : ' || case when ok then 'remboursé' else 'refusé' end, b.id);
 end $$;
 
@@ -345,6 +359,13 @@ begin
       g = case when p ? 'g' and jsonb_typeof(p -> 'g') = 'object' and length((p -> 'g')::text) < 500 then p -> 'g' else g end
     where id = u.id; return;
   elsif k = 'read' then update vd.messages set read = true where user_id = u.id and not read; return;
+  -- Formulaire de contact du site : l'équipe le lit dans le journal et dans ses messages, puis répond avec « Écrire »
+  elsif k = 'contact' then
+    t := vd.txt(p, 'text', 900);
+    if length(t) < 5 then raise exception 'Écris ton message.'; end if;
+    if (select count(*) from vd.log where who = u.email and what like 'Contact : %' and at > n - 86400000) >= 5 then raise exception 'Tu as déjà envoyé 5 messages aujourd''hui. Réessaie demain.'; end if;
+    perform vd.say(u, 'Contact : ' || t, u.id::text);
+    for x in select * from vd.users where role = 'admin' and status = 'active' and team in ('owner', 'manager', 'support') loop perform vd.notify(x.id, 'Message de ' || u.name || ' (' || u.email || ') : ' || left(t, 300)); end loop; return;
   elsif k = 'ref' then
     select * into x from vd.users where code = upper(btrim(coalesce(o ->> 'code', '')));
     if not found then raise exception 'Code de parrainage introuvable.'; end if;
@@ -533,7 +554,7 @@ begin
     end if;
     return;
 
-  -- ===== Équipe Yadurab =====
+  -- ===== Équipe Hopdurab =====
   elsif u.role = 'admin' then
     if k in ('adm_shop', 'adm_shop_edit', 'adm_offer_del', 'adm_boost') then
       if not vd.can(u, 'shops') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
@@ -541,7 +562,7 @@ begin
         update vd.offers set gone = true where id = i returning * into f;
         if not found then raise exception 'Offre introuvable.'; end if;
         perform vd.say(u, 'Offre retirée : ' || f.title, f.shop_id);
-        perform vd.notify((select owner from vd.shops where id = f.shop_id), 'Yadurab a retiré ton offre : ' || f.title); return;
+        perform vd.notify((select owner from vd.shops where id = f.shop_id), 'Hopdurab a retiré ton offre : ' || f.title); return;
       end if;
       select * into s from vd.shops where id = i;
       if not found then raise exception 'Commerce introuvable.'; end if;
@@ -576,7 +597,7 @@ begin
       perform vd.give_back(b, 'admin');
       if b.status = 'pending' then perform vd.freed(b.offer_id); end if;
       perform vd.say(u, case when b.status = 'pending' then 'Réservation annulée : ' || b.code else 'Remboursement ' || b.code || ' : ' || vd.fr(b.amount) end, i);
-      perform vd.notify(b.user_id, 'Yadurab t''a remboursé ' || vd.fr(b.amount) || ' : ' || b.title); return;
+      perform vd.notify(b.user_id, 'Hopdurab t''a remboursé ' || vd.fr(b.amount) || ' : ' || b.title); return;
     elsif k in ('adm_review', 'adm_issue') then
       if not vd.can(u, 'reviews') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
       if k = 'adm_issue' then perform vd.decide(u, i, (o ->> 'ok')::boolean, 'admin', o ->> 'answer'); return; end if;
@@ -594,7 +615,7 @@ begin
       t := vd.txt(o, 'text', 500);
       if t = '' then raise exception 'Écris ton message.'; end if;
       for x in select * from vd.users where status = 'active' and role <> 'admin' and (o ->> 'to' = 'all' or role = o ->> 'to' or id::text = o ->> 'to') loop
-        perform vd.notify(x.id, 'Yadurab : ' || t); hit := hit + 1;
+        perform vd.notify(x.id, 'Hopdurab : ' || t); hit := hit + 1;
       end loop;
       if hit = 0 then raise exception 'Aucun destinataire.'; end if;
       perform vd.say(u, 'Message envoyé à ' || hit || ' compte' || case when hit > 1 then 's' else '' end || ' : ' || left(t, 120), 'message'); return;
@@ -828,6 +849,47 @@ create trigger ring after insert on vd.messages referencing new table as nouveau
 do $$ begin create extension if not exists pg_net; exception when others then raise notice 'pg_net : %', sqlerrm; end $$;
 do $$ begin create extension if not exists pg_cron; perform cron.schedule('voisidrop', '* * * * *', 'select vd.tick()'); exception when others then raise notice 'pg_cron : %', sqlerrm; end $$;
 
+-- ---------- E-mails de suivi d'une inscription de commerce ----------
+-- Envoyée, à corriger, acceptée, refusée. La fonction « notif » les envoie si la clé BREVO_KEY est remplie dans Supabase.
+create table if not exists vd.mails (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references vd.users (id) on delete cascade,
+  kind text not null, shop text not null, why text not null default '',
+  at bigint not null, taken bigint, tries int not null default 0
+);
+alter table vd.mails enable row level security;
+create or replace function vd.shop_mail() returns trigger language plpgsql security definer set search_path = vd, pg_temp as $$
+begin
+  if new.owner is null or new.status = 'suspended' then return null; end if;
+  if tg_op = 'UPDATE' then
+    if new.status = old.status or old.status = 'suspended' then return null; end if;
+  elsif new.status <> 'pending' then return null; end if;
+  insert into vd.mails (user_id, kind, shop, why, at) values (new.owner, new.status, new.name, new.why, vd.ms());
+  delete from vd.mails where at < vd.ms() - 604800000;
+  begin
+    perform net.http_post(url := 'https://ihtflfmzudcapspaaisy.supabase.co/functions/v1/notif', body := '{}'::jsonb,
+      headers := '{"Content-Type": "application/json", "apikey": "sb_publishable_Sn-_89F__ZVZhwvH-tn-wA_rddFdu7n"}'::jsonb, timeout_milliseconds := 8000);
+  exception when others then raise warning 'réveil des e-mails : %', sqlerrm; end;
+  return null;
+exception when others then raise warning 'e-mails : %', sqlerrm; return null; -- un e-mail raté ne bloque jamais une validation
+end $$;
+drop trigger if exists shop_mail on vd.shops;
+create trigger shop_mail after insert or update of status on vd.shops for each row execute function vd.shop_mail();
+-- Réservé à « notif » : les e-mails des dernières 24 heures, trois essais au plus
+create or replace function public.vd_mail_take() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+declare r jsonb;
+begin
+  with m as (
+    update vd.mails x set taken = vd.ms(), tries = x.tries + 1 where x.id in (select y.id from vd.mails y
+      where y.tries < 3 and y.at > vd.ms() - 86400000 and coalesce(y.taken, 0) < vd.ms() - 600000 order by y.id limit 50 for update skip locked)
+    returning x.id, x.user_id, x.kind, x.shop, x.why)
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'to', w.email, 'name', w.name, 'kind', m.kind, 'shop', m.shop, 'why', m.why) order by m.id), '[]'::jsonb) into r
+  from m join vd.users w on w.id = m.user_id and w.status = 'active';
+  return r;
+end $$;
+create or replace function public.vd_mail_done(ids jsonb) returns void language sql security definer set search_path = vd, pg_temp as $$
+  delete from vd.mails where id in (select jsonb_array_elements_text(ids)::bigint) $$;
+
 -- ---------- Quartiers recherchés : arrondi à 1 km environ, sans savoir qui cherche ----------
 create or replace function public.vd_seek(lat double precision, lng double precision) returns void language plpgsql security definer set search_path = vd, pg_temp as $$
 declare y numeric := round(vd_seek.lat::numeric, 2); x numeric := round(vd_seek.lng::numeric, 2); jour text := vd.today();
@@ -838,7 +900,7 @@ begin
 end $$;
 create or replace function public.vd_demand() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
 begin
-  if not vd.can(vd.me(), 'read') then raise exception 'Réservé à l''équipe Yadurab.'; end if;
+  if not vd.can(vd.me(), 'read') then raise exception 'Réservé à l''équipe Hopdurab.'; end if;
   return (select coalesce(jsonb_agg(jsonb_build_object('lat', z.lat, 'lng', z.lng, 'n', z.tot) order by z.tot desc), '[]'::jsonb) from (
     select dm.lat, dm.lng, sum(dm.n) tot from vd.demand dm where dm.day >= to_char(vd.loc() - interval '60 days', 'YYYY-MM-DD') group by dm.lat, dm.lng order by 3 desc limit 800) z);
 end $$;
@@ -853,6 +915,8 @@ revoke all on function public.vd_public(), public.vd_public_photos(jsonb) from p
 grant execute on function public.vd_public(), public.vd_public_photos(jsonb) to anon, authenticated;
 revoke all on function public.vd_push_take(), public.vd_push_drop(jsonb), public.vd_push_keys(text, jsonb), public.vd_seek(double precision, double precision), public.vd_demand() from public, anon, authenticated;
 grant execute on function public.vd_push_take(), public.vd_push_drop(jsonb), public.vd_push_keys(text, jsonb) to service_role;
+revoke all on function public.vd_mail_take(), public.vd_mail_done(jsonb) from public, anon, authenticated;
+grant execute on function public.vd_mail_take(), public.vd_mail_done(jsonb) to service_role;
 grant execute on function public.vd_seek(double precision, double precision) to anon, authenticated;
 grant execute on function public.vd_demand() to authenticated;
 notify pgrst, 'reload schema';

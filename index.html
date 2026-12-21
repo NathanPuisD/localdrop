@@ -25,10 +25,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Yadurab">
+<meta name="apple-mobile-web-app-title" content="Hopdurab">
 <meta name="theme-color" content="#e8f0d9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d211a" media="(prefers-color-scheme: dark)">
-<title>Yadurab</title>
+<title>Hopdurab</title>
 <meta name="claude:search" content="Prototype d'application mobile anti-gaspillage au style iOS natif : les commerces de quartier publient leurs invendus du soir à prix réduit, les clients réservent et paient en ligne (paiement simulé, bloqué jusqu'au scan du QR code par le commerçant), puis laissent un avis vérifié. Liste ou carte, favoris, tri, étiquettes alimentaires, badges, historique. Espace commerçant avec scan du QR code, encaissement, commission, réponses aux avis. Fond vert pistache, cartes claires très arrondies, vert profond et rose.">
 <style>
 :root{color-scheme:light dark;
@@ -269,14 +269,7 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;st
 @keyframes pulse{40%{transform:scale(.95)}}
 .flash{animation:flash .7s ease}
 @keyframes flash{30%{box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 50%,transparent)}}
-#splash{position:fixed;inset:0;z-index:50;background:#dcebc4;display:grid;place-items:center;transition:opacity .35s ease}
-#splash.out{opacity:0;pointer-events:none}
-#splash .spwrap{display:grid;justify-items:center;gap:2px;margin-top:-30px}
-#splash b{margin-top:10px}
-#spsvg{width:min(66vw,250px);height:auto;overflow:visible}
-#spIn,#spSq,#spHouse{transform-box:fill-box;transform-origin:50% 100%}
-#splash .sptag{font-size:15px;color:#123a2a;opacity:.7;font-weight:600}
-#splash b{font-weight:700;font-size:26px;color:#123a2a;letter-spacing:-.01em}
+#splash{position:fixed;inset:0;z-index:50;background:#dcebc4;cursor:pointer}
 @keyframes fadeup{from{opacity:0;transform:translateY(8px)}}
 #auth{background:var(--bg)}
 .authin{max-width:420px;margin:0 auto;padding-bottom:24px}
@@ -306,7 +299,7 @@ input.otp{font-size:26px;letter-spacing:.4em;text-align:center;font-weight:600;f
 .setrow label{margin:0;font-size:16px;color:var(--ink)}
 .setrow input{width:100px;min-height:36px;padding:6px 10px;text-align:right;background:var(--fill);border-radius:8px}
 /* v1.8 : identité, photos, animations */
-h1,h2,.rnd,#splash b,.saved strong,.level .lv,.big,.tk-code{font-family:var(--f)}
+h1,h2,.rnd,.saved strong,.level .lv,.big,.tk-code{font-family:var(--f)}
 .alogo{background:none;width:84px;height:84px}
 .alogo svg{width:84px;height:84px;border-radius:21px;box-shadow:0 8px 24px rgb(0 0 0/.15)}
 .hero,.fph,.bph,.thumb{position:relative;overflow:hidden}
@@ -457,6 +450,16 @@ a.it.kv.lnk{color:var(--ink);justify-content:space-between}
 .issimg{width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:block;margin:8px 0}
 .imgbox{display:grid;place-items:center;margin-bottom:14px}
 .imgbox img{max-width:100%;max-height:56vh;border-radius:12px;box-shadow:0 4px 18px rgb(0 0 0/.18)}
+/* v4.2 : la goutte et le ticket en direct */
+.drop{display:block;overflow:visible;--dw:var(--pri);--dh:var(--surf)}.drop .d0{fill:var(--dw);opacity:.2}.drop .dw{fill:var(--dw);transition:transform 1.1s cubic-bezier(.3,.8,.3,1)}.drop .dh{fill:var(--dh)}
+.drop .wv{animation:wv 3.6s linear infinite}@keyframes wv{to{transform:translateX(-28px)}}
+.goalc{display:flex;align-items:center;gap:18px}.goalc .drop{width:92px;height:125px;flex:none}.goalc>div{flex:1;min-width:0;display:grid;gap:10px;justify-items:start}
+.cdb{display:flex;align-items:center;gap:14px;margin:12px 0 6px;padding:12px 16px;border-radius:22px;background:var(--fill)}.cdb .drop{width:34px;height:46px;flex:none;--dh:transparent}
+.cdb>div{display:grid}.cdb span{font-size:13.5px;opacity:.75}.cdb b{font-size:28px;line-height:1.1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.cdb.open{background:var(--acc);color:var(--acc-ink)}.cdb.open .drop{--dw:var(--acc-ink)}
+.gobar .drop{width:24px;height:33px;flex:none;--dw:var(--acc);--dh:transparent}.gobar .cd1{display:inline}.gobar .cd1 b{display:inline;font-variant-numeric:tabular-nums}
+.gobar .gqr{width:44px;height:44px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:rgb(127 150 135/.25);color:inherit;cursor:pointer}.gobar .gqr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.fete{position:fixed;inset:0;z-index:2500;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;background:#123a2a;color:#eaf3dc;border:0;width:100%;font:inherit;cursor:pointer;animation:fin .3s ease}
+.fete .drop{width:min(52vw,230px);height:auto;--dw:#dcebc4;--dh:#123a2a}.fete .drop .dw{transition-duration:1.9s}.fete strong{font-size:40px;line-height:1.05;font-weight:600;letter-spacing:-.04em}.fete span{font-size:18px;opacity:.85}.fete.out{opacity:0;transition:opacity .35s}@keyframes fin{from{opacity:0}}
 .gbar{height:8px;border-radius:8px;background:var(--fill);overflow:hidden;margin-top:12px}
 .gbar i{display:block;height:100%;background:var(--green);border-radius:8px;transition:width .4s ease}
 .refcode{font-size:22px;font-weight:800;letter-spacing:.08em}
@@ -643,7 +646,7 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 /* Entrée */
 #auth .alogo svg{box-shadow:none}.authin h2{font-size:34px;line-height:1.05}
 #onb{background:var(--bg)}.slide h2,.empty,.authin h2{text-wrap:balance}.langsel{border-radius:18px}.slide .ill{border-radius:56px;width:min(60vw,230px)}.slide h2{font-size:34px;line-height:1.05;margin-top:22px}
-#splash b{font-weight:600;font-size:32px;letter-spacing:-.03em}
+
 .toast{border-radius:22px;padding:14px 18px;bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .gobar,.fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 
@@ -689,7 +692,7 @@ nav .badge{top:5px;left:auto;inset-inline-end:8px;background:var(--acc);color:va
 #bar,#install{display:none!important}
 header{padding:26px 24px 4px}main{padding:0 24px 60px}
 nav{top:0;bottom:0;left:max(0px,calc(50% - 660px));transform:none;width:212px;max-width:none;display:flex;flex-direction:column;gap:4px;padding:24px 12px;border-top:0;border-inline-end:.5px solid var(--sep);background:var(--surf)}
-nav::before{content:"Yadurab";font-weight:700;font-size:21px;padding:2px 12px 18px}
+nav::before{content:"Hopdurab";font-weight:700;font-size:21px;padding:2px 12px 18px}
 nav button{display:flex;align-items:center;gap:12px;font-size:15px;min-height:46px;padding:0 12px;border-radius:10px;text-align:start}
 nav button:hover{background:var(--fill)}nav button[aria-current=page]{background:var(--acc);color:var(--acc-ink);font-weight:600}
 nav .badge{position:static;margin-inline-start:auto}
@@ -713,22 +716,12 @@ button:hover,.card:hover{filter:brightness(.97)}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="spwrap">
-  <svg id="spsvg" viewBox="40 40 160 132">
-    <ellipse id="spShadow" cx="120" cy="166" rx="42" ry="6" fill="#123a2a" opacity=".15"/>
-    <g id="spIn"><g id="spSq">
-      <path transform="translate(42 26) scale(1.6)" d="M45.6 15.2Q48 11.6 50.4 15.2L66 38Q73 49 73 58A25 25 0 0 1 23 58Q23 49 30 38Z" fill="#123a2a"/>
-      <path transform="translate(42 26) scale(1.6)" d="M33 36q-4 6-5 12" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3" stroke-linecap="round"/>
-      <g id="spHouse"><g transform="translate(42 26) scale(1.6)"><rect x="53.4" y="44.6" width="3.6" height="7" rx=".8" fill="#dcebc4"/><path d="M34.5 55L47.9 43.2 61.3 55z" fill="#dcebc4" stroke="#dcebc4" stroke-width="2" stroke-linejoin="round"/><circle cx="37.4" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="42.6" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="47.9" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="53.2" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="58.4" cy="55.2" r="2.9" fill="#dcebc4"/><rect x="37.8" y="59.2" width="20.4" height="10.8" rx="1.2" fill="#dcebc4"/><path d="M45 70V65.2a3 3 0 0 1 6 0V70z" fill="#123a2a"/></g></g><g id="spSmoke"></g>
-    </g></g>
-    <g id="spFood"></g><g id="spSpark"></g>
-  </svg>
-  <b>Yadurab</b><span class="sptag">Les invendus de ton quartier</span>
-</div></div>
+<div id="splash" aria-hidden="true"></div>
+<script src="ouverture.js"></script>
 <div id="app">
 <div id="bar" aria-hidden="true"><span id="barTitle"></span></div>
 <div id="install" style="display:none;gap:10px;align-items:center;background:var(--surf);padding:10px 16px;font-size:14px;border-bottom:.5px solid var(--sep)">
-  <span style="flex:1">Installe Yadurab : touche <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</span>
+  <span style="flex:1">Installe Hopdurab : touche <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</span>
   <button id="installX" type="button" class="xbtn" aria-label="Masquer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <header class="z">
@@ -754,6 +747,7 @@ button:hover,.card:hover{filter:brightness(.97)}
           <option value="off">Réduction</option>
           <option value="rating">Mieux notés</option>
         </select>
+        <select id="km" aria-label="Rayon de recherche" hidden></select>
         <select id="diet" aria-label="Régime alimentaire">
           <option value="">Tous régimes</option>
           <option value="vege">Végétarien</option>
@@ -910,7 +904,7 @@ button:hover,.card:hover{filter:brightness(.97)}
       <div class="group checks" id="f-allerg"></div>
       <div class="two">
         <div><label for="f-old">Prix normal (€)</label><input id="f-old" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
-        <div><label for="f-price">Prix Yadurab (€)</label><input id="f-price" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
+        <div><label for="f-price">Prix Hopdurab (€)</label><input id="f-price" type="number" inputmode="decimal" min="0.5" step="0.1" required></div>
       </div>
       <div class="two">
         <div><label for="f-from">Retrait de</label><input id="f-from" type="time" value="18:30" required></div>
@@ -1017,7 +1011,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.1';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.2';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1092,7 +1086,7 @@ const ART = {
     + '<circle cx="56" cy="62" r="6" fill="#f2c06b"/><circle cx="56" cy="62" r="3" fill="#e5533c"/>'
 };
 const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;
-/* Logo Yadurab : une goutte avec une maison */
+/* Logo Hopdurab : une goutte avec une maison */
 const LOGO = '<svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#dcebc4"/><path d="M45.6 15.2Q48 11.6 50.4 15.2L66 38Q73 49 73 58A25 25 0 0 1 23 58Q23 49 30 38Z" fill="#123a2a"/><rect x="53.4" y="44.6" width="3.6" height="7" rx=".8" fill="#dcebc4"/><path d="M34.5 55L47.9 43.2 61.3 55z" fill="#dcebc4" stroke="#dcebc4" stroke-width="2" stroke-linejoin="round"/><circle cx="37.4" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="42.6" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="47.9" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="53.2" cy="55.2" r="2.9" fill="#dcebc4"/><circle cx="58.4" cy="55.2" r="2.9" fill="#dcebc4"/><rect x="37.8" y="59.2" width="20.4" height="10.8" rx="1.2" fill="#dcebc4"/><path d="M45 70V65.2a3 3 0 0 1 6 0V70z" fill="#123a2a"/></svg>';
 /* Photos d'exemple (Unsplash, licence libre) : si elles ne chargent pas, l'illustration reste */
 const PH = {o1:'1623334044303-241021148842', o2:'1554475659-9fd915c8f156', o3:'1598023696416-0193a0bcd302', o4:'1635774855717-0aec182f92cc', o5:'1574894709920-11b28e7367e3', o6:'1711513335836-d6a138f7a340', o7:'1505576633757-0ac1084af824'};
@@ -1115,14 +1109,14 @@ const EN = {
   "Essayer la démo":"Try the demo",
   "Quitter la démo":"Leave the demo",
   "Elle te servira à te connecter, sur le téléphone et sur l'ordinateur.":"You'll use it to sign in, on your phone and on your computer.",
-  "Celle de ton compte Yadurab.":"The one for your Yadurab account.",
-  "J'accepte que mes données servent à faire fonctionner Yadurab.":"I agree that my data is used to run Yadurab.",
+  "Celle de ton compte Hopdurab.":"The one for your Hopdurab account.",
+  "J'accepte que mes données servent à faire fonctionner Hopdurab.":"I agree that my data is used to run Hopdurab.",
   "Lire la page confidentialité":"Read the privacy page",
   "Rien reçu ? Regarde aussi dans les courriers indésirables.":"Nothing received? Check your spam folder too.",
   "Code envoyé. Regarde tes e-mails.":"Code sent. Check your email.",
   "Coche la case pour créer ton compte.":"Tick the box to create your account.",
   "Chargement de ton compte…":"Loading your account…",
-  "Connexion lente. Yadurab réessaie tout seul.":"Slow connection. Yadurab keeps trying by itself.",
+  "Connexion lente. Hopdurab réessaie tout seul.":"Slow connection. Hopdurab keeps trying by itself.",
   "Ta session a expiré : reconnecte-toi.":"Your session has expired: sign in again.",
   "E-mail ou mot de passe incorrect.":"Wrong email or password.",
   "Un compte existe déjà avec cet e-mail.":"An account already exists with this email.",
@@ -1251,7 +1245,7 @@ const EN = {
   "Notifications":"Notifications",
   "Activées sur cet appareil.":"On for this device.",
   "Reçois tes messages même quand l'app est fermée.":"Get your messages even when the app is closed.",
-  "Bloquées. Autorise Yadurab dans les réglages de ton téléphone.":"Blocked. Allow Yadurab in your phone settings.",
+  "Bloquées. Autorise Hopdurab dans les réglages de ton téléphone.":"Blocked. Allow Hopdurab in your phone settings.",
   "Ajoute d'abord l'app à ton écran d'accueil, puis ouvre-la depuis son icône.":"First add the app to your home screen, then open it from its icon.",
   "Cet appareil ne gère pas les notifications.":"This device does not support notifications.",
   "Désactiver":"Turn off",
@@ -1260,7 +1254,7 @@ const EN = {
   "Notifications activées.":"Notifications on.",
   "Notifications arrêtées.":"Notifications off.",
   "Notifications refusées. Tu peux les autoriser dans les réglages de ton appareil.":"Notifications refused. You can allow them in your device settings.",
-  "Les notifications ne sont pas encore ouvertes sur Yadurab.":"Notifications are not open on Yadurab yet.",
+  "Les notifications ne sont pas encore ouvertes sur Hopdurab.":"Notifications are not open on Hopdurab yet.",
   "Cet appareil refuse les notifications. Réessaie plus tard.":"This device refuses notifications. Try again later.",
   "Mes alertes et messages":"My alerts and messages",
   "Ouvrir un espace commerçant":"Open a merchant account",
@@ -1301,7 +1295,7 @@ const EN = {
   "Ton commerce est de nouveau ouvert.":"Your shop is open again.",
   "Cette langue sera chargée dès que tu auras internet.":"This language will load as soon as you are online.",
   "Les invendus de ton quartier":"Your neighbourhood's unsold food",
-  "Installe Yadurab : touche":"Install Yadurab: tap",
+  "Installe Hopdurab : touche":"Install Hopdurab: tap",
   "Partager":"Share",
   "puis":"then",
   "Sur l'écran d'accueil":"Add to Home Screen",
@@ -1321,6 +1315,10 @@ const EN = {
   "Réduction":"Discount",
   "Mieux notés":"Top rated",
   "Régime alimentaire":"Diet",
+"Rayon de recherche":"Search radius",
+"Toutes distances":"Any distance",
+"Aucune offre près de toi ce soir.":"No offers near you tonight.",
+"Voir plus loin":"Look further away",
   "Tous régimes":"All diets",
   "Végétarien":"Vegetarian",
   "Vegan":"Vegan",
@@ -1378,7 +1376,7 @@ const EN = {
   "Primeur":"Greengrocer",
   "Étiquettes alimentaires":"Food labels",
   "Prix normal (€)":"Regular price (€)",
-  "Prix Yadurab (€)":"Yadurab price (€)",
+  "Prix Hopdurab (€)":"Hopdurab price (€)",
   "Retrait de":"Pickup from",
   "Jusqu'à":"Until",
   "Aperçu : ce que verront les clients":"Preview: what customers will see",
@@ -1477,7 +1475,7 @@ const EN = {
   "Choisis un panier près de chez toi.":"Choose a bag near you.",
   "Voir les offres":"See offers",
   "Annulé par le commerce":"Cancelled by the shop",
-  "Annulé par Yadurab":"Cancelled by Yadurab",
+  "Annulé par Hopdurab":"Cancelled by Hopdurab",
   "Tes réservations passées apparaîtront ici, mois par mois.":"Your past bookings will appear here, month by month.",
   "Nouveau sauveur":"New saver",
   "Sauveur débutant":"Beginner saver",
@@ -1508,11 +1506,11 @@ const EN = {
   "Parrainer un ami":"Refer a friend",
   "+ Ajouter un commerce":"+ Add a shop",
   "En attente de validation.":"Awaiting approval.",
-  "L'équipe Yadurab vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.":"The Yadurab team is checking your shop. You can already prepare your offers: they will be visible once approved.",
+  "L'équipe Hopdurab vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.":"The Hopdurab team is checking your shop. You can already prepare your offers: they will be visible once approved.",
   "Inscription refusée.":"Registration refused.",
-  "Contacte le support Yadurab pour en savoir plus.":"Contact Yadurab support to find out more.",
+  "Contacte le support Hopdurab pour en savoir plus.":"Contact Hopdurab support to find out more.",
   "Commerce suspendu.":"Shop suspended.",
-  "Tes offres ne sont plus visibles. Contacte le support Yadurab.":"Your offers are no longer visible. Contact Yadurab support.",
+  "Tes offres ne sont plus visibles. Contacte le support Hopdurab.":"Your offers are no longer visible. Contact Hopdurab support.",
   "Paniers remis aujourd'hui":"Bags handed over today",
   "Encaissé":"Collected",
   "Tu reçois":"You receive",
@@ -1556,7 +1554,7 @@ const EN = {
   "Mon commerce":"My shop",
   "Publie, valide les retraits, encaisse.":"Post, confirm pickups, get paid.",
   "Administration":"Administration",
-  "Vue d'ensemble de Yadurab.":"Yadurab overview.",
+  "Vue d'ensemble de Hopdurab.":"Hopdurab overview.",
   "Chargement de la carte…":"Loading the map…",
   "La carte a besoin d'une connexion internet.":"The map needs an internet connection.",
   "Pas d'offre en ce moment.":"No offers right now.",
@@ -1597,7 +1595,7 @@ const EN = {
   "Pas encore d'avis pour ce commerce.":"No reviews for this shop yet.",
   "Les avis arrivent après chaque retrait validé.":"Reviews come in after each confirmed pickup.",
   "QR code indisponible sans connexion : donne le code ci-dessus.":"QR code unavailable offline: give the code instead.",
-  "Ce QR code n'est pas un code Yadurab.":"This QR code is not a Yadurab code.",
+  "Ce QR code n'est pas un code Hopdurab.":"This QR code is not a Hopdurab code.",
   "Préparation de la caméra…":"Starting the camera…",
   "Le scanner a besoin d'une connexion internet la première fois. Tape le code à la place.":"The scanner needs the internet the first time. Type the code instead.",
   "Place le QR code du client dans le cadre.":"Place the customer's QR code in the frame.",
@@ -1617,7 +1615,7 @@ const EN = {
   "Merci, ton avis est publié.":"Thanks, your review is posted.",
   "Écris ta réponse avant de la publier.":"Write your reply before posting it.",
   "Réponse publiée.":"Reply posted.",
-  "Avis signalé : l'équipe Yadurab va le vérifier.":"Review reported: the Yadurab team will check it.",
+  "Avis signalé : l'équipe Hopdurab va le vérifier.":"Review reported: the Hopdurab team will check it.",
   "Le commerçant ne te voit plus en route.":"The shop no longer sees you on the way.",
   "Le créneau a commencé : cette réservation ne peut plus être annulée.":"The pickup window has started: this booking can no longer be cancelled.",
   "Réservation annulée.":"Booking cancelled.",
@@ -1628,7 +1626,7 @@ const EN = {
   "Cette photo n'a pas pu être lue, essaie une autre.":"This photo could not be read, try another one.",
   "Donne un nom au produit.":"Give the product a name.",
   "Indique les deux prix.":"Enter both prices.",
-  "Le prix Yadurab doit être plus bas que le prix normal.":"The Yadurab price must be lower than the regular price.",
+  "Le prix Hopdurab doit être plus bas que le prix normal.":"The Hopdurab price must be lower than the regular price.",
   "La quantité doit être d'au moins 1.":"The quantity must be at least 1.",
   "L'heure de fin doit être après l'heure de début.":"The end time must be after the start time.",
   "Ce créneau est déjà passé : choisis une heure de fin plus tard.":"This window has already passed: choose a later end time.",
@@ -1653,8 +1651,8 @@ const EN = {
   "Afficher":"Show",
   "Les invendus de ton quartier, à prix réduit.":"Your neighbourhood's unsold food, at a reduced price.",
   "Vends tes invendus du soir et réduis le gaspillage.":"Sell your evening leftovers and cut waste.",
-  "Accès réservé à l'équipe Yadurab.":"Yadurab team only.",
-  "Bienvenue sur Yadurab":"Welcome to Yadurab",
+  "Accès réservé à l'équipe Hopdurab.":"Hopdurab team only.",
+  "Bienvenue sur Hopdurab":"Welcome to Hopdurab",
   "Espace commerçant":"Shop area",
   "Continuer avec Apple":"Continue with Apple",
   "Continuer avec Google":"Continue with Google",
@@ -1663,7 +1661,7 @@ const EN = {
   "Tu es commerçant ? Inscris ton commerce":"Own a shop? Register it",
   "‹ Espace client":"‹ Customer area",
   "Comptes d'exemple pour tester":"Sample accounts for testing",
-  "Équipe Yadurab":"Yadurab team",
+  "Équipe Hopdurab":"Hopdurab team",
   "Mode test : Apple et Google sont simulés, aucun e-mail n'est envoyé.":"Test mode: Apple and Google are simulated, no email is sent.",
   "Simulation : dans la vraie app, Face ID confirme ton identifiant Apple et ces informations sont remplies toutes seules.":"Simulation: in the real app, Face ID confirms your Apple ID and this information is filled in for you.",
   "Simulation : dans la vraie app, tu choisis ton compte Google et ces informations sont remplies toutes seules.":"Simulation: in the real app, you choose your Google account and this information is filled in for you.",
@@ -1698,7 +1696,7 @@ const EN = {
   "Ton quartier, ex. Centre-ville":"Your neighbourhood, e.g. City centre",
   "Quartier":"Neighbourhood",
   "C'est parti":"Let's go",
-  "Ce compte est suspendu. Contacte le support Yadurab.":"This account is suspended. Contact Yadurab support.",
+  "Ce compte est suspendu. Contacte le support Hopdurab.":"This account is suspended. Contact Hopdurab support.",
   "Aucun compte avec cet e-mail.":"No account with this email.",
   "Entre une adresse e-mail valide, ex. nom@exemple.fr.":"Enter a valid email address, e.g. name@example.com.",
   "Aucun compte administrateur avec cet e-mail.":"No administrator account with this email.",
@@ -1728,7 +1726,7 @@ const EN = {
   "Touche à nouveau pour confirmer. Cette action est définitive.":"Tap again to confirm. This can't be undone.",
   "Ton compte a été supprimé.":"Your account has been deleted.",
   "Inscris ton commerce":"Register your shop",
-  "L'équipe Yadurab vérifie chaque commerce avant de le rendre visible aux clients.":"The Yadurab team checks every shop before customers can see it.",
+  "L'équipe Hopdurab vérifie chaque commerce avant de le rendre visible aux clients.":"The Hopdurab team checks every shop before customers can see it.",
   "Nom du commerce":"Shop name",
   "ex. Boulangerie des Lilas":"e.g. Boulangerie des Lilas",
   "ex. 4 rue des Lilas":"e.g. 4 rue des Lilas",
@@ -1740,7 +1738,7 @@ const EN = {
   "Indique l'adresse du commerce.":"Enter the shop address.",
   "Le SIRET doit faire 14 chiffres.":"The SIRET number must have 14 digits.",
   "Cet IBAN n'a pas le bon format.":"This IBAN is not in the right format.",
-  "Demande envoyée : Yadurab va vérifier ton commerce.":"Request sent: Yadurab will check your shop.",
+  "Demande envoyée : Hopdurab va vérifier ton commerce.":"Request sent: Hopdurab will check your shop.",
   "Valeurs possibles : commission 0 à 50 %, Boost 0 à 100 €, 0 à 20 places.":"Allowed values: commission 0 to 50%, Boost €0 to €100, 0 to 20 slots.",
   "Réglages enregistrés.":"Settings saved.",
   "Actif":"Active",
@@ -1822,7 +1820,7 @@ const EN = {
   "Itinéraire à pied":"Walking directions",
   "Calendrier":"Calendar",
   "Ajouter au calendrier":"Add to calendar",
-  "Retrait Yadurab":"Yadurab pickup",
+  "Retrait Hopdurab":"Hopdurab pickup",
   "Commerce fermé":"Shop closed",
   "Panier non conforme":"Bag not as described",
   "Produit abîmé ou périmé":"Damaged or expired product",
@@ -1834,7 +1832,7 @@ const EN = {
   "Demande refusée":"Request refused",
   "Demande refusée.":"Request refused.",
   "Photo du problème":"Photo of the problem",
-  "Si tu n'es pas d'accord, ne fais rien : Yadurab tranchera.":"If you disagree, do nothing: Yadurab will decide.",
+  "Si tu n'es pas d'accord, ne fais rien : Hopdurab tranchera.":"If you disagree, do nothing: Hopdurab will decide.",
   "Problèmes signalés":"Reported problems",
   "Aucun message pour l'instant.":"No messages yet.",
   "Active l'alerte d'un commerce pour savoir quand il publie.":"Turn on a shop's alert to know when it posts.",
@@ -1845,7 +1843,7 @@ const EN = {
   "Signaler un problème":"Report a problem",
   "Explique en quelques mots":"Explain in a few words",
   "Ce qui s'est passé":"What happened",
-  "Le commerce ou Yadurab examine ta demande.":"The shop or Yadurab will review your request.",
+  "Le commerce ou Hopdurab examine ta demande.":"The shop or Hopdurab will review your request.",
   "Envoyer la demande":"Send request",
   "Image impossible à créer sans connexion. Réessaie avec internet.":"The image can't be created offline. Try again with internet.",
   "Nos invendus du soir":"Tonight's unsold food",
@@ -1948,8 +1946,8 @@ const EN = {
   "Mon impact":"My impact",
   "Partager l'image":"Share the image",
   "Image créée sur ton téléphone.":"Image created on your phone.",
-  "Rejoins-moi sur Yadurab pour vendre tes invendus du soir.":"Join me on Yadurab to sell your evening leftovers.",
-  "Rejoins-moi sur Yadurab : les invendus du quartier à prix cassés.":"Join me on Yadurab: local unsold food at low prices.",
+  "Rejoins-moi sur Hopdurab pour vendre tes invendus du soir.":"Join me on Hopdurab to sell your evening leftovers.",
+  "Rejoins-moi sur Hopdurab : les invendus du quartier à prix cassés.":"Join me on Hopdurab: local unsold food at low prices.",
   "Mon code":"My code",
   "Entre un code de parrainage.":"Enter a referral code.",
   "Code introuvable. En mode test, le parrain doit être sur ce téléphone.":"Code not found. In test mode, the referrer must be on this phone.",
@@ -1965,7 +1963,7 @@ const EN = {
   "Modèle rempli : vérifie les prix et coche les allergènes.":"Template filled in: check the prices and tick the allergens.",
   "Programmation supprimée.":"Schedule deleted.",
   "Partager ou imprimer":"Share or print",
-  "Format A4. Le QR code ouvre Yadurab.":"A4 format. The QR code opens Yadurab.",
+  "Format A4. Le QR code ouvre Hopdurab.":"A4 format. The QR code opens Hopdurab.",
   "Coche les allergènes, ou « Aucun de ces 14 allergènes ».":"Tick the allergens, or “None of these 14 allergens”.",
   "Ce panier est noté « Sans gluten » mais contient du gluten.":"This bag is labelled “Gluten-free” but contains gluten.",
   "Ce panier est noté « Vegan » mais contient un produit animal.":"This bag is labelled “Vegan” but contains an animal product.",
@@ -1977,7 +1975,18 @@ const EN = {
   "L'app te prévient si un panier en contient. Ces infos restent sur ton téléphone.":"The app warns you if a bag contains any. This information stays on your phone.",
   "M'alerter des prochains paniers":"Alert me about new bags",
   "Activé":"On",
-  "Désactivé":"Off"
+  "Désactivé":"Off",
+  "Retrait dans":"Pickup in",
+  "Retrait ouvert, encore":"Pickup open, time left",
+  "Créneau terminé":"Pickup time is over",
+  "Écran verrouillé":"Lock screen",
+  "Afficher mon QR code":"Show my QR code",
+  "Panier sauvé !":"Bag saved!",
+  "Ton QR code sur l'écran verrouillé":"Your QR code on the lock screen",
+  "Enregistrer l'image":"Save the image",
+  "Enregistre l'image, puis choisis-la comme fond d'écran verrouillé. Ne la montre qu'au commerçant.":"Save the image, then choose it as your lock screen wallpaper. Only show it to the shop.",
+  "Conditions d'utilisation":"Terms of use",
+  "Mentions légales":"Legal notice"
 };
 const ENR = [
   [/^(.+), ([^,]+), (\S*€\S*)$/, m => `${tr(m[1])}, ${m[2]}, ${m[3]}`],
@@ -2004,7 +2013,7 @@ const ENR = [
   [/^Aujourd'hui, (.+)$/, m => `Today, ${m[1]}`],
   [/^Afficher le QR code de (.+) en grand$/, m => `Show QR code ${m[1]} full size`],
   [/^Taille actuelle : environ (\d+) Ko(.*)\.$/, m => `Current size: about ${m[1]} KB${m[2] ? ', photos included' : ''}.`],
-  [/^Commission Yadurab \((.+) %\)$/, m => `Yadurab commission (${m[1]}%)`],
+  [/^Commission Hopdurab \((.+) %\)$/, m => `Hopdurab commission (${m[1]}%)`],
   [/^Commissions \((.+) %\)$/, m => `Commission (${m[1]}%)`],
   [/^Boost \((\d+) actifs?\)$/, m => `Boost (${m[1]} active)`],
   [/^(\S+)\/mois$/, m => `${m[1]}/month`],
@@ -2106,7 +2115,7 @@ const ENR = [
   [/^Un client signale un problème : code (.+)$/, m => `A customer reports a problem: code ${m[1]}`],
   [/^(.+) a annulé ta réservation : rien n'a été prélevé\.$/, m => `${m[1]} cancelled your booking: nothing was charged.`],
   [/^(.+) a rétabli ta réservation\.$/, m => `${m[1]} restored your booking.`],
-  [/^(?:Yadurab|VoisiDrop) t'a remboursé (.+) : (.+)$/, m => `Yadurab refunded you ${m[1]}: ${m[2]}`],
+  [/^(?:Hopdurab|Yadurab|VoisiDrop) t'a remboursé (.+) : (.+)$/, m => `Hopdurab refunded you ${m[1]}: ${m[2]}`],
   [/^Action impossible\. Réessaie\. \((.+)\)$/, m => `That didn't work. Try again. (${m[1]})`],
   [/^(.+) : ta fiche est à corriger\.( .+)?$/, m => `${m[1]}: your shop page needs a correction.${m[2] || ''}`],
   [/^À retirer avant (\S+) : (.+)$/, m => `Pick up before ${m[1]}: ${tr(m[2])}`]
@@ -2301,7 +2310,7 @@ function seed() {
 
 const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], favs:[], photos:{}, merchant:'', session:null, sort:'reco', zoom:1, onboarded:false, lang:'auto', v21:true});
 function load() {
-  try { const r = JSON.parse((localStorage.getItem(K) || 'null').replace(/VoisiDrop/g, 'Yadurab')); if (r && Array.isArray(r.shops)) return r; } catch (e) {}
+  try { const r = JSON.parse((localStorage.getItem(K) || 'null').replace(/VoisiDrop|Yadurab/g, 'Hopdurab')); if (r && Array.isArray(r.shops)) return r; } catch (e) {}
   return NET.on ? blank() : seed();
 }
 function save() {
@@ -2348,7 +2357,7 @@ function settle() {
 const DEMO = [
   {id:'u-client', role:'client', name:'Camille', email:'client@voisidrop.test', pw:'demo1234', quarter:'Centre-ville'},
   {id:'u-merch', role:'merchant', name:'Karim', email:'commerce@voisidrop.test', pw:'demo1234', shopIds:['s1', 's2']},
-  {id:'u-admin', role:'admin', name:'Équipe Yadurab', email:'admin@voisidrop.test', pw:'admin1234'}
+  {id:'u-admin', role:'admin', name:'Équipe Hopdurab', email:'admin@voisidrop.test', pw:'admin1234'}
 ];
 function cyrb(str) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -2481,6 +2490,9 @@ function buzz(el) {
   el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
 }
 
+/* « Près de toi » : dès que la position est connue, on ne garde que les commerces dans le rayon choisi (5 km au départ, 0 = partout) */
+const KMS = [1, 2, 5, 10, 20, 50], radius = () => S.km ?? 5;
+const nearMe = o => !S.me || !radius() || shopOf(o.shopId).dist <= radius() * 1000;
 function visibleOffers() {
   const boosted = S.shops.filter(s => s.boost).map(s => s.id).slice(0, MAX_BOOST);
   const q = ui.q.trim();
@@ -2495,7 +2507,7 @@ function visibleOffers() {
   return S.offers
     .filter(onSale)
     .filter(o => ui.qf.every(k => QF[k](o)))
-    .filter(o => !ui.shopF || o.shopId === ui.shopF)
+    .filter(o => ui.shopF ? o.shopId === ui.shopF : ui.cat === 'fav' || nearMe(o))
     .filter(o => ui.cat === 'all' || (ui.cat === 'fav' ? isFav(o.shopId) : o.cat === ui.cat))
     .filter(o => !ui.diet || (o.tags || []).includes(ui.diet))
     .filter(o => !q || VDFIND(q, o.title, o.desc, shopOf(o.shopId).name, CATS[o.cat].l, T(o.title), T(CATS[o.cat].l)))
@@ -2506,7 +2518,7 @@ function visibleOffers() {
 function renderChips() {
   const all = [['all','Tout'], ['fav', ICON.heart + 'Favoris'], ...Object.entries(CATS).map(([k, v]) => [k, v.l])];
   $('#chips').innerHTML = all.map(([k, l]) => `<button class="chip" data-cat="${k}" aria-pressed="${ui.cat === k}">${l}</button>`).join('');
-  $('#sort').value = S.sort; $('#diet').value = ui.diet; renderQf();
+  $('#sort').value = S.sort; $('#diet').value = ui.diet; $('#km').hidden = !S.me; $('#km').innerHTML = [...KMS, 0].map(k => `<option value="${k}" ${radius() === k ? 'selected' : ''}>${k ? (MILES ? fmtDist(k * 1000) : k + ' km') : 'Toutes distances'}</option>`).join(''); renderQf();
 }
 const skel = n => Array.from({length:n}, () => '<div class="sk"><i></i><div><b></b><b></b><b></b></div></div>').join('');
 /* Écrans vides illustrés : un dessin, un texte, et un bouton pour repartir */
@@ -2547,7 +2559,7 @@ function cardHtml(o, b, i, big) {
 
 function renderClient(anim) {
   const list = visibleOffers();
-  const live = S.offers.filter(o => onSale(o) && o.qty > 0).length;
+  const live = S.offers.filter(o => onSale(o) && o.qty > 0 && nearMe(o)).length;
   if (ui.tab === 'client') $('#hsub').textContent = live + ' offre' + (live > 1 ? 's' : '') + ' près de toi ce soir';
   $('#shopbarWrap').innerHTML = ui.shopF ? `<div class="shopbar"><span>${esc(shopOf(ui.shopF).name)}</span><button class="btn sec sm" data-shopf="">Tout voir</button></div>` : '';
   /* Carrousel « Ce soir près de toi » : les meilleures réductions encore disponibles */
@@ -2568,10 +2580,69 @@ function renderClient(anim) {
     : ui.cat === 'fav'
       ? (S.favs.length ? emptyBox('heart', 'Tes commerces favoris n\'ont pas d\'offre en ce moment.', '<button class="btn sm" data-cat="all">Voir toutes les offres</button>')
         : emptyBox('heart', 'Aucun favori pour l\'instant.<br>Touche le cœur d\'une offre pour suivre un commerce.', '<button class="btn sm" data-cat="all">Découvrir les offres</button>'))
+    : S.me && radius() && !ui.shopF && ui.cat !== 'fav' && !S.offers.some(o => onSale(o) && nearMe(o)) && S.offers.some(onSale) ? emptyBox('bag', 'Aucune offre près de toi ce soir.', '<button class="btn sm" data-x="far">Voir plus loin</button>')
     : ui.diet ? emptyBox('bag', 'Aucune offre « ' + TAGS[ui.diet].toLowerCase() + ' » pour le moment.', '<button class="btn sm" data-diet="">Voir tous les régimes</button>')
     : ui.cat !== 'all' || ui.shopF ? emptyBox('bag', 'Pas d\'offre ici pour le moment.', '<button class="btn sm" data-cat="all">Voir toutes les offres</button>')
     : emptyBox('bag', 'Aucune offre en ce moment.<br>Les commerces publient surtout en fin de journée.', '<button class="btn sm" data-refresh>Actualiser</button>');
   if (ui.view === 'map' || (map && WIDE.matches)) drawMarkers();
+}
+
+/* La goutte du logo, remplie de 0 à 1 */
+let dropN = 0;
+const dropY = p => (84 - 73 * Math.max(0, Math.min(1, p))).toFixed(1);
+const dropSvg = (p, house) => { const i = 'dp' + (++dropN); return `<svg class="drop" viewBox="20 10 56 76" aria-hidden="true"><clipPath id="${i}"><path d="M45.6 15.2Q48 11.6 50.4 15.2L66 38Q73 49 73 58A25 25 0 0 1 23 58Q23 49 30 38Z"/></clipPath><g clip-path="url(#${i})"><rect class="d0" x="20" y="10" width="56" height="76"/><g class="dw" style="transform:translateY(${dropY(p)}px)"><path class="wv" d="M20 0q7-3 14 0t14 0 14 0 14 0 14 0 14 0V90H20z"/></g></g>${house ? '<g class="dh"><path d="M34.5 56L48 43.5 61.5 56z"/><rect x="37.8" y="58.5" width="20.4" height="11.5" rx="1.2"/></g>' : ''}</svg>`; };
+/* Ticket en direct : temps avant l'ouverture du retrait, puis avant sa fin */
+function countOf(r) {
+  const d = new Date(), n = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(), a = toMin(r.from || '00:00') * 60, z = toMin(r.to) * 60, c = new Date(r.created), s0 = r.created && c.toDateString() === d.toDateString() ? c.getHours() * 3600 + c.getMinutes() * 60 : 0;
+  const k = n < a ? 'wait' : n < z ? 'open' : 'end', s = k === 'wait' ? a - n : k === 'open' ? z - n : 0;
+  return {k, l:{wait:'Retrait dans', open:'Retrait ouvert, encore', end:'Créneau terminé'}[k], t:k === 'end' ? '' : s >= 3600 ? dur(Math.ceil(s / 60)) : String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'), p:k === 'wait' ? Math.max(.04, 1 - s / Math.max(60, a - s0)) : 1};
+}
+const cdBox = r => { if (r.date !== today() || !r.from) return ''; const c = countOf(r); return `<div class="cdb ${c.k}" data-cd="${esc(r.id)}" data-k="${c.k}">${dropSvg(c.p)}<div><span>${c.l}</span><b data-nt role="timer">${c.t}</b></div></div>`; };
+setInterval(() => {
+  if (document.hidden) return; let flip = false;
+  document.querySelectorAll('[data-cd]').forEach(e => { const r = S.res.find(x => x.id === e.dataset.cd); if (!r) return; const c = countOf(r); if (c.k !== e.dataset.k) flip = true; e.querySelector('b[data-nt]').textContent = c.t; const w = e.querySelector('.dw'); if (w) w.style.transform = `translateY(${dropY(c.p)}px)`; });
+  if (flip && !typing('#v-res')) renderRes();
+}, 1000);
+/* Panier retiré : la goutte se remplit, une seule fois par panier */
+function fete() {
+  const u = me(); if (!u || u.role !== 'client') return;
+  let seen; try { seen = JSON.parse(localStorage.getItem('voisidrop.fete')); } catch (e) {}
+  const done = S.res.filter(r => isMine(r) && r.status === 'done').map(r => r.id), init = !Array.isArray(seen), fresh = init ? [] : S.res.filter(r => isMine(r) && r.status === 'done' && !seen.includes(r.id) && Date.now() - (r.doneAt || r.created) < 864e5);
+  if (!init && !fresh.length) return;
+  const ouv = $('#splash'); if (!init && (document.hidden || ouv && getComputedStyle(ouv).display !== 'none')) { if (!document.hidden) { clearTimeout(ui.feteT); ui.feteT = setTimeout(fete, 700); } return; }
+  try { localStorage.setItem('voisidrop.fete', JSON.stringify([...new Set([...(seen || []), ...done])].slice(-300))); } catch (e) {}
+  if (!fresh.length) return;
+  fresh.forEach(r => lockOff(r.id));
+  const goal = u.goal || 4, k = myImpact().month, f = document.createElement('button'); f.className = 'fete'; f.type = 'button';
+  f.innerHTML = `${dropSvg(Math.max(0, k - fresh.length) / goal, true)}<strong>Panier sauvé !</strong><span data-nt>${Math.min(k, 999)} / ${goal}</span>`;
+  const bye = () => { f.classList.add('out'); setTimeout(() => f.remove(), 360); };
+  f.addEventListener('click', bye); document.body.append(f); eachText(f, (n, a, v, set) => set(T(v)));
+  setTimeout(() => { f.querySelector('.dw').style.transform = `translateY(${dropY(k / goal)}px)`; try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} }, 450);
+  setTimeout(bye, 4200);
+}
+/* Écran verrouillé : une notification qui reste, et une image à mettre en fond d'écran */
+const lockReg = async () => 'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : null;
+async function lockOff(id) { try { const g = await lockReg(); if (g) (await g.getNotifications({tag:'tk-' + id})).forEach(n => n.close()); } catch (e) {} }
+async function lockOn(r) {
+  try {
+    const g = await lockReg(); if (!g || !('Notification' in window)) return;
+    if ((Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission) !== 'granted') return;
+    const s = shopOf(r.shopId), c = await ticketImg(r, 720, 360);
+    await g.showNotification(`${r.code} · ${s.name}`, {body:`${T('Retrait')} ${hm(r.from)}–${hm(r.to)} · ${s.addr}`, icon:'icons/icon-192.png', image:c.toDataURL('image/png'), tag:'tk-' + r.id, requireInteraction:true, silent:true, data:{tk:1}});
+  } catch (e) {}
+}
+async function ticketImg(r, w, h) {
+  const [c, g] = mkCanvas(w, h), wide = w > h, s = shopOf(r.shopId); await lib(LIB.qrgen);
+  const q = window.qrcode(0, 'M'); q.addData('VOISIDROP:' + r.code); q.make();
+  const n = q.getModuleCount(), box = wide ? h - 40 : 620, x0 = wide ? 20 : (w - box) / 2, y0 = wide ? 20 : 960, m = Math.floor((box - 60) / n), off = Math.floor((box - m * n) / 2);
+  if (!wide) { g.fillStyle = '#123a2a'; g.fillRect(0, 0, w, h); g.drawImage(await logoImg(), w / 2 - 65, 790, 130, 130); }
+  g.fillStyle = '#fff'; rbox(g, x0, y0, box, box, wide ? 28 : 56); g.fillStyle = '#123a2a';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect(x0 + off + j * m, y0 + off + i * m, m, m);
+  g.fillStyle = wide ? '#123a2a' : '#eaf3dc'; const cx = wide ? 530 : w / 2, mw = wide ? 340 : w - 160;
+  fitText(g, r.code.split('').join(' '), cx, wide ? 150 : 1700, wide ? 84 : 120, mw);
+  fitText(g, `${hm(r.from)}–${hm(r.to)}`, cx, wide ? 220 : 1800, wide ? 46 : 68, mw, 700);
+  fitText(g, s.name, cx, wide ? 280 : 1880, wide ? 34 : 50, mw, 600);
+  return c;
 }
 
 const LAB = {pending:'À retirer', done:'Récupéré', cancelled:'Annulé', noshow:'Non récupéré'};
@@ -2607,7 +2678,8 @@ function renderRes() {
       <div class="tk-top">${shopLogo(s)}<div style="min-width:0;flex:1"><div class="title">${esc(s.name)}</div><div class="meta" style="color:var(--ink);opacity:.7">${esc(s.addr)}</div></div><span class="st pending">${LAB.pending}</span></div>
       <div class="tk-mid">
         ${G.map(x => `<div class="title" style="font-size:17px">${x.qty} × ${esc(x.title)}</div>`).join('')}
-        <div class="meta">Retrait ${hm(r.from)}–${hm(r.to)}${o ? ' · ' + timerHtml(o) : ''}</div>
+        <div class="meta">Retrait ${hm(r.from)}–${hm(r.to)}</div>
+        ${cdBox(r)}
         <div class="pay" style="margin-top:4px">${payLabel(sumOf(G))}</div>
         ${s.note ? `<div class="meta snote">${ICON.info}<span data-nt>${esc(s.note)}</span></div>` : ''}
         ${r.coming ? `<div class="meta" style="margin-top:4px"><span class="coming">En route</span> Le commerçant sait que tu arrives.</div>` : ''}
@@ -2623,6 +2695,7 @@ function renderRes() {
         ${r.coming ? `<button class="btn sec sm" data-coming="${esc(r.id)}">Je ne viens plus tout de suite</button>` : ''}
         ${cc ? `<button class="btn danger sm" data-cancel="${esc(r.id)}">Annuler</button>` : ''}
         ${r.from ? `<button class="btn sec sm" data-x="ics" data-v="${esc(r.id)}">${CAL}Calendrier</button>` : ''}
+        ${r.from && r.date === today() ? `<button class="btn sec sm" data-x="lock" data-v="${esc(r.id)}">${QRI}Écran verrouillé</button>` : ''}
         ${G.map(x => issueBtn(x) ? `<span>${G.length > 1 ? `<span class="meta">${esc(x.title)}</span> ` : ''}${issueBtn(x)}</span>` : issueTxt(x)).join('')}
       </div>
       ${cc ? '' : `<p class="meta" style="text-align:center;margin:-4px 16px 14px">Le créneau a commencé : la réservation ne peut plus être annulée.</p>`}
@@ -2634,14 +2707,14 @@ function renderRes() {
   past.forEach(r => { const k = new Date(r.created).toLocaleDateString(LOC, {month:'long', year:'numeric'}); (months[k] = months[k] || []).push(r); });
   $('#history').innerHTML = past.length ? Object.entries(months).map(([m, rs], i) => `<p class="month" ${i ? '' : 'style="margin-top:0"'}>${m.charAt(0).toUpperCase() + m.slice(1)}</p><div class="group">` + rs.map(r => {
     const rv = S.reviews.find(v => v.resId === r.id);
-    const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par Yadurab' : LAB[r.status] || r.status;
+    const lab = r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par Hopdurab' : LAB[r.status] || r.status;
     const ho = S.offers.find(x => x.id === r.offerId), hs = shopOf(r.shopId), hc = ho ? ho.cat : hs.cat;
     return `<div class="it hist" style="--inset:76px"><div class="thumb" style="--c:${CATS[hc] ? CATS[hc].c : '#c9864f'}">${ho ? pic(ho, 120) : art(hc)}</div><div style="min-width:0"><div class="title">${r.qty} × ${esc(r.title)}</div><div class="meta">${esc(shopOf(r.shopId).name)} · ${new Date(r.created).toLocaleDateString(LOC, {weekday:'short', day:'numeric'})}</div>
       <div class="pay">${payLabel(r)}</div>${rv ? `<div style="margin-top:2px">${starsHtml(rv.stars)}</div>` : ''}${issueTxt(r)}${issueBtn(r)}</div>
       <div style="text-align:right"><div class="st ${r.status}">${lab}</div></div></div>`;
   }).join('') + '</div>').join('') : emptyBox('ticket', 'Tes réservations passées apparaîtront ici, mois par mois.');
 
-  renderGo();
+  renderGo(); fete();
   $('#nb').hidden = !(cur.length + toRate.length); $('#nb').textContent = cur.length + toRate.length;
 }
 
@@ -2709,10 +2782,10 @@ function renderPro() {
   sel.value = S.merchant;
   const shop = shopOf(S.merchant), sst = shop.status || 'active';
   $('#proBanner').innerHTML = sst === 'active' ? '' : `<div class="note">${ICON.info}<span>${{
-    pending:'<b style="color:var(--ink)">En attente de validation.</b> L\'équipe Yadurab vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.',
+    pending:'<b style="color:var(--ink)">En attente de validation.</b> L\'équipe Hopdurab vérifie ton commerce. Tu peux déjà préparer tes offres : elles seront visibles dès la validation.',
     fix:'<b style="color:var(--ink)">Ta fiche est à corriger.</b> <span data-nt>' + esc(shop.why || '') + '</span><br><a href="site/#/pro" style="color:inherit">Corriger ma fiche</a>',
-    refused:'<b style="color:var(--red)">Inscription refusée.</b> Contacte le support Yadurab pour en savoir plus.',
-    suspended:'<b style="color:var(--red)">Commerce suspendu.</b> Tes offres ne sont plus visibles. Contacte le support Yadurab.'}[sst] || ''}</span></div>`;
+    refused:'<b style="color:var(--red)">Inscription refusée.</b> Contacte le support Hopdurab pour en savoir plus.',
+    suspended:'<b style="color:var(--red)">Commerce suspendu.</b> Tes offres ne sont plus visibles. Contacte le support Hopdurab.'}[sst] || ''}</span></div>`;
   const t = today();
   const mine = S.res.filter(r => r.shopId === S.merchant && r.date === t);
   const done = mine.filter(r => r.status === 'done');
@@ -2724,7 +2797,7 @@ function renderPro() {
   $('#stats').innerHTML = [
     ['Paniers remis aujourd\'hui', items],
     ['Encaissé', eur(cashed)],
-    [`Commission Yadurab (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
+    [`Commission Hopdurab (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
     ['Tu reçois', eur(cashed - com), 'hl'],
     ['Bloqué en attente de retrait', eur(held)],
     ['Nourriture sauvée', '≈ ' + (items * KG_PER_ITEM).toFixed(1).replace('.', DEC) + ' kg']
@@ -2829,7 +2902,7 @@ const HEADS = {
   res:['Réservations', 'Montre ton QR code au comptoir.'],
   me:['Profil', 'Ton compte et tes réglages.'],
   pro:['Mon commerce', 'Publie, valide les retraits, encaisse.'],
-  admin:['Administration', 'Vue d\'ensemble de Yadurab.']
+  admin:['Administration', 'Vue d\'ensemble de Hopdurab.']
 };
 const ROLE_TABS = {client:['client', 'res', 'me'], merchant:['client', 'pro', 'me'], admin:['admin', 'client', 'me']};
 const HOME = {client:'client', merchant:'pro', admin:'admin'};
@@ -2918,7 +2991,7 @@ $('#locate').addEventListener('click', () => {
   toast('Recherche de ta position…');
   navigator.geolocation.getCurrentPosition(p => {
     const c = [p.coords.latitude, p.coords.longitude];
-    S.me = c; placeShops(c); save(); NET.seek(c);
+    S.me = c; placeShops(c); save(); NET.seek(c); renderChips();
     if (map) { map.setView(c, 16); drawMarkers(); }
     toast(NET.on ? 'Position trouvée : les distances sont à jour.' : 'Position trouvée : les commerces d\'exemple sont placés autour de toi.');
   }, () => toast('Position refusée ou introuvable. Autorise-la dans Réglages, Safari, Localisation.'), {enableHighAccuracy:true, timeout:10000});
@@ -3082,7 +3155,7 @@ function decode(src, w, h) {
 }
 function handleQR(text) {
   const m = /^(?:VOISIDROP|LOCALDROP):([A-Z0-9]{4})$/.exec(String(text).trim());
-  if (!m) { $('#scanMsg').textContent = 'Ce QR code n\'est pas un code Yadurab.'; return false; }
+  if (!m) { $('#scanMsg').textContent = 'Ce QR code n\'est pas un code Hopdurab.'; return false; }
   const err = validateCode(m[1]);
   if (err) { $('#scanMsg').textContent = err; return false; }
   closeScan();
@@ -3156,8 +3229,8 @@ function validateCode(raw) {
 
 async function share(o) {
   const s = shopOf(o.shopId);
-  const text = `${o.title} à ${eur(o.price)} au lieu de ${eur(o.old)} chez ${s.name}, retrait ce soir ${hm(o.from)}–${hm(o.to)}. Sur Yadurab : ${APP_URL}`;
-  try { if (navigator.share) { await navigator.share({title:'Yadurab', text}); return; } }
+  const text = `${o.title} à ${eur(o.price)} au lieu de ${eur(o.old)} chez ${s.name}, retrait ce soir ${hm(o.from)}–${hm(o.to)}. Sur Hopdurab : ${APP_URL}`;
+  try { if (navigator.share) { await navigator.share({title:'Hopdurab', text}); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Message copié : colle-le dans une conversation.'); }
   catch (e) { toast(text); }
@@ -3294,7 +3367,7 @@ document.addEventListener('click', e => {
   if (d.report) {
     const v = S.reviews.find(x => x.id === d.report); if (!v) return;
     v.reported = true; v.kept = false; logA(`Avis signalé par ${shopOf(v.shopId).name}`); save(); renderPro();
-    toast('Avis signalé : l\'équipe Yadurab va le vérifier.');
+    toast('Avis signalé : l\'équipe Hopdurab va le vérifier.');
     return;
   }
   if (d.adm) return admAction(d.adm, d.id);
@@ -3411,6 +3484,7 @@ function refresh() {
 
 $('#q').addEventListener('input', e => { ui.q = e.target.value; renderClient(false); });
 $('#sort').addEventListener('change', e => { S.sort = e.target.value; save(); renderClient(true); });
+$('#km').addEventListener('change', e => { S.km = +e.target.value; save(); renderClient(true); });
 $('#diet').addEventListener('change', e => { ui.diet = e.target.value; renderClient(true); });
 $('#shop').addEventListener('change', e => {
   if (e.target.value === '__new') { ui.newShop = true; renderPro(); scrollTo(0, 0); return; }
@@ -3467,7 +3541,7 @@ $('#pub').addEventListener('submit', e => {
   const old = +v('f-old'), price = +v('f-price'), qty = Math.round(+v('f-qty')), sch = $('#f-sch').checked, allerg = pickedAllerg(), tags = Object.keys(TAGS).filter(k => $('#f-t-' + k).checked);
   const err = !sch && isClosed(shopOf(S.merchant)) ? CLOSED_MSG : !v('f-title') ? 'Donne un nom au produit.'
     : !(old > 0 && price > 0) ? 'Indique les deux prix.'
-    : price >= old ? 'Le prix Yadurab doit être plus bas que le prix normal.'
+    : price >= old ? 'Le prix Hopdurab doit être plus bas que le prix normal.'
     : !(qty >= 1) ? 'La quantité doit être d\'au moins 1.'
     : v('f-to') <= v('f-from') ? 'L\'heure de fin doit être après l\'heure de début.'
     : !sch && toMin(v('f-to')) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.'
@@ -3566,8 +3640,8 @@ function drawAuth() {
   A.err = '';
   let h = '';
   if (A.step === 'home') {
-    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe Yadurab.'}[A.mode];
-    const t = {client:'Bienvenue sur Yadurab', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
+    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe Hopdurab.'}[A.mode];
+    const t = {client:'Bienvenue sur Hopdurab', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
     h = `<div class="alogo">${LOGO}</div>
       <h1 style="text-align:center;font-size:30px">${t}</h1>
       <p class="sub" style="text-align:center;margin:6px 0 24px">${sub}</p>
@@ -3598,7 +3672,7 @@ function drawAuth() {
       ${err}<button class="btn ${ap ? 'apple' : 'google'} full">${ap ? APPLE_SVG : GOOGLE_SVG}Continuer</button></form>`;
   } else if (A.step === 'email') {
     h = back + `<h2>${A.mode === 'admin' ? 'Connexion administrateur' : 'Ton adresse e-mail'}</h2>
-      <p class="meta">${NET.on ? (A.want === 'signup' ? 'Elle te servira à te connecter, sur le téléphone et sur l\'ordinateur.' : 'Celle de ton compte Yadurab.') : A.mode === 'admin' ? 'Un code de sécurité te sera demandé à chaque connexion.' : 'On regarde si tu as déjà un compte.'}</p>
+      <p class="meta">${NET.on ? (A.want === 'signup' ? 'Elle te servira à te connecter, sur le téléphone et sur l\'ordinateur.' : 'Celle de ton compte Hopdurab.') : A.mode === 'admin' ? 'Un code de sécurité te sera demandé à chaque connexion.' : 'On regarde si tu as déjà un compte.'}</p>
       <form data-f="email"><div class="group" style="margin-top:14px">${gi(`<input id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="nom@exemple.fr" aria-label="E-mail" value="${esc(A.email || '')}">`)}</div>
       ${err}<button class="btn full">Continuer</button></form>`;
   } else if (A.step === 'login') {
@@ -3616,7 +3690,7 @@ function drawAuth() {
         ${gi(`<input id="a-name" placeholder="Prénom" autocomplete="given-name" aria-label="Prénom" value="${esc(A.name || '')}">`)}
         ${gi(pwInput('a-pw', 'new-password', 'Mot de passe'))}
       </div><div id="pwm">${pwMeter('')}</div>
-      <div class="group checks" style="grid-template-columns:1fr;margin-top:12px"><label style="font-size:14px"><input type="checkbox" id="a-cgu">${NET.on ? `<span>J'accepte que mes données servent à faire fonctionner Yadurab.</span> <a href="confidentialite.html" target="_blank" rel="noopener">Lire la page confidentialité</a>` : 'J\'accepte les conditions d\'utilisation et la politique de confidentialité (exemples)'}</label></div>
+      <div class="group checks" style="grid-template-columns:1fr;margin-top:12px"><label style="font-size:14px"><input type="checkbox" id="a-cgu">${NET.on ? `<span>J'accepte que mes données servent à faire fonctionner Hopdurab.</span> <a href="confidentialite.html" target="_blank" rel="noopener">Lire la page confidentialité</a> · <a href="conditions.html" target="_blank" rel="noopener">Conditions d'utilisation</a>` : 'J\'accepte les conditions d\'utilisation et la politique de confidentialité (exemples)'}</label></div>
       ${err}<button class="btn full">Créer mon compte</button></form>`;
   } else if (A.step === 'verify') {
     const left = Math.max(0, Math.ceil((A.resendAt - Date.now()) / 1000));
@@ -3663,7 +3737,7 @@ function newUser(role, name, email, provider, pw) {
 }
 function finishLogin(u, isNew) {
   const A = ui.auth;
-  if (u.status === 'suspended') { A.err = 'Ce compte est suspendu. Contacte le support Yadurab.'; drawAuth(); return; }
+  if (u.status === 'suspended') { A.err = 'Ce compte est suspendu. Contacte le support Hopdurab.'; drawAuth(); return; }
   u.lastLogin = Date.now();
   if (isNew) logA(`Nouveau ${ROLE_L[u.role].toLowerCase()} via ${PROV[u.providers[0]]}`, u.email);
   if (isNew && u.role === 'client') { A.user = u.id; A.step = 'profile'; save(); drawAuth(); return; }
@@ -3799,7 +3873,7 @@ $('#auth').addEventListener('submit', e => {
       return fail(`Mot de passe incorrect.${A.fails >= 3 ? ' Encore ' + (5 - A.fails) + ' essai' + (5 - A.fails > 1 ? 's' : '') + '.' : ''}`);
     }
     A.fails = 0;
-    if (u.status === 'suspended') return fail('Ce compte est suspendu. Contacte le support Yadurab.');
+    if (u.status === 'suspended') return fail('Ce compte est suspendu. Contacte le support Hopdurab.');
     if (!u.verified) return sendCode('verify-login');
     if (u.role === 'admin') return sendCode('2fa');
     return finishLogin(u);
@@ -3933,7 +4007,7 @@ async function acctAction(a) {
 
 /* ---------- Inscription d'un commerce ---------- */
 const shopForm = canCancel => `<h2 style="margin-top:4px">Inscris ton commerce</h2>
-  <p class="meta" style="margin:0 4px">L'équipe Yadurab vérifie chaque commerce avant de le rendre visible aux clients.</p>
+  <p class="meta" style="margin:0 4px">L'équipe Hopdurab vérifie chaque commerce avant de le rendre visible aux clients.</p>
   <form id="shopForm">
     <label for="n-name">Nom du commerce</label><input id="n-name" maxlength="50" placeholder="ex. Boulangerie des Lilas">
     <label for="n-addr">Adresse</label><input id="n-addr" maxlength="80" placeholder="ex. 4 rue des Lilas" autocomplete="street-address">
@@ -4026,7 +4100,7 @@ function renderAdmin() {
       const p = r.pay || {status:'counter'}, cl = userOf(r.userId);
       const act = p.status === 'captured' ? `<button class="btn danger sm" data-adm="refund" data-id="${esc(r.id)}">Rembourser</button>`
         : r.status === 'pending' ? `<button class="btn danger sm" data-adm="void" data-id="${esc(r.id)}">Annuler</button>` : '';
-      const lab = r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par Yadurab' : r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : LAB[r.status];
+      const lab = r.status === 'cancelled' && r.cancelledBy === 'admin' ? 'Annulé par Hopdurab' : r.status === 'cancelled' && r.cancelledBy === 'shop' ? 'Annulé par le commerce' : LAB[r.status];
       return `<div class="it mine"><div style="min-width:0"><div class="title">${esc(r.code)} · ${r.qty} × ${esc(r.title)}</div>
         <div class="meta">${esc(shopOf(r.shopId).name)} · ${cl ? esc(cl.name) : 'Client d\'exemple'} · <span class="st ${r.status}">${lab}</span></div>
         <div class="pay">${payLabel(r)}</div></div>${act}</div>`;
@@ -4112,6 +4186,7 @@ const allergRow = o => sheetRow('Allergènes', !o.allerg ? 'Non indiqués : dema
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const mapUrl = s => gpsUrl([s], S.move || 'foot');
 const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+const QRI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6v-2"/></svg>';
 const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/></svg>';
 const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>';
 const routeBtn = s => `<a class="btn sec sm" href="${mapUrl(s)}" target="_blank" rel="noopener">${PIN}Itinéraire</a>`;
@@ -4127,7 +4202,7 @@ async function giveFile(blob, name, share) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 async function shareText(text) {
-  try { if (navigator.share) { await navigator.share({title:'Yadurab', text}); return; } }
+  try { if (navigator.share) { await navigator.share({title:'Hopdurab', text}); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Message copié : colle-le dans une conversation.'); }
   catch (e) { toast(text); }
@@ -4135,10 +4210,10 @@ async function shareText(text) {
 function icsFor(r) {
   const s = shopOf(r.shopId), x = v => String(v).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
   const dt = h => r.date.replace(/-/g, '') + 'T' + h.replace(':', '') + '00';
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yadurab//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + r.id + '@voisidrop',
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hopdurab//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + r.id + '@voisidrop',
     'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), 'DTSTART:' + dt(r.from), 'DTEND:' + dt(r.to),
-    'SUMMARY:' + x(T('Retrait Yadurab') + ' : ' + s.name), 'LOCATION:' + x(s.addr), 'DESCRIPTION:' + x(`${groupOf(r).map(y => `${y.qty} × ${T(y.title)}`).join(', ')}. ${T('Code de retrait')} : ${r.code}${s.note ? '\n' + s.note : ''}`),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M', 'DESCRIPTION:' + x(T('Retrait Yadurab')), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    'SUMMARY:' + x(T('Retrait Hopdurab') + ' : ' + s.name), 'LOCATION:' + x(s.addr), 'DESCRIPTION:' + x(`${groupOf(r).map(y => `${y.qty} × ${T(y.title)}`).join(', ')}. ${T('Code de retrait')} : ${r.code}${s.note ? '\n' + s.note : ''}`),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M', 'DESCRIPTION:' + x(T('Retrait Hopdurab')), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
 
 /* Messages dans l'app (cloche). Les vraies notifications demanderont un serveur. */
@@ -4195,7 +4270,7 @@ const issueCard = (i, admin) => {
     <div class="meta">${esc(r.code)} · ${r.qty} × ${esc(r.title)} · ${eur((r.pay || {}).amount || 0)}${admin ? ' · ' + esc(shopOf(r.shopId).name) : ''}${cl ? ' · ' + esc(cl.name) : ''}</div>
     ${i.text ? `<div data-nt>${esc(i.text)}</div>` : ''}${i.photo && S.photos[i.photo] ? `<img class="issimg" src="${esc(S.photos[i.photo])}" alt="Photo du problème">` : ''}
     <div class="row"><button class="btn ${admin ? 'danger' : 'sec'} sm" data-x="issok" data-v="${esc(i.id)}">Rembourser</button>${admin ? `<button class="btn sec sm" data-x="issno" data-v="${esc(i.id)}">Refuser</button>` : ''}</div>
-    ${admin ? '' : '<div class="meta">Si tu n\'es pas d\'accord, ne fais rien : Yadurab tranchera.</div>'}</div>`;
+    ${admin ? '' : '<div class="meta">Si tu n\'es pas d\'accord, ne fais rien : Hopdurab tranchera.</div>'}</div>`;
 };
 const issuesHtml = (list, admin) => list.length ? `<h2>Problèmes signalés <span class="coming">${list.length}</span></h2><div class="group">${list.map(i => issueCard(i, admin)).join('')}</div>` : '';
 
@@ -4221,7 +4296,7 @@ const SHEETS = {
       <label for="iss-p">Photo (facultatif)</label>
       ${f.photo ? `<img class="issimg" src="${esc(f.photo)}" alt="Photo du problème">` : ''}
       <input type="file" id="iss-p" accept="image/*">
-      <div class="note">${ICON.lock}<span><span>Le commerce ou Yadurab examine ta demande.</span> <span>Si elle est acceptée, tu récupères ${eur((r.pay || {}).amount || 0)}.</span></span></div>
+      <div class="note">${ICON.lock}<span><span>Le commerce ou Hopdurab examine ta demande.</span> <span>Si elle est acceptée, tu récupères ${eur((r.pay || {}).amount || 0)}.</span></span></div>
       <p class="err" id="issErr"></p>
       <button class="btn full" data-x="isssend">Envoyer la demande</button>`;
     $('#iss-t').addEventListener('input', e => { f.text = e.target.value; });
@@ -4265,7 +4340,7 @@ const posterFor = s => async () => {
   g.fillStyle = '#123a2a';
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect(x0 + off + j * m, y0 + off + i * m, m, m);
   fitText(g, T('Scanne, réserve, viens chercher ton panier'), 620, 1480, 50, 1120, 700);
-  fitText(g, 'Yadurab', 620, 1600, 84, 1000);
+  fitText(g, 'Hopdurab', 620, 1600, 84, 1000);
   g.globalAlpha = .7; fitText(g, T('Les invendus de ton quartier'), 620, 1665, 38, 1000, 600);
   return c;
 };
@@ -4281,7 +4356,7 @@ async function impactImg() {
   fitText(g, T(k.n > 1 ? 'paniers de la poubelle' : 'panier de la poubelle'), 540, 890, 70, 960);
   rbox(g, 90, 970, 900, 150, 40);
   g.fillStyle = '#e8f0d9'; fitText(g, `≈ ${dec1(k.kg)} kg  ·  ${eur(k.saved)} ${T('économisés')}`, 540, 1062, 52, 840, 700);
-  g.fillStyle = '#123a2a'; fitText(g, 'Yadurab', 540, 1220, 72, 900);
+  g.fillStyle = '#123a2a'; fitText(g, 'Hopdurab', 540, 1220, 72, 900);
   g.globalAlpha = .7; fitText(g, T('Les invendus de ton quartier'), 540, 1280, 36, 900, 600);
   return c;
 }
@@ -4295,10 +4370,9 @@ const refCount = u => NET.on ? u.refs || 0 : S.users.filter(x => x.refBy === u.i
 function renderGoal() {
   const u = me(); if (!u) return;
   if (u.role === 'client') {
-    const goal = u.goal || 4, k = myImpact().month, p = Math.min(100, Math.round(k / goal * 100));
-    $('#goal').innerHTML = `<h2>Objectif du mois</h2><div class="group"><div class="it"><div class="kv"><div><strong class="rnd" style="font-size:24px">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div></div>
-      <div class="step"><button data-x="goal" data-v="-1" aria-label="Baisser l'objectif">−</button><b>${goal}</b><button data-x="goal" data-v="1" aria-label="Augmenter l'objectif">+</button></div></div>
-      <div class="gbar" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><i style="width:${p}%"></i></div></div>
+    const goal = u.goal || 4, k = myImpact().month;
+    $('#goal').innerHTML = `<h2>Objectif du mois</h2><div class="group"><div class="it goalc">${dropSvg(k / goal, true)}<div role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><strong class="rnd" style="font-size:34px;line-height:1">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div>
+      <div class="step"><button data-x="goal" data-v="-1" aria-label="Baisser l'objectif">−</button><b>${goal}</b><button data-x="goal" data-v="1" aria-label="Augmenter l'objectif">+</button></div></div></div>
       <button class="it lnk rowbtn" data-x="impact" style="gap:8px">${ICON.share}Partager mon impact</button></div>`;
   }
   if (typing('#refBox')) return;
@@ -4385,7 +4459,7 @@ function renderProExtra(shop) {
 function updAdvice() {
   const old = +$('#f-old').value, p = +$('#f-price').value, q = Math.max(1, Math.round(+$('#f-qty').value) || 1), box = $('#advice');
   if (!(old > 0 && p > 0)) { box.innerHTML = '<span class="meta">Entre tes deux prix pour voir ce que tu gagnes.</span>'; return; }
-  if (p >= old) { box.innerHTML = '<span class="meta">Le prix Yadurab doit être plus bas que le prix normal.</span>'; return; }
+  if (p >= old) { box.innerHTML = '<span class="meta">Le prix Hopdurab doit être plus bas que le prix normal.</span>'; return; }
   const off = Math.round((1 - p / old) * 100), half = Math.max(.5, Math.round(old * 5) / 10), net = p * (1 - COMMISSION);
   const tip = off < 40 ? 'Réduction un peu faible pour un invendu.' : off > 70 ? 'Grosse réduction : tu peux sans doute demander plus.' : 'Bonne réduction.';
   box.innerHTML = `<div class="kv"><span>Tu gagnes par panier</span><strong>${eur(net)}</strong></div><div class="kv"><span>Si tout est vendu</span><strong>${eur(net * q)}</strong></div>
@@ -4423,7 +4497,7 @@ function extra(a, v, el) {
     o.wait = on ? [...(o.wait || []), u.id] : o.wait.filter(x => x !== u.id); save(); drawSheet();
     toast(on ? 'Tu es sur la liste d\'attente.' : 'Tu n\'es plus sur la liste d\'attente.'); return;
   }
-  if (a === 'ics') { const r = by(S.res, v); if (r) giveFile(new Blob([icsFor(r)], {type:'text/calendar'}), 'retrait-yadurab.ics'); return; }
+  if (a === 'ics') { const r = by(S.res, v); if (r) giveFile(new Blob([icsFor(r)], {type:'text/calendar'}), 'retrait-hopdurab.ics'); return; }
   if (a === 'issue') { ui.iss = {reason:'', text:'', photo:null}; return openSheet('issue', v); }
   if (a === 'issr') { ui.iss.reason = v; drawSheet(); return; }
   if (a === 'isssend') {
@@ -4446,9 +4520,9 @@ function extra(a, v, el) {
     toast(a === 'issok' ? 'Client remboursé (simulation).' : 'Demande refusée.'); return;
   }
   if (a === 'goal') { u.goal = Math.max(1, Math.min(30, (u.goal || 4) + +v)); save(); renderGoal(); return; }
-  if (a === 'impact') { if (!myImpact().n) { toast('Sauve d\'abord ton premier panier.'); return; } return void openImg('Mon impact', 'mon-impact-yadurab.png', 'Partager l\'image', 'Image créée sur ton téléphone.', impactImg); }
+  if (a === 'impact') { if (!myImpact().n) { toast('Sauve d\'abord ton premier panier.'); return; } return void openImg('Mon impact', 'mon-impact-hopdurab.png', 'Partager l\'image', 'Image créée sur ton téléphone.', impactImg); }
   if (a === 'imgshare') { const g = ui.img; if (g && g.blob) giveFile(g.blob, g.name, true); return; }
-  if (a === 'refshare') return void shareText(T(u.role === 'merchant' ? 'Rejoins-moi sur Yadurab pour vendre tes invendus du soir.' : 'Rejoins-moi sur Yadurab : les invendus du quartier à prix cassés.') + ` ${T('Mon code')} : ${refCode(u)}. ${APP_URL}`);
+  if (a === 'refshare') return void shareText(T(u.role === 'merchant' ? 'Rejoins-moi sur Hopdurab pour vendre tes invendus du soir.' : 'Rejoins-moi sur Hopdurab : les invendus du quartier à prix cassés.') + ` ${T('Mon code')} : ${refCode(u)}. ${APP_URL}`);
   if (a === 'refok' && NET.on) {
     const c = $('#refIn').value.trim().toUpperCase(); if (!c) { $('#refErr').textContent = 'Entre un code de parrainage.'; return; }
     NET.act({o:'ref', code:c}).then(() => { if (document.activeElement) document.activeElement.blur(); render(); buzz(); toast(u.role === 'merchant' ? 'Parrainage validé : 1 mois de Boost offert.' : 'Parrainage validé, merci !'); }, e => { const x = $('#refErr'); if (x) x.textContent = e.message; });
@@ -4484,8 +4558,8 @@ function extra(a, v, el) {
   if (a === 'day') { const d = +v; ui.days = ui.days.includes(d) ? ui.days.filter(x => x !== d) : [...ui.days, d]; drawDays(); return; }
   if (a === 'schon') { const c = by(S.scheds, v); if (c) { c.on = !c.on; runSched(); save(); render(); } return; }
   if (a === 'schdel') { const i = (S.scheds || []).findIndex(c => c.id === v); if (i < 0) return; const [c] = S.scheds.splice(i, 1); save(); render(); toast('Programmation supprimée.', () => { S.scheds.splice(i, 0, c); save(); render(); }); return; }
-  if (a === 'csv') return void giveFile(new Blob([csvFor(shop, ui.relM)], {type:'text/csv'}), `releve-yadurab-${ui.relM}.csv`, true);
-  if (a === 'poster') { gset('poster'); save(); renderPro(); return void openImg('Affiche pour ta vitrine', 'affiche-yadurab.png', 'Partager ou imprimer', 'Format A4. Le QR code ouvre Yadurab.', posterFor(shop)); }
+  if (a === 'csv') return void giveFile(new Blob([csvFor(shop, ui.relM)], {type:'text/csv'}), `releve-hopdurab-${ui.relM}.csv`, true);
+  if (a === 'poster') { gset('poster'); save(); renderPro(); return void openImg('Affiche pour ta vitrine', 'affiche-hopdurab.png', 'Partager ou imprimer', 'Format A4. Le QR code ouvre Hopdurab.', posterFor(shop)); }
 }
 
 const FOOD_ART = [
@@ -4578,7 +4652,7 @@ function quickPub() {
   const err = isClosed(s) ? CLOSED_MSG
     : !title ? 'Donne un nom au produit.'
     : !(old > 0 && price > 0) ? 'Indique les deux prix.'
-    : price >= old ? 'Le prix Yadurab doit être plus bas que le prix normal.'
+    : price >= old ? 'Le prix Hopdurab doit être plus bas que le prix normal.'
     : !(q.from && q.to) || q.to <= q.from ? 'L\'heure de fin doit être après l\'heure de début.'
     : toMin(q.to) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.'
     : q.edit && !q.al.length && !q.none ? 'Coche les allergènes, ou « Aucun de ces 14 allergènes ».'
@@ -4777,8 +4851,10 @@ async function routeMap() {
 /* Barre du bas : le prochain retrait reste à portée de pouce */
 function renderGo() {
   const b = $('#gobar'), st = isClient() && ui.tab === 'client' ? myStops() : [];
-  b.hidden = !st.length; if (!st.length) { b.innerHTML = ''; return; }
-  b.innerHTML = `<div><b>${st.length > 1 ? `${st.length} retraits ce soir` : esc(st[0].shop.name)}</b><span>Avant ${hm(st[0].to)}</span></div>${goBtn('sm')}`;
+  b.hidden = !st.length; if (!st.length) { b.innerHTML = ''; delete b.dataset.cd; return; }
+  const r = st[0].res[0], c = countOf(r);
+  b.dataset.cd = r.id; b.dataset.k = c.k;
+  b.innerHTML = `${dropSvg(c.p)}<div><b>${st.length > 1 ? `${st.length} retraits ce soir` : esc(st[0].shop.name)}</b><span class="cd1"><span>${c.l}</span> <b data-nt role="timer">${c.t}</b></span></div><button class="gqr" data-qr="${esc(r.id)}" aria-label="Afficher mon QR code">${QRI}</button>${goBtn('sm')}`;
 }
 
 /* ---------- Filtres rapides ---------- */
@@ -4801,7 +4877,7 @@ function applyTheme() {
 darkMq.addEventListener('change', applyTheme);
 const segHtml = (k, cur, opts) => `<div class="seg${opts.length === 3 ? ' three' : ''}" role="group" style="margin-top:0">${opts.map(([v, l]) => `<button type="button" data-x="set" data-v="${k}:${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
 /* Notifications app fermée : selon l'appareil, on propose ou on explique */
-const PUSH = {on:'Activées sur cet appareil.', off:'Reçois tes messages même quand l\'app est fermée.', denied:'Bloquées. Autorise Yadurab dans les réglages de ton téléphone.', home:'Ajoute d\'abord l\'app à ton écran d\'accueil, puis ouvre-la depuis son icône.', no:'Cet appareil ne gère pas les notifications.'};
+const PUSH = {on:'Activées sur cet appareil.', off:'Reçois tes messages même quand l\'app est fermée.', denied:'Bloquées. Autorise Hopdurab dans les réglages de ton téléphone.', home:'Ajoute d\'abord l\'app à ton écran d\'accueil, puis ouvre-la depuis son icône.', no:'Cet appareil ne gère pas les notifications.'};
 const pushHtml = () => PUSH[ui.push] ? `<h2>Notifications</h2><div class="group"><div class="it mine"><div class="meta">${PUSH[ui.push]}</div>${ui.push === 'on' || ui.push === 'off' ? `<button class="btn sec sm" data-x="push" data-v="${ui.push === 'on' ? '' : 1}">${ui.push === 'on' ? 'Désactiver' : 'Activer'}</button>` : ''}</div>${LANG === 'fr' ? '' : '<div class="it meta">Le texte des notifications est en français.</div>'}</div>` : '';
 async function pushLook() { const s = await NET.pushState().catch(() => 'no'); if (s === ui.push) return; ui.push = s; renderSet(); }
 async function pushSet(yes) { try { await (yes ? NET.pushOn() : NET.pushOff()); toast(yes ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (e) { toast(e.message); } await pushLook(); if (ui.sm === 'inbox') drawSheet(); }
@@ -4899,6 +4975,7 @@ const closedWarn = s => { const n = S.res.filter(r => r.shopId === s.id && r.sta
 function extra21(a, v, el) {
   const u = me();
   if (a === 'qf') { ui.qf = !v ? [] : ui.qf.includes(v) ? ui.qf.filter(x => x !== v) : [...ui.qf, v]; renderQf(); renderClient(true); return true; }
+  if (a === 'far') { const d = Math.min(...S.offers.filter(onSale).map(o => shopOf(o.shopId).dist)); S.km = KMS.find(k => k * 1000 >= d) || 0; save(); renderChips(); renderClient(true); return true; }
   if (a === 'more') { ui.more = !ui.more; if (!ui.more) { S.sort = 'reco'; ui.diet = ''; save(); renderChips(); renderClient(true); } renderQf(); return true; }
   if (!u) return false;
   if (a === 'push') { pushSet(!!v); return true; }
@@ -4911,6 +4988,7 @@ function extra21(a, v, el) {
     save(); formats(); render(); return true;
   }
   if (a === 'route') { openRoute(); return true; }
+  if (a === 'lock') { const r = S.res.find(x => x.id === v); if (r) { lockOn(r); openImg('Ton QR code sur l\'écran verrouillé', 'ticket-hopdurab.png', 'Enregistrer l\'image', 'Enregistre l\'image, puis choisis-la comme fond d\'écran verrouillé. Ne la montre qu\'au commerçant.', () => ticketImg(r, 1080, 2340)); } return true; }
   if (a === 'going') { setTimeout(() => going(v), 400); return true; }
   if (a === 'rtmode') { ui.rt.mode = S.move = v; save(); calcRoute(); return true; }
   if (a === 'cadd') {
@@ -4952,7 +5030,7 @@ function netState() { $('#off').hidden = navigator.onLine !== false && !NET.stat
 applyTheme();
 addEventListener('online', netState); addEventListener('offline', netState); netState();
 if ('serviceWorker' in navigator && window.top === window && /^(nathanpuisd\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vd === 'inbox' && me()) openSheet('inbox', 'inbox'); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vd === 'inbox' && me()) openSheet('inbox', 'inbox'); if (e.data && e.data.vd === 'ticket' && isClient()) { ui.tab = 'res'; closeSheet(); render(); } });
 
 /* Comptes à rebours, fermeture automatique des offres et clôture des réservations non récupérées */
 const typing = sel => { const a = document.activeElement; return a && a.closest && a.closest(sel) && /TEXTAREA|INPUT/.test(a.tagName); };
@@ -5008,69 +5086,22 @@ $('#ver').textContent = VERSION;
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 }
 
-/* Écran de lancement animé : des aliments tombent dans la goutte, elle rebondit, la maison s'allume.
-   À chaque ouverture, et au retour dans l'app après 10 min en arrière-plan. Toucher l'écran le passe. */
+/* L'ouverture animée (ouverture.js) : entière au lancement, plus courte au retour dans l'app après 10 min.
+   Toucher l'écran passe directement à la fin. */
 {
-  const sp = $('#splash'), html = sp.innerHTML, NS = 'http://www.w3.org/2000/svg';
-  const FOODS = FOOD_ART;
-  const STARTS = [[-40, 40], [280, 24], [-40, 200], [280, 190], [120, -70]], END = [120, 116];
-  let hiddenAt = 0, timers = [];
-  const later = (f, ms) => timers.push(setTimeout(f, ms));
-  function hide() { timers.forEach(clearTimeout); timers = []; sp.classList.add('out'); later(() => { sp.style.display = 'none'; }, 380); }
-  function animate() {
-    const svg = sp.querySelector('#spsvg');
-    if (reduced || !svg || !svg.animate) return 900;
-    const q = id => svg.querySelector('#' + id), A = (el, kf, o) => el.animate(kf, Object.assign({fill:'both'}, o));
-    const pop = 'cubic-bezier(.2,.9,.3,1.35)';
-    A(q('spIn'), [{transform:'scale(0)'}, {transform:'scale(1)'}], {duration:480, delay:60, easing:pop});
-    A(q('spShadow'), [{opacity:0}, {opacity:.15}], {duration:400, delay:60});
-    A(q('spHouse'), [{transform:'scale(0)'}, {transform:'scale(1)'}], {duration:420, delay:1420, easing:pop});
-    A(sp.querySelector('b'), [{opacity:0, transform:'translateY(12px)'}, {opacity:1, transform:'none'}], {duration:420, delay:1520, easing:'ease-out'});
-    A(sp.querySelector('.sptag'), [{opacity:0, transform:'translateY(8px)'}, {opacity:.7, transform:'none'}], {duration:420, delay:1640, easing:'ease-out'});
-    const sq = q('spSq'), fg = q('spFood');
-    FOODS.forEach((f, i) => {
-      const g = document.createElementNS(NS, 'g');
-      g.innerHTML = '<circle r="21" fill="#fff" opacity=".55"/>' + f;
-      fg.append(g);
-      const [sx, sy] = STARTS[i], cx = (sx + END[0]) / 2, cy = i === 4 ? -20 : -40 + i * 10, rot = (i % 2 ? 1 : -1) * (240 + i * 40), frames = [];
-      for (let k = 0; k <= 30; k++) {
-        const t = k / 30, u = 1 - t;
-        const x = u * u * sx + 2 * u * t * cx + t * t * END[0], y = u * u * sy + 2 * u * t * cy + t * t * END[1];
-        const sc = (t < .78 ? 1 : 1 - (t - .78) / .22 * .9) * 1.3;
-        frames.push({transform:`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${Math.round(rot * t)}deg) scale(${sc.toFixed(2)})`, opacity: t > .96 ? 0 : 1});
-      }
-      const delay = 320 + i * 150, dur = 620;
-      A(g, frames, {duration:dur, delay, easing:'cubic-bezier(.35,0,.75,1)'});
-      later(() => sq.animate([{transform:'scale(1,1)'}, {transform:'scale(1.13,.85)'}, {transform:'scale(.95,1.06)'}, {transform:'scale(1,1)'}], {duration:300, easing:'ease-out'}), delay + dur - 50);
-    });
-    /* Petites étincelles quand la maison apparaît */
-    const spk = q('spSpark');
-    for (let i = 0; i < 10; i++) {
-      const c = document.createElementNS(NS, 'circle'), a = i / 10 * Math.PI * 2 - Math.PI / 2, d = 62 + (i % 2) * 14;
-      c.setAttribute('r', i % 2 ? 3 : 4.5); c.setAttribute('fill', i % 3 ? '#fff' : '#123a2a');
-      spk.append(c);
-      A(c, [{transform:'translate(120px,118px) scale(0)', opacity:1}, {transform:`translate(${(120 + Math.cos(a) * d).toFixed(1)}px,${(118 + Math.sin(a) * d).toFixed(1)}px) scale(1)`, opacity:1, offset:.6}, {transform:`translate(${(120 + Math.cos(a) * (d + 14)).toFixed(1)}px,${(118 + Math.sin(a) * (d + 14)).toFixed(1)}px) scale(0)`, opacity:0}], {duration:700, delay:1440, easing:'ease-out'});
-    }
-    /* Petite fumée qui sort de la cheminée */
-    const sm = q('spSmoke');
-    [0, 1, 2].forEach(i => {
-      const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 2.6 + i); c.setAttribute('fill', '#fff'); sm.append(c);
-      A(c, [{transform:'translate(130px,96px) scale(0)', opacity:.9}, {transform:`translate(${134 + i * 4}px,${78 - i * 8}px) scale(1)`, opacity:0}], {duration:900, delay:1750 + i * 220, easing:'ease-out'});
-    });
-    later(() => buzz(), 1440);
-    return 2900;
-  }
-  function play() {
-    timers.forEach(clearTimeout); timers = [];
-    sp.innerHTML = html;
-    sp.classList.remove('out'); sp.style.display = '';
-    later(hide, animate());
-  }
-  sp.addEventListener('click', hide);
-  play();
+  const sp = $('#splash'), O = window.Ouverture; let run = null, hiddenAt = 0;
+  const off = () => { sp.style.display = 'none'; sp.replaceChildren(); run = null; };
+  const play = from => {
+    if (reduced || !O) return off();
+    if (run) return;
+    sp.style.display = ''; sp.style.background = ''; sp.style.pointerEvents = '';
+    run = O.play(sp, 'app', {from, done:off, leave:() => { sp.style.background = 'none'; sp.style.pointerEvents = 'none'; }});
+  };
+  sp.addEventListener('click', () => run && run.skip());
+  play(0);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000) play();
+    else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000) play(O && O.BACK);
   });
 }
 
@@ -5103,7 +5134,7 @@ function start(data) {
       },
       out: m => offline2(m)
     });
-    if (first) setTimeout(() => { if (first && !me() && !$('#netErr')) { $('#authBody').innerHTML += '<p class="sub" style="text-align:center">Connexion lente. Yadurab réessaie tout seul.</p>'; } }, 9000);
+    if (first) setTimeout(() => { if (first && !me() && !$('#netErr')) { $('#authBody').innerHTML += '<p class="sub" style="text-align:center">Connexion lente. Hopdurab réessaie tout seul.</p>'; } }, 9000);
   } else addEventListener('storage', e => {
     /* Démo : un autre onglet (app ou admin) vient de changer les données */
     if (e.key !== K || !e.newValue || typing('#app') || ui.sm === 'paying') return;

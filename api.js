@@ -1,4 +1,4 @@
-/* Yadurab : lien avec la base commune, partagé par l'app (index.html) et l'admin (admin.html).
+/* Hopdurab : lien avec la base commune, partagé par l'app (index.html) et l'admin (admin.html).
    L'app continue de travailler sur ses données locales ; ce fichier envoie ce qui a changé et rapporte ce que les autres ont fait.
    C'est la base qui décide : si elle refuse une action, sa version remplace celle du téléphone. */
 /* L'app garde sur l'appareil sa dernière version synchronisée (voisidrop.base) pour repérer ses propres changements.
@@ -6,7 +6,7 @@
 window.VDNET = (() => {
   const C = window.VD_CONFIG || {}, AK = 'voisidrop.auth', SOLO = !!window.VD_PAGE, BK = 'voisidrop.base', MK = 'voisidrop.mode';
   /* Ancien nom de l'app, encore présent dans des messages déjà envoyés ou gardés */
-  const parse = s => JSON.parse(s && s.replace(/VoisiDrop/g, 'Yadurab'));
+  const parse = s => JSON.parse(s && s.replace(/VoisiDrop|Yadurab/g, 'Hopdurab'));
   const get = k => { try { return parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const configured = /^https?:\/\/[^/]+$/.test(String(C.url || '').replace(/\/+$/, '')) && !!C.key && !/^sb_secret_/.test(C.key);
@@ -167,7 +167,7 @@ window.VDNET = (() => {
     if (got && S === H.state()) H.applied('photos');
   }
   function take(snap) {
-    if (snap.suspended) { signedOut(); H.out('Ce compte est suspendu. Contacte le support Yadurab.'); return false; }
+    if (snap.suspended) { signedOut(); H.out('Ce compte est suspendu. Contacte le support Hopdurab.'); return false; }
     const S = H.state(); merge(S, snap);
     base = {me:snap.me, rev:snap.rev, d:slim(S)}; if (!SOLO) put(BK, base); last = Date.now();
     H.applied('data'); photos(S); return true;
@@ -242,7 +242,7 @@ window.VDNET = (() => {
     /* La question du téléphone doit suivre le toucher tout de suite : avant toute attente */
     if (await Notification.requestPermission() !== 'granted') throw new Err('Notifications refusées. Tu peux les autoriser dans les réglages de ton appareil.', 'denied');
     let key; try { key = (await http('/functions/v1/notif', {key:true}, {token:await token()})).key; } catch (e) { if (e.code === 'net' && !navigator.onLine) throw e; }
-    if (!key) throw new Err('Les notifications ne sont pas encore ouvertes sur Yadurab.', 'setup');
+    if (!key) throw new Err('Les notifications ne sont pas encore ouvertes sur Hopdurab.', 'setup');
     const r = await swReg(); let s = await r.pushManager.getSubscription();
     if (s && s.options.applicationServerKey && b64u(s.options.applicationServerKey) !== key) { await s.unsubscribe(); s = null; }
     if (!s) try { s = await r.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))}); } catch (e) { throw new Err('Cet appareil refuse les notifications. Réessaie plus tard.', 'denied'); }

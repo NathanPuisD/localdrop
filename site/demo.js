@@ -35,9 +35,10 @@ function demoData() {
 function demoAct(D, op) {
   const u = D.users.find(x => x.id === D.session), by = (k, id) => D[k].find(x => x.id === id), no = m => { throw new Error(m); }, p = op.p || {}, r = by('res', op.id), n = Date.now();
   const p2 = v => String(v).padStart(2, '0'), d = new Date(), today = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
-  const add = (id, q, sh) => { const t = sh.tpl || sh; D.offers.push({desc:'', tags:[], allerg:[], photo:null, ...t, id, shopId:sh.shopId, qty0:t.qty, date:today, created:n}); if (op.photo && t.photo) D.photos[t.photo] = op.photo; };
+  const add = (id, q, sh) => { const t = sh.tpl || sh; D.offers.push({desc:'', tags:[], allerg:[], photo:null, ...t, id, shopId:sh.shopId, qty0:t.qty, date:today, created:n}); if (op.photo && t.photo) D.photos[t.photo] = op.photo;
+    const o = D.offers.at(-1), s = by('shops', o.shopId); D.users.filter(x => (x.alerts || []).some(w => w === s.id || aread(w) && wants(aread(w), o, s))).forEach(x => x.inbox.unshift({id:'n' + n + x.id, at:n, txt:`${s.name} vient de publier : ${o.title}`, read:false})); };
   ({
-    me: () => Object.assign(u, p), read: () => u.inbox.forEach(m => { m.read = true; }),
+    me: () => Object.assign(u, p), contact: () => {}, read: () => u.inbox.forEach(m => { m.read = true; }),
     book: () => op.lines.forEach(l => { const o = by('offers', l.offer); if (!o || o.qty < l.qty || o.to <= hm) no('Cette offre n\'est plus disponible.'); o.qty -= l.qty;
       D.res.push({id:l.id, userId:u.id, shopId:o.shopId, offerId:o.id, title:o.title, price:o.price, old:o.old, qty:l.qty, code:op.code, date:today, from:o.from, to:o.to, status:'pending', created:n, com:.1, pay:{status:'authorized', method:op.method, amount:o.price * l.qty, at:n}}); }),
     cancel: () => { if (hm >= r.from) no('Le créneau a commencé : cette réservation ne peut plus être annulée.'); r.status = 'cancelled'; r.pay.status = 'released'; const o = by('offers', r.offerId); if (o) o.qty += r.qty; },

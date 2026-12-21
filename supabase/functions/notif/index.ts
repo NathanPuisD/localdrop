@@ -1,6 +1,6 @@
-// Yadurab : envoie les notifications quand l'app est fermée.
+// Hopdurab : envoie les notifications quand l'app est fermée.
 // À coller dans Supabase > Edge Functions > Deploy a new function > Via Editor, avec le nom « notif ».
-// Aucun secret à remplir : Supabase fournit l'accès à la base, et les clés d'envoi sont créées au premier appel puis gardées dans la base.
+// Pour les notifications, aucun secret à remplir : Supabase fournit l'accès à la base, et les clés d'envoi sont créées au premier appel puis gardées dans la base.
 // N'importe qui peut la réveiller, mais elle n'envoie que les messages déjà en attente, à leur destinataire.
 
 const URL0 = Deno.env.get('SUPABASE_URL');
@@ -55,11 +55,36 @@ async function send(m) {
   return r.status;
 }
 
+// ---------- E-mails de suivi des inscriptions ----------
+// Facultatif. Dans Supabase > Edge Functions > Secrets : BREVO_KEY (clé API Brevo) et MAIL_FROM (adresse d'envoi validée chez Brevo).
+// Sans ces deux secrets, aucun e-mail ne part et le reste marche comme avant.
+const h = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const MAIL = {
+  pending: m => [`Demande reçue : ${m.shop}`, `On a bien reçu la fiche de ${m.shop}. L'équipe Hopdurab la compare au registre officiel des entreprises.`, 'Tu recevras un e-mail dès que la réponse est prête.', 'Suivre ma demande'],
+  fix: m => [`À corriger : ${m.shop}`, `La fiche de ${m.shop} a besoin d'un changement avant d'être acceptée.`, m.why, 'Corriger ma fiche'],
+  active: m => [`C'est accepté : ${m.shop}`, `${m.shop} est accepté. Les clients peuvent maintenant voir tes offres.`, 'Tu peux publier ton premier panier.', 'Ouvrir mon espace'],
+  refused: m => [`Demande refusée : ${m.shop}`, `L'inscription de ${m.shop} n'a pas été acceptée.`, m.why, 'Voir ma demande']
+};
+async function mail(m, key, from) {
+  const [subject, a, b, btn] = MAIL[m.kind](m), url = SITE + 'site/#/pro', hi = `Bonjour ${m.name || ''}`.trim() + ',';
+  const htmlContent = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#e8f0d9;font-family:Arial,sans-serif;color:#123a2a"><div style="max-width:520px;margin:0 auto;padding:32px 20px"><p style="font-size:24px;font-weight:bold;margin:0 0 20px">Hopdurab</p><div style="background:#fbfdf6;border-radius:24px;padding:28px;font-size:16px;line-height:1.5"><p style="margin:0 0 14px">${h(hi)}</p><p style="margin:0 0 14px">${h(a)}</p>${b ? `<p style="margin:0 0 14px">${h(b)}</p>` : ''}<p style="margin:24px 0 0"><a href="${url}" style="display:inline-block;background:#123a2a;color:#ffffff;text-decoration:none;border-radius:999px;padding:14px 24px;font-weight:bold">${btn}</a></p></div><p style="font-size:13px;margin:18px 4px 0">Tu reçois cet e-mail parce que tu as demandé à inscrire un commerce sur Hopdurab.</p></div></body></html>`;
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', {method: 'POST', signal: AbortSignal.timeout(8000), headers: {'api-key': key, 'Content-Type': 'application/json'},
+    body: JSON.stringify({sender: {name: 'Hopdurab', email: from}, to: [{email: m.to}], subject: subject.replace(/[\r\n]+/g, ' '), htmlContent, textContent: [hi, a, b, `${btn} : ${url}`].filter(Boolean).join('\n\n')})});
+  if (!r.ok) throw new Error(`e-mail refusé ${r.status}`);
+}
+async function mails() {
+  const key = Deno.env.get('BREVO_KEY'), from = Deno.env.get('MAIL_FROM'); if (!key || !from) return;
+  const done = [];
+  for (const m of await rpc('vd_mail_take') || []) if (MAIL[m.kind]) await mail(m, key, from).then(() => done.push(m.id), e => console.warn(String(e)));
+  if (done.length) await rpc('vd_mail_done', {ids: done});
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', {headers: CORS});
   try {
     const q = await req.json().catch(() => ({}));
     if (q.key) return out({key: (await keys()).pub});
+    await mails().catch(e => console.warn('e-mails', String(e))); // un souci d'e-mail ne bloque pas les notifications
     const gone = [];
     for (let i = 0; i < 5; i++) {
       const l = await rpc('vd_push_take'); if (!l || !l.length) break;
