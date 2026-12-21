@@ -4,6 +4,19 @@ window.VDL = (() => {
   const LANGS = {fr:['Français', 'fr-FR'], en:['English', 'en-GB'], es:['Español', 'es-ES'], it:['Italiano', 'it-IT'], de:['Deutsch', 'de-DE'], pt:['Português', 'pt-PT'], nl:['Nederlands', 'nl-NL'], pl:['Polski', 'pl-PL'], tr:['Türkçe', 'tr-TR'], ar:['العربية', 'ar-EG-u-nu-latn']};
   const KEY = 'voisidrop.site.lang', NUM = '(?:€\\s?)?\\d(?:[\\d.,: ]*\\d)?(?:\\s?€)?', RN = new RegExp(NUM, 'g'), ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
   const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  /* Réglages d'affichage : ceux du site, sinon ceux de l'app sur le même appareil */
+  const SK = 'voisidrop.site.set', js = k => { try { return JSON.parse(ls(k)) || {}; } catch (e) { return {}; } }, set = {}, from = [js(SK), js('voisidrop.online'), js('localdrop.v1')];
+  ['zoom', 'clock', 'unit', 'gps', 'move'].forEach(k => { const v = from.map(a => a[k]).find(x => x != null); if (v != null) set[k] = String(v); });
+  const keep = (k, v) => { set[k] = v; try { localStorage.setItem(SK, JSON.stringify({...js(SK), [k]:v})); } catch (e) {} };
+  let auto12 = false; try { auto12 = !!new Intl.DateTimeFormat(navigator.language, {hour:'numeric'}).resolvedOptions().hour12; } catch (e) {}
+  const H12 = set.clock === '12' || set.clock !== '24' && auto12, MI = set.unit === 'mi' || set.unit !== 'km' && /-(US|GB|LR|MM)$/i.test(navigator.language || '');
+  /* Dernière étape avant l'écran : « 18:30 » devient « 6:30 pm » et « 1,2 km » devient « 0,7 mi » */
+  function show(s) {
+    const ltr = x => code === 'ar' ? '\u2066' + x + '\u2069' : x;
+    if (H12 && s) s = s.replace(/(^|[^\d:])([01]\d|2[0-3]):([0-5]\d)(?![\d:]| ?[ap]m)/g, (_, a, h, m) => a + ltr(`${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`));
+    if (MI && s) s = s.replace(/(\d+(?:[.,]\d+)?) (km|m|كم|م)(?![\wÀ-ÿ\u0600-\u06ff])/g, (_, n, u) => { const x = parseFloat(n.replace(',', '.')) * (u === 'km' || u === 'كم' ? 1000 : 1), v = x / 1609.344; return ltr(x < 160 ? Math.round(x * 3.281 / 50) * 50 + ' ft' : v.toFixed(v < 10 ? 1 : 0).replace(/\.0$/, '').replace('.', dec) + ' mi'); });
+    return s;
+  }
   /* Choix fait ici, sinon celui de l'app, sinon la langue du navigateur */
   function want() {
     const a = ls(KEY); if (LANGS[a]) return a;
@@ -19,6 +32,7 @@ window.VDL = (() => {
     return t.replace(/\{([t\d]?)\}/g, (_, k) => k === 't' ? one(s[0]) ?? s[0] : k ? (s.length ? s : n)[k - 1] ?? '' : num(n[i++] ?? ''));
   }
   function one(s) {
+    if (own(s)) return dict[s];
     const n = []; const k = s.replace(RN, m => { n.push(m); return '{}'; });
     /* « 4 à 3,50 € » : une quantité et un prix, pas un horaire */
     if (k === '{} à {}' && !n[0].includes(':')) return `${n[0]} × ${n[1]}`;
@@ -38,7 +52,7 @@ window.VDL = (() => {
     else if (r === null && dec !== ',') out = out.replace(/(\d),(\d{1,2})(?= (?:km|kg)\b)/g, '$1' + dec + '$2');
     if (memo.size > 3000) memo.clear(); memo.set(raw, out); return out;
   }
-  const put = (n, a, v, set) => { const o = done.get(n) || {}; if (o[a] === v) return; const x = t(v); if (x === v) return; o[a] = x; done.set(n, o); set(x); };
+  const put = (n, a, v, wr) => { const o = done.get(n) || {}; if (o[a] === v) return; const x = show(t(v)); if (x === v) return; o[a] = x; done.set(n, o); wr(x); };
   const free = e => e && !e.closest('script,style,textarea,[data-nt]');
   const attr = (n, a) => put(n, a, n.getAttribute(a), v => n.setAttribute(a, v));
   function walk(root) {
@@ -57,10 +71,10 @@ window.VDL = (() => {
     document.documentElement.lang = code; document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
     const s = document.querySelector('#lang'); s.innerHTML = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === code ? 'selected' : ''}>${l[0]}</option>`).join('');
     s.onchange = () => { try { localStorage.setItem(KEY, s.value); } catch (e) {} location.reload(); };
-    if (code === 'fr') return;
+    if (code === 'fr' && !H12 && !MI) return;
     walk(document.body);
     new MutationObserver(l => l.forEach(m => m.type === 'childList' ? m.addedNodes.forEach(walk) : m.type === 'characterData' ? walk(m.target) : m.target.closest('[data-nt]') || attr(m.target, m.attributeName))).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:ATTRS});
   }
   const day = i => new Date(2024, 0, 7 + i, 12).toLocaleDateString(LANGS[code][1], {weekday:'long'});
-  return {ready, start, t, day, get code() { return code; }, get loc() { return LANGS[code][1]; }};
+  return {ready, start, t, day, set, keep, h12:H12, get code() { return code; }, get loc() { return LANGS[code][1]; }};
 })();

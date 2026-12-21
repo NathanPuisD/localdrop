@@ -1011,7 +1011,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.2';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.3';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1923,9 +1923,6 @@ const EN = {
   "Entre tes deux prix pour voir ce que tu gagnes.":"Enter both prices to see what you earn.",
   "Tu gagnes par panier":"You earn per bag",
   "Si tout est vendu":"If everything sells",
-  "Réduction un peu faible pour un invendu.":"A bit of a small discount for unsold food.",
-  "Grosse réduction : tu peux sans doute demander plus.":"Big discount: you can probably ask for more.",
-  "Bonne réduction.":"Good discount.",
   "Programmer ce panier":"Schedule this bag",
   "Tu es sur la liste d'attente.":"You're on the waiting list.",
   "Tu n'es plus sur la liste d'attente.":"You're no longer on the waiting list.",
@@ -4455,15 +4452,14 @@ function renderProExtra(shop) {
     <div class="it kv" style="font-weight:700"><span style="color:var(--ink)">Pour toi</span><span>${eur(x.net)}</span></div>
     <div class="it"><button class="btn sec full" data-x="csv" ${x.sold.length ? '' : 'disabled'}>Télécharger le relevé (Excel)</button><p class="meta" style="margin:8px 0 0">Relevé indicatif, ce n'est pas une facture.</p></div>`;
 }
-/* Conseil de prix en direct */
+/* Ce que le commerçant gagne, calculé en direct */
 function updAdvice() {
   const old = +$('#f-old').value, p = +$('#f-price').value, q = Math.max(1, Math.round(+$('#f-qty').value) || 1), box = $('#advice');
   if (!(old > 0 && p > 0)) { box.innerHTML = '<span class="meta">Entre tes deux prix pour voir ce que tu gagnes.</span>'; return; }
   if (p >= old) { box.innerHTML = '<span class="meta">Le prix Hopdurab doit être plus bas que le prix normal.</span>'; return; }
-  const off = Math.round((1 - p / old) * 100), half = Math.max(.5, Math.round(old * 5) / 10), net = p * (1 - COMMISSION);
-  const tip = off < 40 ? 'Réduction un peu faible pour un invendu.' : off > 70 ? 'Grosse réduction : tu peux sans doute demander plus.' : 'Bonne réduction.';
+  const off = Math.round((1 - p / old) * 100), net = p * (1 - COMMISSION);
   box.innerHTML = `<div class="kv"><span>Tu gagnes par panier</span><strong>${eur(net)}</strong></div><div class="kv"><span>Si tout est vendu</span><strong>${eur(net * q)}</strong></div>
-    <p class="meta" style="margin:6px 0 0"><b>−${off} %</b> <span>${tip}</span></p>${off < 40 || off > 70 ? `<button type="button" class="btn sec sm" style="margin-top:8px" data-x="half" data-v="${half}">Mettre ${eur(half)} (moitié prix)</button>` : ''}`;
+    <p class="meta" style="margin:6px 0 0"><b>−${off} %</b></p>`;
 }
 const pickedAllerg = () => Object.keys(ALLERG).filter(k => $('#f-a-' + k).checked);
 function drawDays() { $('#f-days').innerHTML = DAYO.map(d => `<button type="button" class="chip" data-x="day" data-v="${d}" aria-pressed="${ui.days.includes(d)}">${DAYS[d]}</button>`).join(''); }
@@ -4554,7 +4550,6 @@ function extra(a, v, el) {
     set('f-title', t[0]); set('f-desc', t[1]); set('f-old', t[2]); set('f-price', t[3]); set('f-cat', CATS[shop.cat] ? shop.cat : 'trait');
     gset('tpl'); save(); updPreview(); pubLabel(); renderPro(); toast('Modèle rempli : vérifie les prix et coche les allergènes.'); return;
   }
-  if (a === 'half') { $('#f-price').value = v; ui.draft['f-price'] = v; updPreview(); pubLabel(); return; }
   if (a === 'day') { const d = +v; ui.days = ui.days.includes(d) ? ui.days.filter(x => x !== d) : [...ui.days, d]; drawDays(); return; }
   if (a === 'schon') { const c = by(S.scheds, v); if (c) { c.on = !c.on; runSched(); save(); render(); } return; }
   if (a === 'schdel') { const i = (S.scheds || []).findIndex(c => c.id === v); if (i < 0) return; const [c] = S.scheds.splice(i, 1); save(); render(); toast('Programmation supprimée.', () => { S.scheds.splice(i, 0, c); save(); render(); }); return; }

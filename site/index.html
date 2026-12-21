@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://recherche-entreprises.api.gouv.fr https://data.geopf.fr; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://recherche-entreprises.api.gouv.fr https://data.geopf.fr https://routing.openstreetmap.de; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hopdurab</title>
 <meta name="description" content="Les commerces de ton quartier vendent leurs invendus du soir à prix réduit. Regarde les offres, réserve, passe les chercher.">
@@ -29,7 +29,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .wrap{width:100%;max-width:1280px;margin:0 auto;padding-inline:max(16px,3vw)}
-.m{color:var(--mute);font-size:14px}.r{text-align:right}.c{text-align:center}
+.m{color:var(--mute);font-size:14px}.r{text-align:end}.c{text-align:center}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
 .stack{display:grid;gap:12px}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -96,7 +96,7 @@ s{color:var(--mute);font-weight:400}
 /* page commerce */
 .cover{color:var(--k);background:var(--cc,var(--y));margin-bottom:34px}.cover .wrap{display:flex;gap:26px;align-items:center;padding-block:34px}.cover .art{width:132px;flex:none}.cover .m{color:#123a2a;font-size:16px}
 .shopg{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;align-items:start;padding-bottom:56px}
-table{border-collapse:collapse;width:100%}th,td{padding:11px 10px;text-align:left;border-bottom:1px solid var(--sep);vertical-align:middle}th{font-size:13.5px;color:var(--mute);font-weight:600;white-space:nowrap}td.r,th.r{text-align:right}.tw{overflow-x:auto}td{font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%}th,td{padding:11px 10px;text-align:start;border-bottom:1px solid var(--sep);vertical-align:middle}th{font-size:13.5px;color:var(--mute);font-weight:600;white-space:nowrap}td.r,th.r{text-align:end}.tw{overflow-x:auto}td{font-variant-numeric:tabular-nums}
 .hrs td,.kv td{padding:7px 0}.hrs tr[aria-current]{font-weight:700}
 .rv{padding:16px 0;border-bottom:1px solid var(--sep)}.st{color:var(--bar);letter-spacing:2px}.rep{margin:8px 0 0 18px;padding:10px 14px;background:var(--surf);border-radius:10px}
 
@@ -161,7 +161,7 @@ dialog>div{padding:24px}dialog .ph{aspect-ratio:16/8}
 /* v4.0 : Pistache */
 h1{font-size:clamp(40px,5.4vw,76px);line-height:.98;letter-spacing:-.04em}h2{font-size:clamp(28px,3vw,42px)}h3{font-size:21px;font-weight:600;letter-spacing:-.015em}
 .m{font-size:15.5px}.b{min-height:50px;border-radius:999px;padding:0 24px}.b.sm{min-height:42px;border-radius:999px;padding:0 18px;font-size:15.5px}.b.s{background:var(--fld)}
-dialog,.tw,.tk,.empty,.calc,.desk form.card{--fld:var(--bg)}
+dialog,.tw,.tk,.gde,.redo,.is1,.empty,.calc,.desk form.card{--fld:var(--bg)}
 input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea{border-color:transparent;border-radius:18px;background:var(--fld);min-height:50px;padding:10px 16px;font-weight:500}
 label{font-size:15px}.tag{border-radius:999px;padding:4px 12px;background:var(--fld)}
 .top{border:0}.top .wrap{min-height:88px}.brand{font-weight:600;font-size:25px;letter-spacing:-.02em}.brand svg{width:40px;height:40px}
@@ -250,6 +250,25 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 @media(prefers-reduced-motion:no-preference){dialog.side[open]{animation:side .32s cubic-bezier(.2,.8,.2,1)}@keyframes side{from{transform:translateX(100%)}}@supports(animation-timeline:view()){.rise,.street a,.app>.wrap,.black>.wrap,main>section>h2{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 90%}}@keyframes rise{from{opacity:.15;transform:translateY(46px)}}}
 /* Ouverture animée */
 #ouv{position:fixed;inset:0;z-index:5000;background:light-dark(#dcebc4,#0d211a)}.ouv #brand{visibility:hidden}
+/* v4.3 : allergies, ticket en direct, tournée, niveau, guide, réglages */
+.top,#bar,main,footer,dialog>div{zoom:var(--z,1)}
+.wrn{display:flex;gap:12px;background:var(--y);color:#123a2a;border-radius:22px;padding:14px 18px;margin:12px 0}.wrn p{font-size:15.5px}.alt{display:inline-flex;gap:6px;align-items:center;background:var(--y);color:#123a2a;border-radius:16px;padding:4px 12px;font-size:14px;font-weight:600;margin:8px 6px 0;width:fit-content}.alt svg{width:16px;height:16px}
+.h2s{margin:44px 0 8px}.alg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 16px;margin-top:12px;max-width:760px}.adl .alt{margin-inline:0}
+.cd{font-size:16px;display:block}.cd b{font-variant-numeric:tabular-nums}.cd i{display:block;height:8px;border-radius:9px;background:var(--sep);margin-top:6px;overflow:hidden;max-width:300px}.cd u{display:block;height:100%;border-radius:9px;background:var(--bar)}.cd[data-k=open] u{background:var(--y)}.cd[data-k=end] i{display:none}
+.tka{margin-top:4px}.adl>div{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--sep)}.adl .ph,dialog .adl .ph{aspect-ratio:1;border-radius:18px}.adl .m{display:block}
+.isl{display:grid;gap:14px}.is1{display:flex;gap:20px;background:var(--surf);border-radius:32px;padding:22px 26px;align-items:flex-start;flex-wrap:wrap}.is1>div{flex:1 1 280px;display:grid;gap:8px}.isi{width:140px;height:140px;object-fit:cover;border-radius:22px}
+.redo{display:flex;justify-content:space-between;align-items:center;gap:14px 24px;flex-wrap:wrap;background:var(--surf);border-radius:32px;padding:20px 26px;margin-top:28px}.redo p{color:var(--mute);margin-top:4px}
+.gde{background:var(--surf);border-radius:32px;padding:24px 26px;margin-top:28px}.desk .gde h2{margin:0}.gdb{height:12px;border-radius:9px;background:var(--sep);overflow:hidden;margin:14px 0}.gdb i{display:block;height:100%;border-radius:9px;background:var(--bar)}
+.gde ol,.stp{list-style:none;margin:0;padding:0}.gde li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:58px}.gde li.ok{color:var(--mute)}:is(.gde,.stp) .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sep);font-weight:700}.gde li.ok .n,.stp .n{background:var(--pri);color:var(--pri-ink)}
+.tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;padding-block:20px 60px;align-items:start}.tour .mapslot{position:sticky;top:104px;height:calc((100vh - 140px)/var(--z,1));min-height:340px}.tour .kp{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tour .kp>div{padding:18px}.tour .kp .num{font-size:clamp(24px,2.4vw,34px)}
+.stp{margin:18px 0 24px}.stp li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;padding:16px 0;border-bottom:1px solid var(--sep);align-items:start}
+.lv2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}.lvl,.goal{border-radius:36px;padding:28px}.lvl{background:var(--y);color:#123a2a;display:flex;gap:28px;align-items:center}.lvl p{margin:8px 0 18px}.lvl .b{background:#123a2a;color:#f3f9e8}.goal{background:var(--surf)}.goal .num{font-size:52px;margin-top:8px}
+.ring{position:relative;width:132px;height:132px;flex:none}.ring svg{width:100%;transform:rotate(-90deg)}.ring circle{fill:none;stroke:rgb(18 58 42/.18);stroke-width:11}.ring .f{stroke:#123a2a;stroke-linecap:round}.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1}.ring small{font-size:14px}.ring b{font-size:44px;font-weight:600}
+.bdgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px;margin-top:20px}.bdgs>div{display:grid;justify-items:center;text-align:center;gap:4px;align-content:start}.bdgs svg{width:84px;height:84px;margin-bottom:6px}.bdgs .lock svg{opacity:.45}.bdgs .lock b{color:var(--mute)}
+.imp{display:block;width:min(100%,340px);border-radius:26px;margin:16px auto}.rfc{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;margin:14px 0}.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:30px 40px}.sets h3{margin-bottom:12px}
+.acl{display:grid;max-width:440px;background:var(--surf);border-radius:26px;overflow:hidden;margin-top:14px}.acl button{border:0;background:none;padding:17px 22px;text-align:start;font-weight:600}.acl button+button{border-top:1px solid var(--sep)}.acl button:hover{background:var(--sep)}.acl .red{color:var(--red)}.b.dg{background:var(--red);color:light-dark(#fff,#123a2a)}
+@media(max-width:1000px){.tour,.lv2{grid-template-columns:minmax(0,1fr)}.tour .mapslot{position:static;height:320px}}
+@media(max-width:560px){.lvl{gap:18px;padding:22px}.ring{width:104px;height:104px}.ring b{font-size:34px}.bdgs{grid-template-columns:repeat(3,minmax(0,1fr))}.bdgs svg{width:66px;height:66px}.gde li:not(.ok){padding-block:8px}.gde li .b{grid-column:2;justify-self:start}.is1,.redo,.gde{padding:20px}.kp .num{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -282,7 +301,7 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 <main id="main" tabindex="-1"></main>
 <footer><div class="wrap">
   <div><h2>Hopdurab</h2><p class="m" style="margin-top:8px;max-width:34ch">Les invendus de ton quartier, à prix réduit. Version de test : le paiement est simulé.</p></div>
-  <div><h3>Découvrir</h3><a href="#/offres">Les offres</a><a href="#/mission">Notre mission</a><a href="#/aide">Aide et contact</a><a href="../index.html?app">L'app téléphone</a><a href="../ville/" id="cities" hidden>Toutes les villes</a><a href="#/" data-demo id="demoLink">Voir la démo du site</a></div>
+  <div><h3>Découvrir</h3><a href="#/offres">Les offres</a><a href="#/mission">Notre mission</a><a href="#/aide">Aide et contact</a><a href="#/reglages">Réglages</a><a href="../index.html?app">L'app téléphone</a><a href="../ville/" id="cities" hidden>Toutes les villes</a><a href="#/" data-demo id="demoLink">Voir la démo du site</a></div>
   <div><h3>Commerçants</h3><a href="#/partenaire">Devenir partenaire</a><a href="#/pro">Espace commerçant</a></div>
   <div><h3>Hopdurab</h3><a href="../mentions.html">Mentions légales</a><a href="../conditions.html">Conditions d'utilisation</a><a href="../confidentialite.html">Confidentialité</a><a href="../admin.html">Administration</a><label class="lg">Langue <select id="lang" data-nt></select></label></div>
 </div></footer>
@@ -297,6 +316,7 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 <script src="site.js"></script>
 <script src="pro.js"></script>
 <script src="plus.js"></script>
+<script src="suite.js"></script>
 <script>VDL.ready.then(boot);</script>
 </body>
 </html>
