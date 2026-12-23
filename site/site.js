@@ -450,7 +450,7 @@ function boot() {
   if (VDL.code !== 'fr') JOURS.forEach((_, i) => { JOURS[i] = VDL.day(i); });
   VDL.start();
   $('#brand').innerHTML = $('#fbrand').innerHTML = MARK;
-  if (DEMO) { let s = null; try { s = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {} D = s && s.day === today() && s.D ? s.D : {...demoData(), session:s && s.D ? s.D.session : null}; keepDemo(); }
+  if (DEMO) { let s = null; try { s = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {} D = s && s.day === today() && s.D && s.D.weekly ? s.D : {...demoData(), session:s && s.D ? s.D.session : null}; keepDemo(); }
   addEventListener('hashchange', route); route();
   /* Position déjà autorisée : on la remet à jour sans rien demander */
   if (navigator.permissions && (!ui.pos || ui.posName === 'Ma position')) navigator.permissions.query({name:'geolocation'}).then(p => { if (p.state === 'granted') locate(true); }).catch(() => {});
