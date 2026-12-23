@@ -1,3 +1,4 @@
+@import url(../carotte.css);
 :root{color-scheme:light dark;--bg:light-dark(#e8f0d9,#0d211a);--surf:light-dark(#fbfdf6,#17342a);--ink:light-dark(#123a2a,#eaf3dc);--mute:light-dark(#4d6858,#a9c0ad);--sep:light-dark(#cbd9bd,#2c4d40);--pri:light-dark(#123a2a,#dcebc4);--pri-ink:light-dark(#f3f9e8,#123a2a)}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.5 Urbanist,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
 header,main,footer{max-width:1000px;margin:0 auto;padding-inline:20px}header{display:flex;justify-content:space-between;align-items:center;min-height:88px;gap:12px}a{color:inherit}
@@ -13,3 +14,4 @@ blockquote{margin:0;padding:16px 0;border-bottom:1px solid var(--sep)}
 footer{display:flex;flex-wrap:wrap;gap:8px 24px;padding-block:40px;font-size:16px;color:var(--mute)}
 @media(max-width:560px){.hd{gap:16px}.hd>svg{width:72px;height:72px}}
 .brand svg.mark{width:auto;height:50px}
+h1,h2,h3{font-family:var(--t);font-weight:700}h1{letter-spacing:-.025em}

@@ -7,5 +7,5 @@ put('version.json', [[/"version": "[\d.]+"/, `"version": "${v}"`]]);
 put('sw.js', [[/'voisidrop-[\d.]+'/, `'voisidrop-${v}'`]]);
 put('index.html', [[/VERSION = '[\d.]+'/, `VERSION = '${v}'`]]);
 /* Le numéro dans l'adresse des fichiers évite de mélanger une page neuve et de vieux scripts */
-put('site/index.html', [[/VD_VERSION = '[\d.]+'/, `VD_VERSION = '${v}'`], [/((?:src|href)="(?:\.\.\/)?(?:ouverture|config|api|lang|art|demo|site|pro|plus|suite|compte|atout)\.(?:js|css))(?:\?v=[\d.]+)?"/g, `$1?v=${v}"`]]);
+put('site/index.html', [[/VD_VERSION = '[\d.]+'/, `VD_VERSION = '${v}'`], [/((?:src|href)="(?:\.\.\/)?(?:carotte|ouverture|config|api|lang|art|demo|site|pro|plus|suite|compte|atout)\.(?:js|css))(?:\?v=[\d.]+)?"/g, `$1?v=${v}"`]]);
 console.log('Version ' + v);

@@ -94,6 +94,20 @@ async def pages(b, errs):
                 if x[0] > 1 or x[1] < 20: ck(f'page #/{h} en {w}', False, x)
         ck(f'toutes les pages en {w} px', True); await g.context.close()
 
+async def tel(b, errs):
+    """Téléphone : menu du bas, volet de recherche, carte, ticket"""
+    g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await g.keyboard.press('a'); await W(1500)
+    await E("D.session='d-cli';keepDemo();location.hash='#/'"); await W(400); await g.click('#tabs a[href="#/offres"]'); await W(700)
+    ck('un panier visible sans défiler', await E("$('.o').getBoundingClientRect().bottom<innerHeight+40"))
+    await g.click('.fpf'); await W(400); ck('volet ouvert', await E("$('#fsh').matches(':popover-open')")); await g.fill('#fq', 'pizza'); await W(200); ck('compte dans le volet', "l'offre" in await g.inner_text('#fsn')); await g.click('#fsn'); await W(300)
+    ck('filtre gardé', await g.locator('.o').count() == 1 and 'pizza' in await g.inner_text('#fpl')); await g.click('[data-map1]'); await W(300); ck('carte', await g.locator('#omap').is_visible() and not await g.locator('#list').is_visible()); await g.click('[data-map1]'); await W(300)
+    await g.click('.o [data-offer]'); await W(300); await g.click('[data-book]'); await W(700); ck('ticket imprimé', await g.locator('.prt .code').count()); await g.keyboard.press('Escape')
+    await g.click('#tabs a[href="#/compte/eco"]'); await W(600); ck('potager', await g.locator('.pot .pg').count() == await E('impact().n'))
+    await g.click('[data-impact]')
+    await W(900); ck('image du potager', await g.locator('#dlg img.imp').count()); await g.keyboard.press('Escape')
+    await E("D.session='d-pro';keepDemo();location.hash='#/aide'"); await W(500); await g.click('#tabs [data-sec=publier]'); await W(600); ck('publier depuis le menu du bas', await g.locator('.lot').count())
+    await g.context.close()
+
 async def app(b, errs):
     g = await page(b, 390, 844, errs); await g.goto(BASE + 'index.html?app'); await g.wait_for_timeout(4500); await g.mouse.click(200, 300); await g.wait_for_timeout(1200)
     ck('app : le guide s\'affiche', 'Les invendus' in await g.inner_text('body')); await g.get_by_text('Passer', exact=True).first.click(); await g.wait_for_timeout(600)
@@ -104,7 +118,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, pages, app):
+        for f in (client, pro, pages, tel, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

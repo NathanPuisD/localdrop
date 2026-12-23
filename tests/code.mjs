@@ -3,7 +3,7 @@ import {readFileSync, existsSync, readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 let n = 0; const bad = [], ok = (v, m) => { n++; if (!v) bad.push(m); }, rd = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const JS = ['api.js', 'config.js', 'ouverture.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
+const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
 for (const f of JS) { try { execFileSync('node', ['--check', new URL('../' + f, import.meta.url).pathname], {stdio:'pipe'}); ok(1); } catch (e) { ok(0, `${f} : ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); } }
 
 /* Une seule version partout, sinon les téléphones ne se mettent pas à jour */

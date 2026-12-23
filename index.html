@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
+<link rel="stylesheet" href="carotte.css">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -713,6 +714,13 @@ nav .badge{position:static;margin-inline-start:auto}
 button:hover,.card:hover{filter:brightness(.97)}
 }
 .nt{display:none}.online .nt{display:revert}.online .dm{display:none!important}
+/* 4.9 : titres ronds, mascotte, accueil */
+h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-family:var(--t);font-weight:700;letter-spacing:-.02em}
+.empty .crt{width:140px;height:140px;margin:0 auto 4px;display:block}.empty .crt.c-dodo{width:180px}
+#sheet .prt{margin:0 0 14px}#sheet .prp{text-align:center}#sheet .prp .big{color:#123a2a;background:none;margin:8px 0}#sheet .prp .qr{margin:8px auto 0;max-width:100%;white-space:normal}
+.sheet .prp{background:#fbfdf6}#hsub,.sheet h2,.shead h2{font-family:var(--t);font-weight:700!important}.potc{margin-top:14px;border-radius:28px;overflow:hidden;background:#a4c979;color:#123a2a;margin-bottom:14px}.potc .ptg{width:150%;margin-inline-start:-50%}.potc p{margin:0;padding:10px 20px 18px;font-weight:600}.potc b{font:700 22px/1.2 var(--t);display:block;margin-bottom:4px}
+#auth:has(.wel){padding:0}#auth:has(.wel) .authin{padding:0;max-width:520px}.wel{min-height:100dvh;display:flex;flex-direction:column}.wels{position:relative;flex:1 1 300px;min-height:280px;max-height:460px;background:#ffb9c8;border-radius:0 0 48px 48px;overflow:hidden;display:grid;place-items:end center}.wels>.crt{width:min(54vw,230px);height:auto;aspect-ratio:1;margin-bottom:26px;position:relative;z-index:1}.wels>.crt .cf{stroke:#123a2a}.wels::after{content:'';position:absolute;inset:auto -14% -96px;height:170px;border-radius:50%;background:#ff9db1}.wels .fd{position:absolute;width:clamp(74px,21vw,104px)}.wels .fd svg{width:100%;display:block}.welt{padding:26px 22px calc(18px + env(safe-area-inset-bottom,0px));text-align:center}.welt h1{font-size:40px;line-height:1.02;margin:0}.welt .sub{margin:10px auto 22px;max-width:30ch;font-size:17px}
+@media(prefers-reduced-motion:no-preference){.wels .fd{animation:fd 4s ease-in-out infinite}.wels .fd:nth-of-type(2n){animation-delay:-2s}@keyframes fd{50%{transform:translateY(-10px) rotate(5deg)}}}
 </style>
 </head>
 <body>
@@ -1007,11 +1015,12 @@ button:hover,.card:hover{filter:brightness(.97)}
 
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="carotte.js"></script>
 <script>
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.8.1';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.9';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1201,6 +1210,10 @@ const EN = {
   "Commission Hopdurab":"Hopdurab commission",
   "Fidélité, messages à tes clients, équipe, conseils : en option, sur le site.":"Loyalty card, messages to your customers, team, advice: optional, on the website.",
   "Découvrir sur le site":"See it on the website",
+  "Ton potager":"Your garden",
+  "Ton potager t'attend":"Your garden is waiting",
+  "Une plante pousse à chaque panier.":"Each bag grows a plant.",
+  "Sauve un premier panier et la première plante pousse ici.":"Save a first bag and the first plant grows here.",
   "Un seul paiement et un seul QR code pour tout.":"One payment and one QR code for everything.",
   "À pied":"On foot",
   "Vélo":"Bike",
@@ -2534,7 +2547,7 @@ const EART = {
   check: '<ellipse cx="60" cy="88" rx="34" ry="5" fill="var(--fill)"/><circle cx="60" cy="50" r="32" fill="color-mix(in srgb,var(--green) 22%,var(--surf))"/><circle cx="60" cy="50" r="22" fill="var(--green)"/><path d="M49 50l8 8 15-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
   search: '<ellipse cx="60" cy="88" rx="34" ry="5" fill="var(--fill)"/><circle cx="54" cy="46" r="22" fill="var(--surf2)" stroke="var(--ink)" stroke-width="5"/><path d="M70 62l16 16" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><path d="M44 40q4-6 11-6" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/>'
 };
-const emptyArt = k => `<svg class="eart" viewBox="0 0 120 96" aria-hidden="true">${EART[k] || EART.bag}</svg>`;
+const emptyArt = k => k === 'bag' || k === 'ticket' ? CAROTTE.svg('dodo') : k === 'check' ? CAROTTE.svg('joie') : k === 'search' ? CAROTTE.svg('ok') : `<svg class="eart" viewBox="0 0 120 96" aria-hidden="true">${EART[k] || EART.bag}</svg>`;
 const ICON2EART = icon => icon === ICON.ticket ? 'ticket' : icon === ICON.check ? 'check' : icon === ICON.bag ? 'bag' : 'star';
 const emptyBox = (icon, txt, btn) => `<div class="empty">${emptyArt(typeof icon === 'string' && EART[icon] ? icon : ICON2EART(icon))}<div>${txt}</div>${btn || ''}</div>`;
 
@@ -3040,16 +3053,15 @@ function drawSheet() {
     const r = ui.booked, sh = shopOf(r.shopId);
     const G = groupOf(r), many = myStops().length > 1;
     B.innerHTML = `${head('')}
-      <div id="bskBox"></div>
-      <h2 style="text-align:center;margin:2px 0 2px">C'est réservé</h2>
-      <p class="meta" style="text-align:center;margin:0">${sh.name ? esc(sh.name) : ''} · retrait ${hm(r.from)}–${hm(r.to)}</p>
+      <h2 style="text-align:center;font-size:34px;margin:0 0 2px">C'est réservé</h2>
+      ${CAROTTE.ticket(`<p class="meta" style="text-align:center;margin:0">${sh.name ? esc(sh.name) : ''} · retrait ${hm(r.from)}–${hm(r.to)}</p>
       ${G.length > 1 ? `<p class="meta" style="text-align:center;margin:4px 0 0">${G.map(x => `<span>${x.qty} × ${esc(x.title)}</span>`).join(' · ')}</p>` : ''}
       <div class="big">${esc(r.code)}</div>
-      <div class="qr" id="sheetQr"></div>
+      <div class="qr" id="sheetQr"></div>`)}
       <div class="note">${ICON.lock}<span><b style="color:var(--ink)">${eur(sumOf(G).pay.amount)} bloqués</b> avec ${METHODS[r.pay.method].l}. Ils seront prélevés quand le commerçant scannera ton QR code. Annulation gratuite jusqu'à ${hm(r.from)}.</span></div>
       <div class="row"><button class="btn sec sm" data-x="ics" data-v="${esc(r.id)}">${CAL}Calendrier</button><button class="btn sec sm" data-go="res">Mes réservations</button><button class="btn sec sm" data-close>Continuer</button></div>
       <div class="cta">${many ? '<p class="meta" style="margin:0 0 8px;text-align:center">Tu as plusieurs retraits : le GPS passe par tous, dans l\'ordre le plus rapide.</p>' : ''}${goBtn('full')}</div>`;
-    basketAnim($('#bskBox'));
+    CAROTTE.vibre();
     renderQR($('#sheetQr'), r.code, 6);
     return;
   }
@@ -3648,9 +3660,9 @@ function drawAuth() {
   if (A.step === 'home') {
     const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe Hopdurab.'}[A.mode];
     const t = {client:'Bienvenue sur Hopdurab', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
-    h = `<div class="alogo">${LOGO}</div>
-      <h1 style="text-align:center;font-size:30px">${t}</h1>
-      <p class="sub" style="text-align:center;margin:6px 0 24px">${sub}</p>
+    h = `<div class="wel"><div class="wels" aria-hidden="true">${[['boul', '7%', '24%'], ['pizza', '70%', '17%'], ['fruit', '5%', '58%'], ['patis', '73%', '55%']].map(x => `<span class="fd" style="left:${x[1]};top:${x[2]}"><svg viewBox="0 0 80 80">${ART[x[0]]}</svg></span>`).join('')}${CAROTTE.svg(A.mode === 'client' ? 'joie' : 'pro')}</div>
+      <div class="welt"><h1>${t}</h1>
+      <p class="sub">${sub}</p>
       <div style="display:grid;gap:10px">
       ${NET.on && A.mode !== 'admin' ? `<button class="btn full" data-a="want" data-v="signup" type="button">Créer un compte</button>
       <button class="btn sec full" data-a="want" data-v="login" type="button">Se connecter</button>` : `${A.mode !== 'admin' ? `<button class="btn apple full" data-a="oauth" data-v="apple" type="button">${APPLE_SVG}Continuer avec Apple</button>
@@ -3659,13 +3671,13 @@ function drawAuth() {
       </div>
       ${A.note ? `<p class="err" role="alert" style="text-align:center">${esc(A.note)}</p>` : ''}
       <div class="authlinks">${A.mode === 'client'
-        ? `<button class="lnk" data-a="mode" data-v="merchant" type="button">Tu es commerçant ? Inscris ton commerce</button><button class="lnk" style="color:var(--mute);font-weight:500" data-a="mode" data-v="admin" type="button">Administration</button>`
+        ? `<button class="lnk" data-a="mode" data-v="merchant" type="button">Tu es commerçant ? Inscris ton commerce</button>${NET.on ? '' : '<button class="lnk" style="color:var(--mute);font-weight:500" data-a="mode" data-v="admin" type="button">Administration</button>'}`
         : `<button class="lnk" data-a="mode" data-v="client" type="button">‹ Espace client</button>`}</div>
       ${S.users.some(u => u.demo) ? `<p class="month" style="margin:22px 4px 6px">Comptes d'exemple pour tester</p>
       <div class="group">${S.users.filter(u => u.demo).map(u => `<button class="it lnk kv rowbtn" data-a="demo" data-v="${esc(u.id)}" type="button"><span style="color:var(--ink)">${ROLE_L[u.role]}</span><span class="meta" style="display:inline-flex;align-items:center">${esc(u.name)}${ICON.chev}</span></button>`).join('')}</div>` : ''}
       <p class="dm test">Mode test : Apple et Google sont simulés, aucun e-mail n'est envoyé.</p>
       ${NET.configured ? `<div class="authlinks"><button class="lnk" data-a="demo2" type="button">${NET.on ? 'Essayer la démo' : 'Quitter la démo'}</button></div>` : ''}
-      <div class="authlinks" data-nt><select id="authLang" class="langsel" aria-label="Langue">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === wantLang() ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>`;
+      <div class="authlinks" data-nt><select id="authLang" class="langsel" aria-label="Langue">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === wantLang() ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div></div></div>`;
   } else if (A.step === 'oauth') {
     const ap = A.provider === 'apple';
     h = back + `<h2>Continuer avec ${ap ? 'Apple' : 'Google'}</h2>
@@ -4377,7 +4389,8 @@ function renderGoal() {
   const u = me(); if (!u) return;
   if (u.role === 'client') {
     const goal = u.goal || 4, k = myImpact().month;
-    $('#goal').innerHTML = `<h2>Objectif du mois</h2><div class="group"><div class="it goalc">${dropSvg(k / goal)}<div role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><strong class="rnd" style="font-size:34px;line-height:1">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div>
+    const pot = S.res.filter(r => isMine(r) && r.status !== 'cancelled').sort((a, b) => a.created - b.created).map(r => (S.offers.find(o => o.id === r.offerId) || shopOf(r.shopId) || {}).cat || 'fruit');
+    $('#goal').innerHTML = `<div class="potc">${CAROTTE.potager(pot, [1, 5, 10, 25].filter(x => pot.length >= x).length)}<p><b>${pot.length ? 'Ton potager' : 'Ton potager t\'attend'}</b><span>${pot.length ? 'Une plante pousse à chaque panier.' : 'Sauve un premier panier et la première plante pousse ici.'}</span></p></div><h2>Objectif du mois</h2><div class="group"><div class="it goalc">${dropSvg(k / goal)}<div role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><strong class="rnd" style="font-size:34px;line-height:1">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div>
       <div class="step"><button data-x="goal" data-v="-1" aria-label="Baisser l'objectif">−</button><b>${goal}</b><button data-x="goal" data-v="1" aria-label="Augmenter l'objectif">+</button></div></div></div>
       <button class="it lnk rowbtn" data-x="impact" style="gap:8px">${ICON.share}Partager mon impact</button></div>`;
   }

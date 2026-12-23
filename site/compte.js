@@ -14,7 +14,7 @@ const menuHtml = () => {
   const u = me(); if (!u) return ''; const cl = u.role === 'client', n = (u.inbox || []).filter(m => !m.read).length, go1 = (h, i, l, x) => `<a href="${h}" data-menugo>${IC[i]}<span>${l}</span>${x ? `<b>${x}</b>` : ''}</a>`;
   return `<div class="mnh">${avatar(u, 1)}<div><b data-nt>${esc(u.name)}</b><span class="m" data-nt>${esc(u.email)}</span></div></div>
     ${cl ? go1('#/compte', 'user', 'Mon compte') + go1('#/reservations', 'tick', 'Mes réservations') + go1('#/compte/eco', 'leaf', 'Mon impact') + go1('#/compte/fav', 'heart', 'Favoris') + go1('#/compte/alertes', 'bell', 'Alertes') : ''}${go1('#/compte/msg', 'mail', 'Messages', n || '')}
-    <hr>${go1('#/parametres', 'gear', 'Paramètres')}<button data-menugo data-out>${IC.out}<span>Se déconnecter</span></button>`;
+    <hr>${go1('#/aide', 'mail', 'Aide')}${go1('#/parametres', 'gear', 'Paramètres')}<button data-menugo data-out>${IC.out}<span>Se déconnecter</span></button>`;
 };
 const menuBtn = u => `<button class="who" id="who" popovertarget="menu" aria-label="Mon compte">${avatar(u)}<span data-nt>${esc(u.name)}</span>${(u.inbox || []).some(m => !m.read) ? '<i></i>' : ''}</button>`;
 { const m = document.getElementById('menu'); m.addEventListener('click', e => { if (e.target.closest('[data-menugo]')) m.hidePopover(); }); m.addEventListener('beforetoggle', e => { if (e.newState !== 'open') return; m.innerHTML = menuHtml(); const b = $('#who').getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl'; m.style.top = b.bottom + 8 + 'px'; m.style.right = rtl ? 'auto' : Math.max(10, innerWidth - b.right) + 'px'; m.style.left = rtl ? Math.max(10, b.left) + 'px' : 'auto'; }); }
@@ -72,7 +72,7 @@ function resFound() {
 function resList() {
   const f = ui.rv, l = resFound(), bare = !f.q.trim() && !f.cat && !f.per && !f.pr;
   if (f.day) return `<div class="row sp rsd"><h2>${cap(dfr(f.day, {weekday:'long', day:'numeric', month:'long'}))}</h2><button class="b s sm" data-rday="">${IC.x}Enlever la date</button></div>${l.map(resRow).join('')}`;
-  if (!l.length) return f.tab === 'next' ? (nextUp().length ? '<p class="m">C\'est ton seul retrait prévu.</p>' : '') : `<div class="empty"><h3>${bare ? (f.tab === 'old' ? 'Pas encore d\'historique' : 'Aucune annulation') : 'Rien avec ces filtres'}</h3>${bare ? `<p class="m">${f.tab === 'old' ? 'Tes paniers récupérés apparaîtront ici.' : 'Tant mieux !'}</p>` : '<button class="b s" data-rclear>Enlever les filtres</button>'}</div>`;
+  if (!l.length) return f.tab === 'next' ? (nextUp().length ? '<p class="m">C\'est ton seul retrait prévu.</p>' : '') : `<div class="empty">${CAROTTE.svg(bare ? 'dodo' : 'ok')}<h3>${bare ? (f.tab === 'old' ? 'Pas encore d\'historique' : 'Aucune annulation') : 'Rien avec ces filtres'}</h3>${bare ? `<p class="m">${f.tab === 'old' ? 'Tes paniers récupérés apparaîtront ici.' : 'Tant mieux !'}</p>` : '<button class="b s" data-rclear>Enlever les filtres</button>'}</div>`;
   if (f.sort === 'price') return l.slice(0, f.n || 30).map(resRow).join('') + moreBtn(l);
   let m = ''; return l.slice(0, f.n || 30).map(r => { const k = r.date.slice(0, 7), h = k !== m && f.tab !== 'next' ? `<h3 class="rsm">${cap(dfr(k + '-15', {month:'long', year:'numeric'}))}</h3>` : ''; m = k; return h + resRow(r); }).join('') + moreBtn(l);
 }
@@ -96,7 +96,7 @@ function bilHtml() {
 PAGES.reservations = {t:'Mes réservations', html:() => {
   if (!me()) return gate('Mes réservations', 'Tes retraits à venir, ton historique et tes reçus. Avec le même compte que dans l\'app.');
   const p = nextUp(), f = ui.rv, all = resGroups(); if (!RTAB[f.tab]) f.tab = p.length > 1 || !all.some(RTAB.old[1]) ? 'next' : 'old';
-  if (!all.length) return `<div class="wrap rsv"><h1>Mes réservations</h1><div class="empty" style="margin-top:26px">${art('boul')}<h3>Ta première réservation t'attend</h3><p class="m">Choisis un panier ce soir : le ticket, l'itinéraire et l'historique s'afficheront ici.</p><a class="b" href="#/offres">Voir les offres du soir</a></div></div>`;
+  if (!all.length) return `<div class="wrap rsv"><h1>Mes réservations</h1><div class="empty" style="margin-top:26px">${CAROTTE.svg('ok')}<h3>Ta première réservation t'attend</h3><p class="m">Choisis un panier ce soir : le ticket, l'itinéraire et l'historique s'afficheront ici.</p><a class="b" href="#/offres">Voir les offres du soir</a></div></div>`;
   return `<div class="wrap rsv"><h1>Mes réservations</h1>
     ${p.length ? nextHtml(p[0], p.length > 1) : `<div class="redo"><div><h3>Rien à retirer pour le moment</h3><p>Les paniers du soir sont en ligne en fin de journée.</p></div><a class="b sm" href="#/offres">Voir les offres du soir</a></div>`}
     <div class="rsg"><div><div class="tabs">${Object.entries(RTAB).map(([k, [l, t]]) => `<button data-rtab="${k}" aria-pressed="${!f.day && f.tab === k}">${l} (${all.filter(t).length})</button>`).join('')}</div>${resBar()}<div id="rl">${resList()}</div></div><aside>${aboMine()}${calHtml()}${bilHtml()}</aside></div></div>`;

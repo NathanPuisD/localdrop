@@ -1,0 +1,21 @@
+/* Hopdurab : police des titres, mascotte, potager et ticket imprimé. Commun au site et à l'app. */
+@font-face{font-family:"Baloo 2";font-weight:400 800;font-display:swap;src:url(fonts/baloo2-latin-ext.woff2) format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:"Baloo 2";font-weight:400 800;font-display:swap;src:url(fonts/baloo2-latin.woff2) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+2000-206F,U+20AC,U+2122,U+2212}
+:root{--t:"Baloo 2",Urbanist,-apple-system,"Segoe UI",system-ui,sans-serif}
+.crt{width:150px;height:150px;overflow:visible;flex:none}.crt .cf{stroke:light-dark(#1b5c3f,#7fc493)}.crt .cl{fill:none;stroke:#123a2a;stroke-width:4.5;stroke-linecap:round}.crt .cy{fill:#123a2a}.crt .ca{stroke:#f07a2c}.crt .cz{fill:none;stroke:light-dark(#4d6858,#a9c0ad);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.ptg{display:block;width:100%;height:auto}
+.prt{position:relative;display:grid;justify-items:stretch}.prc{display:grid;justify-items:center;height:112px;align-items:end}.prc .crt{width:128px;height:128px;margin-bottom:-6px}
+.prs{height:16px;border-radius:99px;background:#123a2a;position:relative;z-index:2;box-shadow:inset 0 -5px 0 #0a231a}
+.prw{overflow:hidden;margin:-8px 14px 0;padding-bottom:4px}
+.prp{background:#e8f0d9;color:#123a2a;padding:30px 20px 34px;--ink:#123a2a;--mute:#4d6858;--sep:#d5dfca;--fld:#fbfdf6;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%}
+@media(prefers-reduced-motion:no-preference){
+  .c-joie .cj{animation:cj 1s cubic-bezier(.3,0,.4,1) infinite;transform-origin:100px 160px}.c-joie .co{animation:co 1s cubic-bezier(.3,0,.4,1) infinite;transform-origin:100px 193px}
+  @keyframes cj{0%,100%{transform:translateY(4px) scale(1.05,.94)}18%{transform:translateY(0) scale(.97,1.04)}50%{transform:translateY(-30px)}82%{transform:translateY(0) scale(1)}}@keyframes co{50%{transform:scale(.7);opacity:.05}}
+  .c-ok .cy,.c-pro .cy{animation:cy 4.2s infinite;transform-origin:100px 84px}@keyframes cy{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+  .c-ok .cj,.c-pro .cj{animation:ck 3.4s ease-in-out infinite;transform-origin:100px 150px}@keyframes ck{50%{transform:rotate(-4deg)}}
+  .c-dodo .cb{animation:cb 3.6s ease-in-out infinite;transform-origin:100px 170px}@keyframes cb{50%{transform:scale(1.02,1.05)}}
+  .c-dodo .cz path{animation:cz 3.6s infinite}.c-dodo .cz path:nth-child(2){animation-delay:.5s}.c-dodo .cz path:nth-child(3){animation-delay:1s}@keyframes cz{0%{opacity:0;transform:translateY(8px)}35%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+  .ptg .pg{animation:pg .7s cubic-bezier(.2,1.5,.4,1) backwards;transform-origin:0 0}@keyframes pg{from{transform:scale(0)}}
+  .prp{animation:prp 1.5s steps(14) .15s backwards}@keyframes prp{from{transform:translateY(-101%)}}
+}
+@media print{.prc,.prs{display:none}}
