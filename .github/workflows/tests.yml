@@ -1,0 +1,56 @@
+# Vérifie chaque nouvelle version. Envoyée sur « avant », elle ne passe sur « main » que si tout est bon.
+name: Tests avant mise en ligne
+on:
+  push:
+    branches: [avant, main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: essai
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Code, versions et traductions
+        run: node tests/code.mjs
+      - name: Base de données, neuve et mise à jour
+        run: bash tests/base.sh
+        env:
+          PSQL: psql -h localhost -U postgres
+          PGPASSWORD: essai
+      - name: Navigateur
+        run: pip install playwright && playwright install --with-deps chromium
+      - name: Parcours client, pages et app
+        run: python tests/site.py
+      - name: Mettre en ligne
+        if: github.ref == 'refs/heads/avant'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          git merge --no-edit "$GITHUB_SHA"
+          git push origin main
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"

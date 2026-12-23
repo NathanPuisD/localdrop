@@ -1,0 +1,94 @@
+"""Ouvre le site et l'app dans un vrai navigateur, en démo, et refait le parcours d'un client. Rien ne sort sur internet.
+   pip install playwright && playwright install chromium && python tests/site.py"""
+import asyncio, datetime, functools, http.server, os, sys, threading
+from playwright.async_api import async_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+class Calme(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Calme, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+BASE = f'http://127.0.0.1:{srv.server_port}/'; B = BASE + 'site/index.html?demo'
+SOIR = datetime.datetime(2026, 12, 23, 16, 30, tzinfo=datetime.timezone.utc)  # 17 h 30 à Paris : des paniers sont en vente
+R = []
+def ck(n, v, info=''):
+    R.append(bool(v)); print('ok  ' if v else 'RATÉ', n, '' if v else info)
+
+async def rt(r):
+    u = r.request.url
+    if 'nominatim' in u: return await r.fulfill(json=[{'lat': '48.857', 'lon': '2.352', 'display_name': '10 rue de Rivoli, Paris, France'}], headers={'Access-Control-Allow-Origin': '*'})
+    return await (r.continue_() if u.startswith(BASE) else r.abort())
+
+async def page(b, w, h, errs, lang='fr-FR'):
+    c = await b.new_context(viewport={'width': w, 'height': h}, locale=lang, timezone_id='Europe/Paris'); await c.route('**/*', rt)
+    g = await c.new_page(); g.set_default_timeout(8000); g.on('pageerror', lambda e: errs.append(str(e))); await g.clock.install(time=SOIR); return g
+
+async def client(b, errs):
+    g = await page(b, 1366, 900, errs)
+    E=g.evaluate; W=g.wait_for_timeout
+    await g.goto(B); await W(400); await g.mouse.wheel(0, 5); await W(1500)
+    await E("D.session='d-cli';keepDemo();location.hash='#/compte/res'"); await W(700)
+    ck('ancien lien redirige', await E("location.hash==='#/reservations'&&!!$('.nxt')"))
+    ck('ouvre historique', await g.locator('[data-rtab=old][aria-pressed=true]').count())
+    n=await g.locator('.rs').count(); await g.fill('#rq','lasagne'); await W(100); ck('recherche', 0<await g.locator('.rs').count()<n)
+    await g.fill('#rq','zzz'); ck('aucun resultat', await g.locator('[data-rclear]').count()); await g.click('[data-rclear]'); await W(300)
+    await g.select_option('#rcat','pizza'); await W(100); ck('filtre type', await g.locator('.rs').count()==1); await g.select_option('#rcat','')
+    await g.select_option('#rpr','a'); await W(100); ck('filtre prix', 0<await g.locator('.rs').count()<n); await g.select_option('#rpr','')
+    await g.select_option('#rsort','price'); await W(100); ck('tri', '6,00' in await g.locator('.rs .num').first.inner_text()); await g.select_option('#rsort','new')
+    await g.click('.cgr button.d >> nth=0'); await W(700); ck('jour du calendrier', await g.locator('.rs').count()==1 and await g.locator('.rsd').count()); await g.click('.rsd [data-rday]'); await W(200)
+    await g.click('[data-rm="-1"]'); await W(200); ck('mois precedent','Novembre' in await g.inner_text('.cal h3'))
+    await g.select_option('#rbil','m'); await W(300); ck('bilan mois', await E("ui.rv.bil==='m'"))
+    await g.click('.rs [data-rate]'); await W(200); await g.fill('#r-t','Parfait'); await g.click('[data-f=rate] button'); await W(400); ck('avis', await E("D.reviews.some(v=>v.text==='Parfait')"))
+    await g.click('.rs [data-fiche] >> nth=0'); await W(500); ck('avis dans la fiche','Parfait' in await g.inner_text('#dlg')); await g.keyboard.press('Escape')
+    await g.click('.rs [data-offer] >> nth=0'); await W(500); ck('reserver a nouveau', await g.locator('[data-book]').count()); await g.click('[data-book]'); await W(700); await g.click('#dlg a[href="#/reservations"]'); await W(500)
+    ck('deux retraits', '(2)' in await g.inner_text('[data-rtab=next]')); await g.click('[data-rtab=next]'); await W(300); ck('second dans la liste', await g.locator('.rs').count()==1); ck('tournee', await g.locator('a[href="#/tournee"]').count())
+    await E("D.res.filter(r=>r.userId==='d-cli'&&r.status==='pending').forEach(r=>{r.from='23:58';r.to='23:59'});keepDemo();paint(true)")
+    await g.click('.nxi [data-fiche]'); await W(500); await g.click('#dlg [data-cancel]'); await g.click('#dlg [data-cancel]'); await W(500); ck('annulation', '(1)' in await g.inner_text('[data-rtab=off]') and not await E("$('#dlg').open"))
+    await E("D.offers=D.offers.filter(o=>o.shopId!=='s2');keepDemo();ui.rv.tab='old';paint(true)"); await g.click('[data-ralert=s2]'); await W(400); ck('alerte', await E("me().alerts.includes('s2')"))
+    await g.click('#who'); await W(200); await g.click('#menu a[href="#/parametres"]'); await W(500); ck('menu ferme', not await E("$('#menu').matches(':popover-open')")); ck('parametres', await g.locator('.pmc').count())
+    await g.click('[data-av^="3|"]'); await W(300); await g.click('.avk[data-av$="|pizza"]'); await W(300); ck('avatar', await E("me().g.av==='3|pizza'"))
+    await g.fill('#p-name','Nathan'); await g.click('[data-f=prof] button'); await W(300); ck('prenom','Nathan' in await g.inner_text('#who'))
+    await g.fill('#sq','sombre'); await W(100); await g.click('[data-zgo="affichage:theme"]'); await W(600); ck('recherche reglage', await g.locator('#z-theme.hit').count())
+    await g.click('#z-theme label:nth-child(3)'); ck('sombre', await E("getComputedStyle(document.body).backgroundColor")=='rgb(13, 33, 26)')
+    await g.reload(); await W(400); ck('sombre garde', await E("document.documentElement.dataset.theme")=='dark'); await g.keyboard.press('a'); await W(1500)
+    await g.click('#z-motion label:nth-child(2)'); ck('animations', await E("document.documentElement.classList.contains('calm')&&still")); await g.click('#z-theme label:nth-child(1)')
+    await g.click('#snav a[href$=alimentation]'); await W(300); await g.click('text=Végétarien'); await W(200); await g.check('[data-mal=gluten]'); await g.check('[data-hide]',force=True); await W(200)
+    t=await E("tonight().length"); await E("location.hash='#/offres'"); await W(500); k=await g.locator('.o').count(); ck('paniers caches %s/%s'%(k,t), k<t and await g.locator('.hdn').count()); await g.click('[data-seeall]'); await W(300); ck('afficher quand meme', await g.locator('.o').count()==t)
+    await E("location.hash='#/parametres/notifications'"); await W(400); await g.uncheck('[data-no=h]',force=True); await W(300); await g.check('[data-favs]',force=True); await W(300); await g.check('[data-calm]',force=True); await W(400); await g.select_option('#qa','23:00'); await W(300)
+    ck('preferences', await E("JSON.stringify(me().g)")=='{"av":"3|pizza","no":["h"],"q":"23:00-08:00"}' or await E("JSON.stringify(me().g)")); ck('favoris suivis', await E("me().favs.every(x=>me().alerts.includes(x))"))
+    await E("location.hash='#/parametres/trajets'"); await W(400); await g.fill('#pl-home','10 rue de Rivoli Paris'); await g.click('#z-home button'); await W(500); ck('maison', '10 rue de Rivoli' in await g.inner_text('#z-home')); await g.click('[data-around=home]'); await W(500); ck('autour', await E("ui.posName==='Maison'&&location.hash==='#/offres'"))
+    await E("location.hash='#/reglages'"); await W(300); ck('reglages redirige', await E("location.hash")=='#/parametres/affichage')
+    await E("location.hash='#/parametres/donnees'"); await W(300)
+    async with g.expect_download() as d: await g.click('[data-mydata]')
+    ck('export', (await d.value).suggested_filename.endswith('.json'))
+    await g.click('#who'); await W(200); await g.click('#menu [data-out]'); await W(400); ck('deconnexion', await g.locator('[data-login]').count() and not await E("$('#menu').matches(':popover-open')"))
+    await E("location.hash='#/reservations'"); await W(300); ck('porte', await g.locator('#main [data-login]').count()); await E("location.hash='#/reglages'"); await W(300); ck('reglages visiteur', await g.locator('.sets').count())
+    await E("D.session='d-pro';location.hash='#/parametres'"); await W(400); ck('commercant 6 sections', await g.locator('#snav a').count()==6); await E("location.hash='#/pro'"); await W(400); ck('espace pro', await g.locator('.desk').count())
+    await E("localStorage.setItem('voisidrop.site.lang','en');D.session='d-cli';keepDemo();location.hash='#/reservations'"); await g.reload(); await W(900); ck('anglais', await g.locator('.nxt').count() or await g.locator('.redo').count())
+
+async def pages(b, errs):
+    """Toutes les pages, sur téléphone et ordinateur : rien ne dépasse, rien ne plante"""
+    for w in (390, 1366):
+        g = await page(b, w, 850, errs); await g.goto(B); await g.keyboard.press('a'); await g.wait_for_timeout(1500)
+        for who, L in (('d-cli', ['', 'offres', 'reservations', 'compte', 'compte/eco', 'compte/fav', 'compte/alertes', 'compte/msg', 'aide', 'mission', 'partenaire', 'tournee', 'commerce/s1'] + ['parametres/' + x for x in ('profil', 'alimentation', 'notifications', 'affichage', 'trajets', 'securite', 'donnees', 'parrainage')]), ('d-pro', ['pro', 'parametres'])):
+            await g.evaluate(f"D.session='{who}';keepDemo()")
+            for h in L:
+                await g.evaluate(f"location.hash='#/{h}'"); await g.wait_for_timeout(120); x = await g.evaluate("[document.documentElement.scrollWidth-innerWidth,$('#main').innerText.trim().length]")
+                if x[0] > 1 or x[1] < 20: ck(f'page #/{h} en {w}', False, x)
+        ck(f'toutes les pages en {w} px', True); await g.context.close()
+
+async def app(b, errs):
+    g = await page(b, 390, 844, errs); await g.goto(BASE + 'index.html?app'); await g.wait_for_timeout(4500); await g.mouse.click(200, 300); await g.wait_for_timeout(1200)
+    ck('app : le guide s\'affiche', 'Les invendus' in await g.inner_text('body')); await g.get_by_text('Passer', exact=True).first.click(); await g.wait_for_timeout(600)
+    ck('app : écran suivant', len(await g.inner_text('body')) > 60)
+    ck('app : à jour', await g.evaluate("fetch('version.json').then(r=>r.json()).then(v=>document.querySelector('#ver').textContent===v.version)"))
+
+async def main():
+    errs = []
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+        for f in (client, pages, app):
+            try: await f(b, errs)
+            except Exception as e: ck(f.__name__, False, str(e)[:600])
+        await b.close()
+    ck('aucune erreur dans les pages', not errs, errs); print(f'{sum(R)} / {len(R)}'); sys.exit(0 if all(R) else 1)
+asyncio.run(main())

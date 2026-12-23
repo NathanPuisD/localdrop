@@ -69,18 +69,27 @@ Puis colle `supabase/ajout-compte.sql`, **Run** : résultat attendu « Base à j
 2. Dans **Edge Functions > Deploy a new function > Via Editor**, donne le nom `notif`, remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**. Aucun secret à remplir.
 3. Dans l'app : **Profil > Paramètres > Notifications > Activer**. Sur iPhone, il faut iOS 16.4 ou plus et l'app ajoutée à l'écran d'accueil.
 
-### E-mails de suivi des inscriptions (facultatif)
+### Vrais e-mails (à partir de la version 4.6)
 
-Le commerçant reçoit un e-mail à chaque étape : demande reçue, à corriger, acceptée, refusée.
+Ce qui part tout seul : confirmation de réservation avec le ticket, rappel avant le retrait, annulation, remboursement, suivi d'une inscription de commerce. Ce qui part de Supabase : confirmation du compte, mot de passe oublié, changement d'adresse.
 
-1. Colle `supabase/ajout-site.sql` dans **SQL Editor**, puis redéploie la fonction `notif`.
-2. Crée un compte sur Brevo, valide ton adresse d'envoi et crée une clé API.
-3. Dans **Edge Functions > Secrets**, ajoute `BREVO_KEY` (la clé) et `MAIL_FROM` (l'adresse). Ne mets jamais la clé dans le code.
+1. **SQL Editor** : colle `supabase/ajout-emails.sql`, **Run**. Résultat attendu : « Base à jour, version 4.6 ».
+2. **Brevo** : crée un compte, valide l'adresse d'envoi, puis crée une clé API et une clé SMTP. L'offre gratuite s'arrête à 300 e-mails par jour.
+3. **Edge Functions > Secrets** : ajoute `BREVO_KEY` (la clé API) et `MAIL_FROM` (l'adresse validée). Jamais dans le code ni dans `config.js`.
+4. **Edge Functions > notif** : remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**.
+5. **Authentication > Emails > SMTP Settings** : active, avec les informations SMTP données par Brevo.
+6. **Authentication > Emails > Templates** : colle `confirmer-inscription.html` dans Confirm signup, `mot-de-passe-oublie.html` dans Reset password, `changer-adresse.html` dans Change email address (dossier `supabase/modeles-email`).
+7. En dernier, **Authentication > Providers > Email** : active **Confirm Email**. Pas avant l'étape 5, sinon les nouveaux clients risquent de ne pas recevoir leur code.
 
-Brevo peut aussi envoyer les codes de connexion : **Authentication > Emails > SMTP Settings**.
+Avec une adresse Gmail comme expéditeur, beaucoup de messages finissent en indésirables. Il faut un nom de domaine, validé dans Brevo.
 
 À tester avec de faux comptes avant tout vrai client. Le paiement est simulé.
-Avant l'ouverture au public : remettre **Confirm Email** et brancher un vrai service d'envoi d'e-mails (SMTP).
+
+## Mettre une nouvelle version en ligne
+
+On envoie sur la branche `avant`, jamais directement sur `main`. `.github/workflows/tests.yml` vérifie le code et les traductions, installe la base deux fois, puis refait le parcours d'un client dans un vrai navigateur. Si tout est bon, la version passe sur `main` et sort. Sinon, le site en ligne ne bouge pas.
+
+À la main : `node tests/code.mjs`, `tests/base.sh` et `python tests/site.py`.
 
 ## Pages pour Google (commerces et villes)
 

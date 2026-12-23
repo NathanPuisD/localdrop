@@ -1,0 +1,30 @@
+/* Contrôles rapides : fichiers, versions, traductions, e-mails. node tests/code.mjs */
+import {readFileSync, existsSync, readdirSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import vm from 'node:vm';
+let n = 0; const bad = [], ok = (v, m) => { n++; if (!v) bad.push(m); }, rd = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const JS = ['api.js', 'config.js', 'ouverture.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
+for (const f of JS) { try { execFileSync('node', ['--check', new URL('../' + f, import.meta.url).pathname], {stdio:'pipe'}); ok(1); } catch (e) { ok(0, `${f} : ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); } }
+
+/* Une seule version partout, sinon les téléphones ne se mettent pas à jour */
+const V = JSON.parse(rd('version.json')).version;
+ok(rd('index.html').includes(`VERSION = '${V}'`), 'version différente dans index.html'); ok(rd('sw.js').includes(`'voisidrop-${V}'`), 'version différente dans sw.js'); ok(rd('site/index.html').includes(`VD_VERSION = '${V}'`), 'version différente dans site/index.html');
+for (const [, f, v] of rd('site/index.html').matchAll(/(?:src|href)="((?:\.\.\/)?[a-z]+\.(?:js|css))(?:\?v=([\d.]+))?"/g)) { ok(v === V, `site/index.html : ${f} sans la version ${V}`); ok(existsSync(new URL('../site/' + f, import.meta.url)), `fichier absent : ${f}`); }
+for (const [, f] of rd('sw.js').slice(0, 2500).matchAll(/'([\w/.-]+\.(?:js|css|html|png|webmanifest))'/g)) ok(existsSync(new URL('../' + f, import.meta.url)), `sw.js cite un fichier absent : ${f}`);
+
+/* Aucun secret dans un dépôt public */
+for (const f of [...JS, 'index.html', 'site/index.html', 'supabase/functions/notif/index.ts']) ok(!/sb_secret_[A-Za-z0-9]|xkeysib-[a-z0-9]|service_role["']?\s*:\s*["']ey/.test(rd(f)), `clé secrète dans ${f}`);
+
+/* Traductions : les neuf langues ont les mêmes textes, avec les mêmes trous */
+const D = {}; for (const l of ['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar']) vm.runInNewContext(rd(`site/lang/${l}.js`), {VOISI_SITE: d => { D[l] = d; }});
+for (const l in D) { const miss = Object.keys(D.en).filter(k => !(k in D[l])), more = Object.keys(D[l]).filter(k => !(k in D.en)); ok(!miss.length, `${l} : ${miss.length} textes manquants, ex. « ${miss[0]} »`); ok(!more.length, `${l} : ${more.length} textes en trop, ex. « ${more[0]} »`);
+  const hole = Object.entries(D[l]).filter(([k, v]) => !v || (k.match(/\{\*?\}/g) || []).length < (v.match(/\{[t\d]?\}/g) || []).length); ok(!hole.length, `${l} : trous différents, ex. « ${hole[0]} »`); }
+
+/* E-mails : chaque sorte se compose, sans « undefined » et sans laisser passer de code HTML */
+const src = rd('supabase/functions/notif/index.ts').replace('Deno.serve(', 'globalThis.serve = (') + '\nglobalThis.T = {MAIL, compose};', cx = vm.createContext({Deno:{env:{get:() => ''}}, TextEncoder, URL, crypto, console, AbortSignal, Response, btoa, atob}); vm.runInContext(src, cx);
+const d = {code:'AB2C', day:'2026-12-23', from:'18:30', to:'19:45', total:8.2, addr:'12 place du Marché', note:'Sonner <b>', lines:[{n:2, t:'Croissants <img src=x>', a:7}, {n:1, t:'Baguette', a:1.2}]};
+for (const kind of Object.keys(cx.T.MAIL)) { const pro = ['pending', 'fix', 'active', 'refused'].includes(kind), m = cx.T.compose({kind, name:'Zoé <script>', shop:'Chez "Sam" & Co', why:'Photo floue', d:pro ? null : d}); ok(m.subject && m.html.includes('href="https://') && m.text.length > 80, `e-mail ${kind} incomplet`); ok(!/undefined|NaN|\[object/.test(m.subject + m.html + m.text), `e-mail ${kind} : valeur manquante`); ok(!/<script|<img src=x/.test(m.html), `e-mail ${kind} : code HTML non protégé`); }
+ok(cx.T.compose({kind:'booked', name:'Zoé', shop:'Sam', why:'', d}).html.includes('AB2C') && cx.T.compose({kind:'booked', name:'Zoé', shop:'Sam', why:'', d}).html.includes('8,20 €'), 'le code ou le total manque dans la confirmation');
+
+if (bad.length) { console.error('ÉCHEC\n- ' + bad.join('\n- ')); process.exit(1); }
+console.log(`CODE OK, ${n} contrôles`);
