@@ -74,6 +74,7 @@ Puis colle `supabase/ajout-compte.sql`, **Run** : résultat attendu « Base à j
 Ce qui part tout seul : confirmation de réservation avec le ticket, rappel avant le retrait, annulation, remboursement, suivi d'une inscription de commerce. Ce qui part de Supabase : confirmation du compte, mot de passe oublié, changement d'adresse.
 
 1. **SQL Editor** : colle `supabase/ajout-emails.sql`, **Run**. Résultat attendu : « Base à jour, version 4.7 ». Ce fichier passe aussi la commission à 15 % et active le paiement groupé. À coller en dernier, après les deux autres.
+   Ensuite, colle `supabase/ajout-pro.sql`, **Run** : résultat attendu « Base à jour, version 4.8 ». Il ajoute Hopdurab Pro, les commandes pour un autre jour et le panier de la semaine. C'est toujours le dernier à coller.
 2. **Brevo** : crée un compte, valide l'adresse d'envoi, puis crée une clé API et une clé SMTP. L'offre gratuite s'arrête à 300 e-mails par jour.
 3. **Edge Functions > Secrets** : ajoute `BREVO_KEY` (la clé API) et `MAIL_FROM` (l'adresse validée). Jamais dans le code ni dans `config.js`.
 4. **Edge Functions > notif** : remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**.

@@ -62,13 +62,16 @@ const h = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const eur = n => (+n || 0).toFixed(2).replace('.', ',') + ' €';
 const PRO = {url: 'site/#/pro', foot: 'Tu reçois cet e-mail parce que tu as demandé à inscrire un commerce sur Hopdurab.'};
 const CLI = {url: 'site/#/reservations', foot: 'Tu reçois cet e-mail parce que tu as réservé sur Hopdurab.'};
+// Une commande peut être pour un autre jour que celui de l'e-mail
+const demain = d => d > new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Paris'});
+const jour = d => demain(d) ? 'le ' + new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'}) : 'aujourd\'hui';
 // Chaque sorte : objet, première phrase, suite, bouton
 const MAIL = {
   pending: m => [`Demande reçue : ${m.shop}`, `On a bien reçu la fiche de ${m.shop}. L'équipe Hopdurab la compare au registre officiel des entreprises.`, 'Tu recevras un e-mail dès que la réponse est prête.', 'Suivre ma demande', PRO],
   fix: m => [`À corriger : ${m.shop}`, `La fiche de ${m.shop} a besoin d'un changement avant d'être acceptée.`, m.why, 'Corriger ma fiche', PRO],
   active: m => [`C'est accepté : ${m.shop}`, `${m.shop} est accepté. Les clients peuvent maintenant voir tes offres.`, 'Tu peux publier ton premier panier.', 'Ouvrir mon espace', PRO],
   refused: m => [`Demande refusée : ${m.shop}`, `L'inscription de ${m.shop} n'a pas été acceptée.`, m.why, 'Voir ma demande', PRO],
-  booked: m => [`C'est réservé chez ${m.shop}`, `Passe aujourd'hui entre ${m.d.from} et ${m.d.to}. Au comptoir, montre ton QR code ou donne ce code.`, 'Tu peux annuler sans frais jusqu\'au début du retrait.', 'Voir mon ticket', CLI],
+  booked: m => [`C'est réservé chez ${m.shop}`, `Passe ${jour(m.d.day)} entre ${m.d.from} et ${m.d.to}. Au comptoir, montre ton QR code ou donne ce code.`, demain(m.d.day) ? 'Tu peux annuler sans frais jusqu\'à 21 h la veille.' : 'Tu peux annuler sans frais jusqu\'au début du retrait.', 'Voir mon ticket', CLI],
   remind: m => [`À retirer avant ${m.d.to} : ${m.shop}`, `Ton panier t'attend encore chez ${m.shop}. Passe avant ${m.d.to}.`, 'Si tu ne passes pas, il est payé quand même : il a été gardé pour toi.', 'Voir mon ticket', {...CLI, foot: CLI.foot + ' Tu peux couper les rappels dans Paramètres, puis Notifications.'}],
   undone: m => [`Réservation annulée : ${m.shop}`, `Ta réservation chez ${m.shop} est annulée. Rien n'a été prélevé.`, '', 'Voir mes réservations', CLI],
   shopoff: m => [`${m.shop} a annulé ta réservation`, `${m.shop} ne peut pas honorer ta réservation. Rien n'a été prélevé.`, 'D\'autres commerces ont peut-être un panier ce soir.', 'Voir mes réservations', CLI],

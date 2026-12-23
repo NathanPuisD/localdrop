@@ -50,7 +50,7 @@ Côté client : aucun XSS (tout passe par `esc()`), jeton d'auth jamais envoyé 
 5. **Écrire le rapport de sécurité final en français** (ce que j'ai testé, trouvé, corrigé) — l'utilisateur l'attend à la fin.
 
 ## Règles métier (déjà décidées, NE PAS re-proposer)
-Pas de frais client ; commission 15% (décidé le 23/12/2026), frais de carte compris ; pas de panier minimum ; un seul paiement pour plusieurs paniers du même commerce ; un virement par mois le 5 ; Boost optionnel 4,99 €/mois (max 3 commerces). Paiement simulé.
+Pas de frais client ; commission 15% (décidé le 23/12/2026), frais de carte compris ; pas de panier minimum ; un seul paiement pour plusieurs paniers du même commerce ; un virement par mois le 5 ; Boost optionnel 4,99 €/mois (max 3 commerces). Hopdurab Pro optionnel 14,99 €/mois (un seul prix pour toutes les boutiques, premier mois offert) : tout le reste reste gratuit, pas de commission réduite, pas de baisse de prix automatique. Commandes pour un autre jour : gratuites pour tous, commission 10 %. Panier de la semaine : 4 semaines payées d'avance. Paiement simulé.
 
 ## Infos utiles
 - Supabase : URL https://ihtflfmzudcapspaaisy.supabase.co ; clé publishable (publique) sb_publishable_Sn-_89F__ZVZhwvH-tn-wA_rddFdu7n.

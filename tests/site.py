@@ -66,6 +66,23 @@ async def client(b, errs):
     await E("D.session='d-pro';location.hash='#/parametres'"); await W(400); ck('commercant 6 sections', await g.locator('#snav a').count()==6); await E("location.hash='#/pro'"); await W(400); ck('espace pro', await g.locator('.desk').count())
     await E("localStorage.setItem('voisidrop.site.lang','en');D.session='d-cli';keepDemo();location.hash='#/reservations'"); await g.reload(); await W(900); ck('anglais', await g.locator('.nxt').count() or await g.locator('.redo').count())
 
+async def pro(b, errs):
+    """Commande, panier de la semaine, puis les outils Hopdurab Pro et le compte employé"""
+    g = await page(b, 1366, 900, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await g.keyboard.press('a'); await W(1500)
+    await E("D.session='d-cli';keepDemo();location.hash='#/offres?cmd=1'"); await W(500); ck('commandes affichées', await g.locator('.o').count() >= 3)
+    await g.click('[data-offer=dk1]'); await W(300); await g.click('[data-book]'); await W(500); ck('commande à 10 %', await E("D.res.some(r=>r.userId==='d-cli'&&r.kind==='cmd'&&r.com===.1&&r.date>today()&&canCancel(r))")); await g.click('#dlg a[href="#/reservations"]'); await W(500)
+    await E("location.hash='#/commerce/s1'"); await W(500); ck('page du commerce', await g.locator('.sty').count() and await g.locator('.fidc').count()); await g.click('button.b[data-abo=dc1]'); await W(300); await g.click('.days label:has([value="4"][name=abd])'); await g.click('[data-f=abo] button.b'); await W(600)
+    ck('panier de la semaine', await g.locator('.abm > div').count() == 2); x = g.locator('[data-aboend]').last; await x.click(); await x.click(); await W(400); ck('arrêt du panier', await g.locator('.abm > div').count() == 1)
+    await E("D.session='d-pro';keepDemo();location.hash='#/pro'"); await W(500); await g.click('[data-sec=demain]'); await W(200); ck('à préparer', '5' in await g.inner_text('.prep'))
+    await g.click('[data-sec=publier]'); await g.check('[name=when][value=cmd]'); await W(200); await g.fill('#l-0-title', 'Galette'); await g.fill('#l-0-price', '12'); await g.click('[data-al]'); await g.click('[data-f=al] button'); await W(200); await g.click('[data-pub]'); await W(500); ck('commande publiée', await E("D.offers.some(o=>o.title==='Galette'&&o.kind==='cmd'&&o.date>today())"))
+    await g.click('[data-sec=atout]'); await W(200); await E("D.users.find(u=>u.id==='d-cli').alerts=['s1']"); await g.fill('#pm', 'Il reste 6 croissants'); await g.click('[data-f=promsg] button'); await W(400); ck('message aux clients', await E("D.users.find(u=>u.id==='d-cli').inbox[0].txt.includes('te dit')"))
+    await g.click('[data-pboost]'); await W(300); ck('boost compris', await E("cur().boost&&me().pro.boosts===2"))
+    await g.click('[data-pt=page]'); await g.fill('#pp-s', 'Nouvelle histoire'); await g.fill('#pp-l', 'exemple.test'); await g.click('[data-f=propage] button.b'); await W(400); ck('page en vitrine', await E("cur().x.story==='Nouvelle histoire'&&cur().x.link==='https://exemple.test'"))
+    await g.click('[data-pt=pertes]'); await W(200); ck('conseil', await g.locator('.adv > div').count()); await g.fill('#ls-t', 'Flan'); await g.fill('#ls-q', '2'); await g.fill('#ls-c', '3,20'); await g.click('[data-f=loss] button'); await W(400); ck('perte', await E("D.losses.some(l=>l.title==='Flan'&&l.cost===3.2)")); await g.click('[data-bilan]'); await W(200); ck('affiche du bilan', await g.locator('.bil1').count()); await g.keyboard.press('Escape')
+    await g.click('[data-pt=boutiques]'); await g.click('[data-shopadd="1"]'); await W(300); ck('ajouter une boutique', await g.locator('[data-f=ask]').count()); await g.click('[data-shopadd=""]'); await W(200)
+    await g.click('[data-pt=formule]'); await W(200); x = g.locator('[data-pro]'); await x.click(); await x.click(); await W(300); ck('arrêt du Pro', await E("me().pro.on===false&&isPro()")); await E("me().pro.until=1;paint(true)"); ck('page de vente du Pro', await g.locator('.proc').count())
+    await E("D.session='d-emp';keepDemo();ui.pro.sec='jour';paint(true)"); await W(300); ck('employé : rien sur les comptes', await g.locator('.desk aside [data-sec]').count() == 3 and 'Encaissé' not in await g.inner_text('#main') and not await g.locator('[data-mcancel]').count())
+
 async def pages(b, errs):
     """Toutes les pages, sur téléphone et ordinateur : rien ne dépasse, rien ne plante"""
     for w in (390, 1366):
@@ -87,7 +104,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pages, app):
+        for f in (client, pro, pages, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

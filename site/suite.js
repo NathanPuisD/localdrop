@@ -82,7 +82,7 @@ function lastTimes() {
 }
 /* Commerçant : les paniers de son dernier soir de vente, sans ceux déjà en ligne */
 function lastBatch(s) {
-  const key = o => o.title + '|' + o.price, on = o => o.date === today() && o.to > hmNow(), mine = D.offers.filter(o => o.shopId === s.id), live = new Set(mine.filter(on).map(key)), old = mine.filter(o => !on(o)).sort((a, b) => b.date.localeCompare(a.date)), seen = new Set();
+  const key = o => o.title + '|' + o.price, on = o => o.date === today() && o.to > hmNow(), mine = D.offers.filter(o => o.shopId === s.id && !isCmd(o)), live = new Set(mine.filter(on).map(key)), old = mine.filter(o => !on(o)).sort((a, b) => b.date.localeCompare(a.date)), seen = new Set();
   return old.filter(o => { const k = key(o); if (o.date !== old[0].date || seen.has(k) || live.has(k)) return false; seen.add(k); return true; });
 }
 const redoBox = s => { const l = isClosed(s) ? [] : lastBatch(s); return l.length ? `<div class="redo"><div><h3>Comme la dernière fois ?</h3><p>${l.map(o => `<span>${esc(o.title)}</span>`).join(' · ')}</p></div><button class="b sm" data-redo>${l.length > 1 ? `Republier les ${l.length} paniers` : 'Republier ce panier'}</button></div>` : ''; };

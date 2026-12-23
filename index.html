@@ -1011,7 +1011,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.7';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.8';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1199,6 +1199,8 @@ const EN = {
   "Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"This bag joins tonight's booking: one payment and the same QR code.",
   "Virement unique le":"Single transfer on",
   "Commission Hopdurab":"Hopdurab commission",
+  "Fidélité, messages à tes clients, équipe, conseils : en option, sur le site.":"Loyalty card, messages to your customers, team, advice: optional, on the website.",
+  "Découvrir sur le site":"See it on the website",
   "Un seul paiement et un seul QR code pour tout.":"One payment and one QR code for everything.",
   "À pied":"On foot",
   "Vélo":"Bike",
@@ -2471,7 +2473,7 @@ function timer(o) {
   if (n < f) return {txt:'Retrait dans ' + dur(f - n), cls:'soon'};
   return {txt:'Plus que ' + dur(t - n), cls: t - n <= 30 ? 'hot' : ''};
 }
-const canCancel = r => r.status === 'pending' && r.date === today() && r.from && nowMin() < toMin(r.from);
+const canCancel = r => r.status === 'pending' && r.from && (r.kind === 'cmd' ? (d => r.date > d || r.date === d && nowMin() < 1260)(new Date(Date.now() + 864e5).toLocaleDateString('sv-SE')) : r.date === today() && nowMin() < toMin(r.from));
 function payLabel(r) {
   const p = r.pay || {status:'counter'};
   return {
@@ -2844,10 +2846,11 @@ function renderPro() {
 
   const boostedCount = S.shops.filter(s => s.boost).length;
   $('#boost').innerHTML = shop.boost
-    ? shop.boostUntil ? `<div class="it"><h3>Boost offert actif</h3><p class="meta" style="margin:0">Jusqu'au ${new Date(shop.boostUntil).toLocaleDateString(LOC, {day:'numeric', month:'long'})}, grâce au parrainage.</p></div>` : `<div class="it"><h3>Boost actif</h3><p class="meta" style="margin:0 0 10px">${esc(shop.name)} apparaît en tête de liste avec la mention « Sponsorisé ». ${BOOST_PRICE.toLocaleString(LOC)} € par mois, sans engagement.</p><button class="btn sec full" data-boost="off">Désactiver le Boost</button></div>`
+    ? shop.boostUntil ? `<div class="it"><h3>Boost offert actif</h3><p class="meta" style="margin:0">Jusqu'au ${new Date(shop.boostUntil).toLocaleDateString(LOC, {day:'numeric', month:'long'})}${u.pro && u.pro.until > Date.now() ? '' : ', grâce au parrainage'}.</p></div>` : `<div class="it"><h3>Boost actif</h3><p class="meta" style="margin:0 0 10px">${esc(shop.name)} apparaît en tête de liste avec la mention « Sponsorisé ». ${BOOST_PRICE.toLocaleString(LOC)} € par mois, sans engagement.</p><button class="btn sec full" data-boost="off">Désactiver le Boost</button></div>`
     : `<div class="it"><div class="kv" style="margin-bottom:4px"><h3 style="margin:0">Boost</h3><strong style="font-size:20px">${BOOST_PRICE.toLocaleString(LOC)} €<span class="meta" style="font-weight:400">/mois</span></strong></div>
        <p class="meta" style="margin:0 0 10px">En tête de liste du quartier, sans engagement. ${MAX_BOOST} commerces au plus à la fois${boostedCount >= MAX_BOOST ? ' : les places sont prises, tu passeras en file d\'attente' : ''}.</p>
        ${u.credit ? `<button class="btn full" data-x="boostfree">Utiliser mon mois offert</button>` : '<button class="btn full" data-boost="on">Activer le Boost (test)</button>'}</div>`;
+  $('#boost').innerHTML += `<div class="it"><h3 style="margin:0">Hopdurab Pro</h3><p class="meta" style="margin:4px 0 10px">Fidélité, messages à tes clients, équipe, conseils : en option, sur le site.</p><a class="btn sec full" href="site/#/pro">Découvrir sur le site</a></div>`;
 }
 
 /* ---------- Graphiques commerçant ---------- */

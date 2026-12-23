@@ -48,12 +48,12 @@ function again(r) {
   if (o || l[0]) return `<button class="b s sm" data-offer="${esc((o || l[0]).id)}">${o ? 'Réserver à nouveau' : 'Voir l\'offre de ce soir'}</button>`;
   const on = awords().includes(s.id); return `<button class="b s sm" data-ralert="${esc(s.id)}" aria-pressed="${on}">${on ? IC.ok + 'Alerte active' : IC.bell + 'M\'alerter'}</button>`;
 }
-const canCancel = r => r.status === 'pending' && r.date === today() && hmNow() < r.from;
+const canCancel = r => r.status === 'pending' && (r.kind === 'cmd' ? before21(r.date) : r.date === today() && hmNow() < r.from);
 
 function nextHtml(r, more) {
   const g = mates(r), s = shopOf(r.shopId);
   return `<div class="nx"><article class="nxt"><div class="nxp">${picR(r, 700)}</div>
-    <div class="nxi"><span class="m">Prochain retrait, ${r.date === today() ? 'aujourd\'hui' : dfr(r.date)} de ${esc(r.from)} à ${esc(r.to)}</span><h2>${names(g)}</h2><p><a href="#/commerce/${esc(r.shopId)}" data-nt><b>${esc(shopName(r.shopId))}</b></a><br>${s ? `<span class="m" data-nt>${esc(s.addr)}</span>` : ''}</p>${cdBox(r)}${trackR(r, 1)}
+    <div class="nxi"><span class="m">Prochain retrait, ${r.date === today() ? 'aujourd\'hui' : r.date === ago(-1) ? 'demain' : dfr(r.date)} de ${esc(r.from)} à ${esc(r.to)}</span><h2>${names(g)}</h2><p><a href="#/commerce/${esc(r.shopId)}" data-nt><b>${esc(shopName(r.shopId))}</b></a><br>${s ? `<span class="m" data-nt>${esc(s.addr)}</span>` : ''}</p>${cdBox(r)}${trackR(r, 1)}
       <div class="row">${s ? `<a class="b sm" target="_blank" rel="noopener" data-going="${g.map(x => esc(x.id)).join(',')}" href="${gpsUrl([s])}">${IC.nav}J'y vais</a>` : ''}<button class="b s sm" data-ics="${esc(r.id)}">${IC.cal}Calendrier</button><button class="ln" data-fiche="${esc(r.id)}">Voir le détail</button></div></div>
     <div class="nxs"><div class="qr" data-qr="VOISIDROP:${esc(r.code)}"></div><span class="code" data-nt>${esc(r.code)}</span><span class="m">Montre ce code au comptoir</span></div></article>
     ${s && s.lat != null ? '<div class="mapslot" id="nmap"></div>' : ''}</div>${more ? `<p style="margin-top:16px">${tourBtn()}</p>` : ''}`;
@@ -99,7 +99,7 @@ PAGES.reservations = {t:'Mes réservations', html:() => {
   if (!all.length) return `<div class="wrap rsv"><h1>Mes réservations</h1><div class="empty" style="margin-top:26px">${art('boul')}<h3>Ta première réservation t'attend</h3><p class="m">Choisis un panier ce soir : le ticket, l'itinéraire et l'historique s'afficheront ici.</p><a class="b" href="#/offres">Voir les offres du soir</a></div></div>`;
   return `<div class="wrap rsv"><h1>Mes réservations</h1>
     ${p.length ? nextHtml(p[0], p.length > 1) : `<div class="redo"><div><h3>Rien à retirer pour le moment</h3><p>Les paniers du soir sont en ligne en fin de journée.</p></div><a class="b sm" href="#/offres">Voir les offres du soir</a></div>`}
-    <div class="rsg"><div><div class="tabs">${Object.entries(RTAB).map(([k, [l, t]]) => `<button data-rtab="${k}" aria-pressed="${!f.day && f.tab === k}">${l} (${all.filter(t).length})</button>`).join('')}</div>${resBar()}<div id="rl">${resList()}</div></div><aside>${calHtml()}${bilHtml()}</aside></div></div>`;
+    <div class="rsg"><div><div class="tabs">${Object.entries(RTAB).map(([k, [l, t]]) => `<button data-rtab="${k}" aria-pressed="${!f.day && f.tab === k}">${l} (${all.filter(t).length})</button>`).join('')}</div>${resBar()}<div id="rl">${resList()}</div></div><aside>${aboMine()}${calHtml()}${bilHtml()}</aside></div></div>`;
 }, after:() => { qrs(); nextMap(); }};
 const nextMap = () => { const r = nextUp()[0], s = r && shopOf(r.shopId); if (s && s.lat != null) mapIn('next', '#nmap', (map, lay, m) => {
   L.marker([s.lat, s.lng], {icon:pin(''), title:s.name}).addTo(lay); if (ui.pos) L.circleMarker(ui.pos, {radius:8, color:'#fff', weight:3, fillColor:'#1a6fd6', fillOpacity:1}).addTo(lay);

@@ -155,7 +155,7 @@ window.VDNET = (() => {
         return Object.assign(c, n);
       });
     });
-    S.settings = copy(snap.settings); S.log = copy(snap.log || []); S.session = snap.me; S.team = snap.team || null;
+    ['weekly', 'abos', 'losses', 'fid'].forEach(k => { S[k] = copy(snap[k] || []); }); S.settings = copy(snap.settings); S.log = copy(snap.log || []); S.session = snap.me; S.team = snap.team || null;
   }
 
   /* ---------- Moteur de synchronisation ---------- */
@@ -164,7 +164,7 @@ window.VDNET = (() => {
   const setOff = v => { if (offline !== v) { offline = v; H && H.status && H.status(state()); } };
   async function photos(S) {
     S.photos = S.photos || {};
-    const want = [...new Set([...S.offers, ...S.issues, ...S.scheds.map(c => c.tpl)].map(o => o.photo).filter(p => p && !S.photos[p]))].slice(0, 60);
+    const want = [...new Set([...[...S.offers, ...S.issues, ...S.scheds.map(c => c.tpl), ...S.weekly || []].map(o => o.photo), ...S.shops.flatMap(s => s.x && s.x.photos || [])].filter(p => p && !S.photos[p]))].slice(0, 60);
     let got = false;
     for (let i = 0; i < want.length; i += 12) { try { const r = await rpc('vd_photos', {ids:want.slice(i, i + 12)}); Object.assign(S.photos, r); got = got || Object.keys(r).length > 0; } catch (e) { break; } }
     if (got && S === H.state()) H.applied('photos');
