@@ -1,0 +1,89 @@
+# Hopdurab
+
+Les invendus de ton quartier, à prix cassés. App pour téléphone et ordinateur. Sans base en ligne, elle marche en démo, avec une sauvegarde sur l'appareil.
+
+## Mettre l'app en ligne gratuitement (GitHub Pages)
+
+1. Crée un compte gratuit sur https://github.com
+2. Clique sur **+** puis **New repository**, nomme-le `localdrop`, choisis **Public**, puis **Create repository**.
+3. Clique sur **uploading an existing file** et glisse **tout le contenu** de ce dossier (tous les fichiers, et les dossiers `icons`, `lang` et `supabase`). Clique sur **Commit changes**.
+4. Va dans **Settings** puis **Pages**. Dans **Branch**, choisis `main` et `/ (root)`, puis **Save**.
+5. Après 1 à 2 minutes, l'adresse de l'app s'affiche : `https://TON-PSEUDO.github.io/localdrop/`
+
+## L'installer sur iPhone
+
+1. Ouvre l'adresse dans **Safari**.
+2. Touche **Partager**, puis **Sur l'écran d'accueil**, puis **Ajouter**.
+
+L'app s'ouvre en plein écran avec l'icône Hopdurab.
+
+Note : l'app s'est appelée LocalDrop, VoisiDrop, puis Yadurab. Les clés internes (`voisidrop.*`, `localdrop.v1`, le préfixe `VOISIDROP:` des QR codes) gardent ces noms exprès, pour ne déconnecter personne. L'adresse et le dépôt GitHub gardent le nom `localdrop` pour ne pas casser l'app déjà installée.
+
+## Mises à jour
+
+Chaque fois que de nouveaux fichiers sont envoyés sur GitHub, l'iPhone reçoit la nouvelle version à la prochaine ouverture de l'app (comptez jusqu'à environ 10 minutes, le temps que le cache de GitHub se vide).
+
+## Hors ligne
+
+`sw.js` garde une copie de l'app sur le téléphone : les réservations et les QR codes s'ouvrent sans réseau. Avec internet, c'est toujours la dernière version qui s'affiche. À chaque version, changer `VERSION` dans `index.html`, `version.json` et `CACHE` dans `sw.js`.
+
+## Langues
+
+Dix langues : français (dans `index.html`), anglais (`EN` et `ENR` dans `index.html`), et huit fichiers dans `lang/` (es, it, de, pt, nl, pl, tr, ar), chargés seulement si besoin. Un texte absent d'un fichier s'affiche en anglais.
+
+- `d` : texte français => traduction.
+- `p` : phrases avec des valeurs, rangées par position dans `ENR`. Toujours ajouter un nouveau motif **à la fin** de `ENR`, sinon les numéros se décalent.
+
+Ces traductions sont à faire relire avant un vrai lancement. L'espace admin reste en français ou en anglais.
+
+## GPS
+
+L'ordre et la durée des tournées viennent de `routing.openstreetmap.de` (gratuit, public) ; sans réponse, l'app estime en ligne droite. La recherche d'adresse du commerçant passe par Nominatim (OpenStreetMap).
+
+## Site web et admin
+- `site/` : le site web (accueil, offres, page commerce, devenir partenaire, mon compte, espace commerçant). Mêmes comptes et même base que l'app. En dix langues : `site/lang.js` choisit la langue (choix en bas de page, sinon celle de l'app, sinon celle du navigateur) et charge `site/lang/xx.js`. Un texte absent reste en français. L'affiche de vitrine reste toujours en français.
+- Sur un ordinateur, l'adresse habituelle ouvre le site. `index.html?app` ouvre toujours l'app. `site/?demo` montre le site avec des données inventées.
+- `site/compte.js` et `site/compte.css` : page Mes réservations (`#/reservations`), menu du compte et Paramètres (`#/parametres`). Les allergies, les adresses Maison et Travail et l'affichage restent dans le navigateur ; l'avatar et les choix de notification sont rangés dans `users.g`.
+- `admin.html` : l'administration pour ordinateur.
+- Espace commerçant : tout compte peut remplir la demande (`site/#/pro`, ou Profil dans l'app). Le commerce reste invisible jusqu'à la validation dans l'admin.
+
+## Mettre la base en ligne (Supabase)
+
+Tant que `config.js` est vide, tout reste en démo et rien n'est synchronisé entre les appareils.
+
+1. Crée un compte et un projet sur https://supabase.com. Garde le mot de passe de la base pour toi.
+2. Dans **SQL Editor**, colle tout `supabase/schema.sql`, puis **Run**.
+3. Dans **Authentication > Providers > Email**, coupe **Confirm Email** pendant les tests.
+4. Dans **Settings > API Keys**, copie la clé **publishable**. Mets-la dans `config.js` avec l'adresse du projet. Jamais la clé secrète ni le mot de passe.
+5. Crée ton compte dans l'app, puis lance dans **SQL Editor** : `select vd.make_owner('ton e-mail');`
+
+Base déjà installée ? Colle seulement `supabase/ajout-site.sql`, puis **Run** : le résultat attendu est « Base à jour, version 3.2 ». Il peut être relancé sans perdre de données.
+
+Puis colle `supabase/ajout-compte.sql`, **Run** : résultat attendu « Base à jour, version 4.4 ». Il active les choix de notification, les heures calmes, la liste des appareils connectés et le changement d'e-mail.
+
+### Notifications quand l'app est fermée
+
+1. Colle d'abord le bloc SQL ci-dessus.
+2. Dans **Edge Functions > Deploy a new function > Via Editor**, donne le nom `notif`, remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**. Aucun secret à remplir.
+3. Dans l'app : **Profil > Paramètres > Notifications > Activer**. Sur iPhone, il faut iOS 16.4 ou plus et l'app ajoutée à l'écran d'accueil.
+
+### E-mails de suivi des inscriptions (facultatif)
+
+Le commerçant reçoit un e-mail à chaque étape : demande reçue, à corriger, acceptée, refusée.
+
+1. Colle `supabase/ajout-site.sql` dans **SQL Editor**, puis redéploie la fonction `notif`.
+2. Crée un compte sur Brevo, valide ton adresse d'envoi et crée une clé API.
+3. Dans **Edge Functions > Secrets**, ajoute `BREVO_KEY` (la clé) et `MAIL_FROM` (l'adresse). Ne mets jamais la clé dans le code.
+
+Brevo peut aussi envoyer les codes de connexion : **Authentication > Emails > SMTP Settings**.
+
+À tester avec de faux comptes avant tout vrai client. Le paiement est simulé.
+Avant l'ouverture au public : remettre **Confirm Email** et brancher un vrai service d'envoi d'e-mails (SMTP).
+
+## Pages pour Google (commerces et villes)
+
+`tools/pages.mjs` fabrique `commerce/`, `ville/` et `sitemap.xml` à partir des commerces actifs. `.github/workflows/pages.yml` le lance trois fois par jour. Ne pas modifier ces pages à la main : elles sont refaites. Quand le nom de domaine sera acheté, changer `BASE` dans `tools/pages.mjs` et les adresses en haut de `site/index.html`.
+
+## Juridique
+
+`mentions.html`, `conditions.html` et `confidentialite.html`. Les passages surlignés en rose sont à compléter, puis à faire relire avant l'ouverture au public.
