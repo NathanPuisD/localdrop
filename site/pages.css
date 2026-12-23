@@ -12,3 +12,4 @@ table{border-collapse:collapse;width:100%;max-width:460px}th,td{padding:10px 0;b
 blockquote{margin:0;padding:16px 0;border-bottom:1px solid var(--sep)}
 footer{display:flex;flex-wrap:wrap;gap:8px 24px;padding-block:40px;font-size:16px;color:var(--mute)}
 @media(max-width:560px){.hd{gap:16px}.hd>svg{width:72px;height:72px}}
+.brand svg.mark{width:auto;height:50px}

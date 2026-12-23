@@ -72,7 +72,7 @@ const PV = {
       <div><h3>Affiche pour ta vitrine</h3><p style="margin:6px 0 12px">Une feuille A4 avec un QR code. Les passants le scannent et voient tes offres du soir.</p><button class="b s sm" data-poster ${s.status === 'active' ? '' : 'disabled'}>Voir l'affiche</button></div></div></div>`; }
 };
 /* Affiche A4 : noir sur blanc, pour sortir bien même sur une imprimante sans couleur */
-const poster = s => `<div class="poster" data-nt><div class="pl">${LOGO}<span>Hopdurab</span></div><h2>Ce soir, il reste peut-être quelque chose pour toi</h2><p>Scanne pour voir nos invendus du jour, à prix réduit.</p><div class="qr" data-qr="${esc(APP_URL + 'site/#/commerce/' + encodeURIComponent(s.id))}"></div><b class="pn">${esc(s.name)}</b><p>${esc(s.addr)}</p></div><p class="np row" style="margin-top:18px"><button class="b y" data-print>Imprimer ou enregistrer en PDF</button></p>`;
+const poster = s => `<div class="poster" data-nt><div class="pl">${MARK}</div><h2>Ce soir, il reste peut-être quelque chose pour toi</h2><p>Scanne pour voir nos invendus du jour, à prix réduit.</p><div class="qr" data-qr="${esc(APP_URL + 'site/#/commerce/' + encodeURIComponent(s.id))}"></div><b class="pn">${esc(s.name)}</b><p>${esc(s.addr)}</p></div><p class="np row" style="margin-top:18px"><button class="b y" data-print>Imprimer ou enregistrer en PDF</button></p>`;
 const statement = s => sales(resOf(s)).filter(r => r.date.startsWith(ui.pro.month)).sort((a, b) => a.created - b.created);
 
 /* Fiche : la même pour inscrire un commerce et pour la modifier */

@@ -22,7 +22,6 @@ function myAl() {
 const bad = o => (o.allerg || []).filter(k => myAl().includes(k)), alNames = l => l.map(k => VDL.t(ALLERG[k])).join(', ');
 const alTag = o => { const b = bad(o); return b.length ? `<span class="alt">${IC.warn}<span><span>Contient :</span> <span data-nt>${esc(alNames(b))}</span></span></span>` : ''; };
 const alNote = o => { const b = bad(o); return b.length ? `<div class="wrn">${IC.warn}<div><b>Attention à tes allergies</b><p><span>Contient :</span> <span data-nt>${esc(alNames(b))}</span></p></div></div>` : myAl().length && !o.allerg ? `<div class="wrn">${IC.warn}<div><b>Allergènes non indiqués</b><p>Demande au commerçant avant de réserver.</p></div></div>` : ''; };
-const alForm = () => `<h2 class="h2s">Mes allergies</h2><p class="m" style="max-width:60ch">On te prévient si un panier en contient. Ces infos restent dans ce navigateur, elles ne sont pas envoyées.</p><div class="alg">${Object.entries(ALLERG).map(([k, l]) => `<label class="ck"><input type="checkbox" data-mal="${k}" ${myAl().includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
 
 /* ---------- Ticket en direct ---------- */
 const secs = t => +t.slice(0, 2) * 3600 + +t.slice(3, 5) * 60, nowS = () => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); };
@@ -124,7 +123,7 @@ function bestOrder(M, stops, start) {
   return best;
 }
 const askJson = async u => { const r = await fetch(u, {signal:AbortSignal.timeout(7000)}); if (!r.ok) throw new Error('route'); return r.json(); };
-const OSRM = 'https://routing.openstreetmap.de/routed-', startPos = () => ui.posName === 'Ma position' ? ui.pos : null;
+const OSRM = 'https://routing.openstreetmap.de/routed-', startPos = () => ['Ma position', 'Maison', 'Travail'].includes(ui.posName) ? ui.pos : null;
 async function tourCalc() {
   const st = myStops().filter(x => x.shop.lat != null), from = startPos(), mode = wayOf(), sig = JSON.stringify([mode, from, st.map(x => [x.shop.id, x.from, x.to])]);
   if (!st.length) return; if (ui.rt && ui.rt.sig === sig) return tourMap();
@@ -201,21 +200,13 @@ async function impactImg() {
   dlg(`<h2>Mon impact</h2><img src="${URL.createObjectURL(b)}" alt="Mon impact" class="imp"><button class="b" data-imgok style="width:100%">${IC.dl}Partager ou enregistrer l'image</button>`);
 }
 
-/* ---------- Parrainage ---------- */
-const refBox = () => { const u = me(), n = refs(u); return !u.code ? '' : `<h2 class="h2s">Parrainage</h2><p class="m">Invite tes amis et gagne le badge Ambassadeur.</p><div class="rfc"><b class="code" data-nt>${esc(u.code)}</b><button class="b sm" data-refgo>${IC.share}Partager mon code</button><span class="m">${n > 1 ? `${n} filleuls` : n ? '1 filleul' : 'Pas encore de filleul'}</span></div>
-  ${u.refBy ? '<p class="m">Tu as été parrainé. Merci !</p>' : '<form data-f="ref" class="row"><input id="rf" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="J\'ai un code" aria-label="Code de parrainage" style="width:180px"><button class="b s">Valider</button></form><p class="err" id="rfE" role="alert" style="margin-top:8px"></p>'}`; };
-
 /* ---------- Réglages : gardés dans ce navigateur, ceux de l'app servent de départ ---------- */
 const seg = (k, l, opts) => { const c = String(VDL.set[k] || opts[0][0]); return `<div><h3>${l}</h3><div class="days" role="radiogroup" aria-label="${l}">${opts.map(([v, t]) => `<label><input type="radio" name="s-${k}" value="${v}" ${c === v ? 'checked' : ''}><span ${/\d:\d/.test(t) ? 'data-nt' : ''}>${t}</span></label>`).join('')}</div></div>`; };
-const setHtml = () => `<div class="sets">${seg('zoom', 'Taille du texte', [['1', 'Normal'], ['1.12', 'Grand'], ['1.25', 'Très grand']])}${seg('clock', 'Heures', [['auto', 'Auto'], ['24', '18:30'], ['12', '6:30 pm']])}${seg('unit', 'Distances', [['auto', 'Auto'], ['km', 'Kilomètres'], ['mi', 'Miles']])}${seg('gps', 'GPS', [['auto', 'Auto'], ['apple', 'Plans'], ['google', 'Google Maps']])}${seg('move', 'Moyen de transport', Object.entries(MODES).map(([k, m]) => [k, m.l]))}<div><h3>Langue</h3><select id="lang2" data-nt aria-label="Langue" style="max-width:260px">${$('#lang').innerHTML}</select></div></div><p class="m" style="margin-top:26px">Ces réglages valent pour ce navigateur.</p>`;
-accView.set = setHtml;
+const setHtml = () => `<div class="sets">${seg('theme', 'Apparence', THEMES)}${seg('motion', 'Animations', MOVES)}${seg('zoom', 'Taille du texte', [['1', 'Normal'], ['1.12', 'Grand'], ['1.25', 'Très grand']])}${seg('clock', 'Heures', [['auto', 'Auto'], ['24', '18:30'], ['12', '6:30 pm']])}${seg('unit', 'Distances', [['auto', 'Auto'], ['km', 'Kilomètres'], ['mi', 'Miles']])}${seg('gps', 'GPS', [['auto', 'Auto'], ['apple', 'Plans'], ['google', 'Google Maps']])}${seg('move', 'Moyen de transport', Object.entries(MODES).map(([k, m]) => [k, m.l]))}<div><h3>Langue</h3><select id="lang2" data-nt aria-label="Langue" style="max-width:260px">${$('#lang').innerHTML}</select></div></div><p class="m" style="margin-top:26px">Ces réglages valent pour ce navigateur.</p>`;
 PAGES.reglages = {t:'Réglages', html:() => `<div class="wrap" style="padding-block:34px 60px"><h1 style="margin-bottom:30px">Réglages</h1>${setHtml()}</div>`, after:() => { $('#lang2').value = VDL.code; }};
 const zoomSet = () => { const z = +VDL.set.zoom; document.documentElement.style.setProperty('--z', z >= 1 && z <= 1.4 ? z : 1); };
-/* Après un rechargement, on retombe sur les réglages */
-const keepSet = () => { if (ui.page === 'compte') history.replaceState(null, '', '#/compte/set'); };
 
 /* ---------- Mon compte : mot de passe, données, suppression ---------- */
-const acctBox = () => { const u = me(); return `<h2 class="h2s">Gérer mon compte</h2><div class="acl"><button data-pw>Changer mon mot de passe</button><button data-mydata>Télécharger mes données</button><button data-out>Se déconnecter</button>${u.role === 'admin' ? '' : '<button class="red" data-del>Supprimer mon compte</button>'}</div>`; };
 const pwDlg = () => DEMO ? toast('Dans la démo, il n\'y a pas de mot de passe.') : dlg(`<h2>Changer mon mot de passe</h2><form data-f="pw" class="stack" style="gap:16px;margin-top:18px" novalidate>${fld('a-old', 'Mot de passe actuel', 'type="password" autocomplete="current-password"')}${fld('a-pw', 'Nouveau mot de passe', 'type="password" autocomplete="new-password"', '8 caractères au moins.')}<button class="b">Enregistrer</button></form><p class="m" style="margin-top:16px">Tu ne le connais plus ? Déconnecte-toi, puis touche « Mot de passe oublié ? ».</p>`);
 async function pwSave(b) {
   const o = $('#a-old').value, n = $('#a-pw').value; ['a-old', 'a-pw'].forEach(i => { $(`#${i}-e`).textContent = ''; });
@@ -226,13 +217,13 @@ async function pwSave(b) {
 }
 function myData() {
   const u = me(), {pw, salt, ...compte} = u;
-  saveFile(new Blob([JSON.stringify({compte, allergies:myAl(), reservations:D.res.filter(r => r.userId === u.id), avis:D.reviews.filter(v => v.userId === u.id), problemes:(D.issues || []).filter(i => i.userId === u.id), commerces:myShops()}, null, 2)], {type:'application/json'}), 'hopdurab-mes-donnees.json'); toast('Tes données sont téléchargées.');
+  saveFile(new Blob([JSON.stringify({compte, allergies:myAl(), reservations:D.res.filter(r => r.userId === u.id), avis:D.reviews.filter(v => v.userId === u.id), problemes:(D.issues || []).filter(i => i.userId === u.id), commerces:myShops(), adresses:places()}, null, 2)], {type:'application/json'}), 'hopdurab-mes-donnees.json'); toast('Tes données sont téléchargées.');
 }
 const delDlg = () => dlg(`<h2>Supprimer mon compte</h2><p style="margin:12px 0">${me().role === 'merchant' ? 'Ton compte sera supprimé et ton commerce ne sera plus visible.' : 'Ton compte sera supprimé.'}</p><p style="margin:12px 0">Les réservations en cours seront annulées et rien ne sera prélevé.</p><p><b>C'est définitif : on ne pourra pas le récupérer.</b></p><form data-f="del" class="stack" style="margin-top:18px"><label class="ck"><input type="checkbox" id="de-ok" required><span>Je comprends que c'est définitif</span></label><div class="row"><button class="b dg">Supprimer définitivement</button><button type="button" class="b s" data-close>Garder mon compte</button></div></form>`);
 async function delGo(b) {
   if (!$('#de-ok').checked) return; b.disabled = true; const id = me().id;
   try { if (DEMO) await act({o:'delete'}); else await NET.deleteMe(); } catch (e) { b.disabled = false; return toast(e.message); }
-  const a = jget(ALK, {}); delete a[id]; jput(ALK, a); alMemo = {u:''}; draftOff();
+  const a = jget(ALK, {}); delete a[id]; jput(ALK, a); const li = jget(LIEU, {}); delete li[id]; jput(LIEU, li); alMemo = {u:''}; draftOff();
   if (!DEMO) { D = blank(); dSig = ''; netMsg = ''; pull(); } ui.auth = null; closeDlg(); location.hash = '#/'; paint(true); toast('Ton compte a été supprimé.');
 }
 
@@ -270,9 +261,9 @@ window.suiteSubmit = (k, f, b) => {
 window.suiteInput = t => {
   if (t.dataset.mal) { const u = me(), l = $$('[data-mal]:checked').map(x => x.dataset.mal); alMemo = {u:u.id, l}; if (!jput(ALK, {...jget(ALK, {}), [u.id]:l})) toast('Ce navigateur ne garde rien : tes allergies seront oubliées à la fermeture.'); return true; }
   if (t.id === 'is-p') { const f = t.files[0]; if (f) shrink(f).then(u => { ui.iss.photo = u; const i = $('#is-i'); if (i) { i.src = u; i.hidden = false; } }, e => { const x = $('#isE'); if (x) x.textContent = e.message; }); return true; }
-  if (t.id === 'lang2') { const l = $('#lang'); l.value = t.value; keepSet(); l.onchange(); return true; }
+  if (t.id === 'lang2') { const l = $('#lang'); l.value = t.value; l.onchange(); return true; }
   if (!/^s-/.test(t.name || '')) return false; const k = t.name.slice(2); VDL.keep(k, t.value);
-  if (k === 'zoom') zoomSet(); else if (k === 'move' && ui.page === 'tournee') paint(true); else if (k === 'clock' || k === 'unit') { keepSet(); location.reload(); }
+  if (k === 'zoom') zoomSet(); else if (k === 'move' && ui.page === 'tournee') paint(true); else if (k === 'clock' || k === 'unit') location.reload();
   return true;
 };
 zoomSet();

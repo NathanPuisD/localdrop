@@ -270,15 +270,17 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 @media(max-width:1000px){.tour,.lv2{grid-template-columns:minmax(0,1fr)}.tour .mapslot{position:static;height:320px}}
 @media(max-width:560px){.lvl{gap:18px;padding:22px}.ring{width:104px;height:104px}.ring b{font-size:34px}.bdgs{grid-template-columns:repeat(3,minmax(0,1fr))}.bdgs svg{width:66px;height:66px}.gde li:not(.ok){padding-block:8px}.gde li .b{grid-column:2;justify-self:start}.is1,.redo,.gde{padding:20px}.kp .num{overflow-wrap:anywhere}}
 </style>
+<link rel="stylesheet" href="compte.css?v=4.5">
+<script>/* Apparence choisie dans Paramètres, avant le premier affichage */try{var t=(JSON.parse(localStorage.getItem('voisidrop.site.set'))||{}).theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<script src="../ouverture.js"></script>
+<script src="../ouverture.js?v=4.5"></script>
 <script>
 /* L'ouverture animée : une fois par visite, jamais sur un lien reçu par e-mail. Cliquer, défiler ou taper la passe. « ?ouverture » la rejoue. */
 (function () {
   try {
     var KO = 'voisidrop.site.ouv', d = document;
-    if (!window.Ouverture || matchMedia('(prefers-reduced-motion: reduce)').matches || /access_token=|error=/.test(location.hash) || d.hidden) return;
+    if (!window.Ouverture || matchMedia('(prefers-reduced-motion: reduce)').matches || /access_token=|error=/.test(location.hash) || d.hidden || (JSON.parse(localStorage.getItem('voisidrop.site.set')) || {}).motion === 'off') return;
     if (sessionStorage.getItem(KO) && !/[?&]ouverture\b/.test(location.search)) return;
     sessionStorage.setItem(KO, '1');
     var box = d.createElement('div'), ev = ['pointerdown', 'keydown', 'wheel', 'touchmove']; box.id = 'ouv'; box.setAttribute('aria-hidden', 'true'); d.body.prepend(box);
@@ -296,27 +298,29 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
   } catch (e) { var b = document.getElementById('ouv'); if (b) b.remove(); document.documentElement.classList.remove('ouv'); }
 })();
 </script>
-<div class="top"><div class="wrap"><a class="brand" href="#/" id="brand">Hopdurab</a><nav id="nav" aria-label="Pages"></nav><div class="row acts" id="acts"></div></div></div>
+<div class="top"><div class="wrap"><a class="brand" href="#/" id="brand" aria-label="Hopdurab, accueil">Hopdurab</a><nav id="nav" aria-label="Pages"></nav><div class="row acts" id="acts"></div></div></div>
 <div id="bar"></div>
 <main id="main" tabindex="-1"></main>
 <footer><div class="wrap">
-  <div><h2>Hopdurab</h2><p class="m" style="margin-top:8px;max-width:34ch">Les invendus de ton quartier, à prix réduit. Version de test : le paiement est simulé.</p></div>
+  <div><h2 id="fbrand">Hopdurab</h2><p class="m" style="margin-top:8px;max-width:34ch">Les invendus de ton quartier, à prix réduit. Version de test : le paiement est simulé.</p></div>
   <div><h3>Découvrir</h3><a href="#/offres">Les offres</a><a href="#/mission">Notre mission</a><a href="#/aide">Aide et contact</a><a href="#/reglages">Réglages</a><a href="../index.html?app">L'app téléphone</a><a href="../ville/" id="cities" hidden>Toutes les villes</a><a href="#/" data-demo id="demoLink">Voir la démo du site</a></div>
   <div><h3>Commerçants</h3><a href="#/partenaire">Devenir partenaire</a><a href="#/pro">Espace commerçant</a></div>
   <div><h3>Hopdurab</h3><a href="../mentions.html">Mentions légales</a><a href="../conditions.html">Conditions d'utilisation</a><a href="../confidentialite.html">Confidentialité</a><a href="../admin.html">Administration</a><label class="lg">Langue <select id="lang" data-nt></select></label></div>
 </div></footer>
 <dialog id="dlg"></dialog>
+<div id="menu" popover></div>
 <div id="toast" role="status" popover="manual"></div>
-<script>window.VD_PAGE = 'site';</script>
-<script src="../config.js"></script>
-<script src="../api.js"></script>
-<script src="lang.js"></script>
-<script src="art.js"></script>
-<script src="demo.js"></script>
-<script src="site.js"></script>
-<script src="pro.js"></script>
-<script src="plus.js"></script>
-<script src="suite.js"></script>
+<script>window.VD_PAGE = 'site'; window.VD_VERSION = '4.5';</script>
+<script src="../config.js?v=4.5"></script>
+<script src="../api.js?v=4.5"></script>
+<script src="lang.js?v=4.5"></script>
+<script src="art.js?v=4.5"></script>
+<script src="demo.js?v=4.5"></script>
+<script src="site.js?v=4.5"></script>
+<script src="pro.js?v=4.5"></script>
+<script src="plus.js?v=4.5"></script>
+<script src="suite.js?v=4.5"></script>
+<script src="compte.js?v=4.5"></script>
 <script>VDL.ready.then(boot);</script>
 </body>
 </html>

@@ -195,11 +195,16 @@ create or replace function vd.can(u vd.users, what text) returns boolean languag
 
 -- Le compte de la personne connectée, créé à sa première visite
 create or replace function vd.me() returns vd.users language plpgsql security definer set search_path = vd, pg_temp as $$
-declare u vd.users; a record; c text;
+declare u vd.users; a record; c text; m text;
 begin
   if auth.uid() is null then raise exception 'Connecte-toi pour continuer.'; end if;
   select * into u from vd.users where id = auth.uid();
-  if found then return u; end if;
+  if found then
+    -- 4.4 : adresse e-mail changée et confirmée
+    select email into m from auth.users where id = u.id;
+    if coalesce(m, '') <> '' and m <> u.email then update vd.users set email = m where id = u.id returning * into u; perform vd.bump(); end if;
+    return u;
+  end if;
   select id, email, raw_user_meta_data m into a from auth.users where id = auth.uid();
   if not found then raise exception 'Connecte-toi pour continuer.'; end if;
   loop c := vd.newcode(7); exit when not exists (select 1 from vd.users where code = c); end loop;
@@ -811,6 +816,17 @@ create or replace function public.vd_public_photos(ids jsonb) returns jsonb lang
 
 -- ---------- Notifications quand l'app est fermée ----------
 -- Réservé à la fonction « notif » (clé de service) : personne d'autre ne peut lire ces listes.
+-- 4.4 : choix de chaque personne, rangés dans users.g. « no » : sortes de notifications coupées. « q » : heures calmes, comme 22:00-08:00.
+-- r rappel de retrait, a nouveaux paniers, c changements sur une réservation, h messages de l'équipe. Le message reste toujours lisible sur le site.
+create or replace function vd.may_push(u vd.users, t text) returns boolean language plpgsql stable as $$
+declare k text; a text := split_part(coalesce(u.g ->> 'q', ''), '-', 1); b text := split_part(coalesce(u.g ->> 'q', ''), '-', 2); h text := vd.hm();
+begin
+  k := case when t like 'À retirer avant %' then 'r' when t like '% vient de publier : %' then 'a' when t like 'Hopdurab : %' then 'h'
+    when t like '% a annulé ta réservation%' or t like '% a rétabli ta réservation%' or t like '%remboursé%' then 'c' else '' end;
+  if k <> '' and jsonb_typeof(u.g -> 'no') = 'array' and (u.g -> 'no') ? k then return false; end if;
+  if k = 'r' or not vd.is_hm(a) or not vd.is_hm(b) or a = b then return true; end if;
+  return not case when a < b then h >= a and h < b else h >= a or h < b end;
+end $$;
 create or replace function public.vd_push_take() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
 declare r jsonb;
 begin
@@ -818,7 +834,7 @@ begin
     update vd.messages x set pushed = true where x.id in (select y.id from vd.messages y where not y.pushed and y.at > vd.ms() - 900000 order by y.id limit 300 for update skip locked)
     returning x.id, x.user_id, x.txt, x.read)
   select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'txt', m.txt, 'endpoint', q.endpoint, 'p256dh', q.p256dh, 'auth', q.auth, 'page', q.page)), '[]'::jsonb) into r
-  from m join vd.subs q on q.user_id = m.user_id join vd.users w on w.id = m.user_id and w.status = 'active' where not m.read;
+  from m join vd.subs q on q.user_id = m.user_id join vd.users w on w.id = m.user_id and w.status = 'active' where not m.read and vd.may_push(w, m.txt);
   return r;
 end $$;
 create or replace function public.vd_push_drop(eps jsonb) returns void language sql security definer set search_path = vd, pg_temp as $$
@@ -919,4 +935,14 @@ revoke all on function public.vd_mail_take(), public.vd_mail_done(jsonb) from pu
 grant execute on function public.vd_mail_take(), public.vd_mail_done(jsonb) to service_role;
 grant execute on function public.vd_seek(double precision, double precision) to anon, authenticated;
 grant execute on function public.vd_demand() to authenticated;
+-- 4.4 : les appareils connectés de la personne elle-même, sans adresse IP
+create or replace function public.vd_sessions() returns jsonb language plpgsql stable security definer set search_path = vd, pg_temp as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi pour continuer.'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('ua', left(coalesce(s.user_agent, ''), 300), 'here', s.id::text = coalesce(auth.jwt() ->> 'session_id', ''),
+      'seen', (extract(epoch from greatest(s.created_at, s.updated_at, s.refreshed_at at time zone 'utc')) * 1000)::bigint)), '[]'::jsonb)
+    from auth.sessions s where s.user_id = auth.uid() and (s.not_after is null or s.not_after > now()));
+end $$;
+revoke all on function public.vd_sessions() from public, anon, authenticated;
+grant execute on function public.vd_sessions() to authenticated;
 notify pgrst, 'reload schema';

@@ -29,7 +29,7 @@ const dist = s => ui.pos && s.lat != null ? hav(ui.pos, [s.lat, s.lng]) : null, 
 /* « Autour de chez toi » : dès qu'on sait où tu es, on ne garde que les commerces dans le rayon choisi */
 const inKm = s => !ui.pos || ui.f.km >= ALL || !!(s && s.lat != null && dist(s) <= ui.f.km * 1000);
 const byDist = (a, b) => (dist(shopOf(a.shopId)) ?? 9e9) - (dist(shopOf(b.shopId)) ?? 9e9);
-const tonight = () => src().offers.filter(onSale), around = () => tonight().filter(o => inKm(shopOf(o.shopId))).sort((a, b) => ui.pos ? byDist(a, b) : a.to.localeCompare(b.to));
+const tonight = () => src().offers.filter(onSale), around = () => tonight().filter(o => inKm(shopOf(o.shopId)) && !hidden1(o)).sort((a, b) => ui.pos ? byDist(a, b) : a.to.localeCompare(b.to));
 const catOf = k => CATS[k] || CATS.trait;
 
 /* Une action : la démo la joue ici, sinon la base répond oui ou dit pourquoi non */
@@ -103,7 +103,7 @@ const CPIC = {boul:'1623334044303-241021148842', pizza:'1598023696416-0193a0bcd3
 const cpic = (c, w) => `<span class="ph">${art(c)}<img src="https://images.unsplash.com/photo-${CPIC[c] || CPIC.boul}?w=${w}&q=70&auto=format&fit=crop" alt="" onerror="this.remove()"></span>`;
 const street = () => `<div class="street">${Object.keys(CPIC).map(c => { const n = around().filter(o => o.cat === c).length;
   return `<a href="#/offres?cat=${c}" aria-label="${CATS[c].l}, ${n ? pl(n, 'offre') : 'rien'} ce soir">${cpic(c, 480)}<span class="row sp"><b>${CATS[c].l}</b><span class="m">${n ? pl(n, 'offre') : 'Rien'}</span></span></a>`; }).join('')}</div>`;
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- Recherche : où, quoi, à quelle heure ---------- */
 const hours = () => { const h = new Date().getHours(); return [...Array(6)].map((_, i) => h + 1 + i).filter(x => x < 24).map(x => [p2(x) + ':00', VDL.h12 ? `Vers ${p2(x)}:00` : `Vers ${x} h`]); };
 const atOk = (o, t) => !t || (t === 'now' ? o.from <= hmNow() : o.from <= t.slice(0, 2) + ':59' && o.to > t);
@@ -148,14 +148,14 @@ PAGES[''] = {t:'Hopdurab', html:() => { const l = around(), h = [...l.filter(o =
   <div class="hero"><div class="wrap verger"><div><h1>Les bons produits du quartier, à prix doux</h1><p>Le soir, tes commerçants vendent ce qu'il leur reste. Tu réserves, puis tu passes le chercher.</p></div>
     <div class="trio">${h.map(o => o.c ? `<a href="#/offres?cat=${o.c}" aria-label="${CATS[o.c].l}">${cpic(o.c, 900)}</a>` : `<a href="#/offre/${esc(o.id)}" aria-label="${esc(o.title)}">${photo(o)}</span><span class="price">${eur(o.price)}</span></a>`).join('')}</div></div>
     <div class="wrap">${findBar()}</div></div>
-  <section class="wrap">${askPos()}<div class="row sp"><h2>${ui.pos ? 'Ce soir, autour de toi' : 'À sauver ce soir'}</h2>${l.length ? '<a href="#/offres">Voir toutes les offres</a>' : ''}</div>${l.length ? `<div class="strip">${l.slice(0, 8).map(offerCard).join('')}</div>` : `<div style="margin-top:22px">${tonight().length ? noNear() : noOffer()}</div>`}</section>
+  <section class="wrap">${askPos()}<div class="row sp"><h2>${ui.pos ? 'Ce soir, autour de toi' : 'À sauver ce soir'}</h2>${l.length ? '<a href="#/offres">Voir toutes les offres</a>' : ''}</div>${hidNote()}${l.length ? `<div class="strip">${l.slice(0, 8).map(offerCard).join('')}</div>` : `<div style="margin-top:22px">${tonight().length ? noNear() : noOffer()}</div>`}</section>
   <section class="wrap" style="padding-top:0">${street()}</section>
   <section class="app"><div class="wrap two"><div><h2>L'app, pour quand tu es dehors</h2><p style="margin:12px 0 18px;max-width:52ch">Ton compte est le même partout. Réserve sur l'ordinateur, et le QR code t'attend déjà sur ton téléphone, avec l'itinéraire.</p><a class="b" href="../index.html?app">Ouvrir l'app</a></div><div class="row" style="gap:20px"><div class="qr" data-qr="${APP_URL}"></div><p style="max-width:24ch">Scanne avec ton téléphone, puis ajoute l'app à ton écran d'accueil.</p></div></div></section>
   <section class="black"><div class="wrap row sp" style="gap:24px"><div><h2>Tu tiens un commerce ?</h2><p class="m" style="margin-top:8px;font-size:16px">Pas d'abonnement. Tu ne paies que si tu vends.</p></div><a class="b y" href="#/partenaire">Devenir partenaire</a></div></section>`; }, after:() => { qrs(); }};
 
-const filtered = () => { const f = ui.f; return tonight().filter(o => inKm(shopOf(o.shopId)) && (!f.cat || o.cat === f.cat) && (!f.tag || (o.tags || []).includes(f.tag)) && (f.max >= 15 || o.price <= f.max) && atOk(o, f.at) && (!f.q.trim() || VDFIND(f.q, o.title, o.desc, shopOf(o.shopId).name, catOf(o.cat).l)))
+const filtered = () => { const f = ui.f; return tonight().filter(o => inKm(shopOf(o.shopId)) && !hidden1(o) && (!f.cat || o.cat === f.cat) && (!f.tag || (o.tags || []).includes(f.tag)) && (f.max >= 15 || o.price <= f.max) && atOk(o, f.at) && (!f.q.trim() || VDFIND(f.q, o.title, o.desc, shopOf(o.shopId).name, catOf(o.cat).l)))
   .sort((a, b) => f.sort === 'price' ? a.price - b.price : f.sort === 'end' ? a.to.localeCompare(b.to) : f.sort === 'off' ? a.price / a.old - b.price / b.old : (shopOf(b.shopId).boost ? 1 : 0) - (shopOf(a.shopId).boost ? 1 : 0) || (dist(shopOf(a.shopId)) ?? 0) - (dist(shopOf(b.shopId)) ?? 0)); };
-const listHtml = l => { const f = ui.f, bare = !f.q.trim() && !f.cat && !f.tag && f.max >= 15 && !f.at; return `<div class="row sp"><h1>${l.length ? pl(l.length, 'offre') + ' ce soir' : 'Offres du soir'}</h1><label class="inl">Trier par <select id="sort">${[['near', ui.pos ? 'distance' : 'sélection'], ['price', 'prix'], ['off', 'réduction'], ['end', 'fin proche']].map(x => `<option value="${x[0]}" ${f.sort === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>${ui.pos ? `<p class="m">${f.km >= ALL ? 'Partout, du plus proche au plus loin.' : `À moins de ${f.km} km de chez toi.`}</p>` : ''}${l.some(o => shopOf(o.shopId).boost) && f.sort === 'near' ? '<p class="m">Les commerces avec Boost passent en premier.</p>' : ''}
+const listHtml = l => { const f = ui.f, bare = !f.q.trim() && !f.cat && !f.tag && f.max >= 15 && !f.at; return `<div class="row sp"><h1>${l.length ? pl(l.length, 'offre') + ' ce soir' : 'Offres du soir'}</h1><label class="inl">Trier par <select id="sort">${[['near', ui.pos ? 'distance' : 'sélection'], ['price', 'prix'], ['off', 'réduction'], ['end', 'fin proche']].map(x => `<option value="${x[0]}" ${f.sort === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>${ui.pos ? `<p class="m">${f.km >= ALL ? 'Partout, du plus proche au plus loin.' : `À moins de ${f.km} km de chez toi.`}</p>` : ''}${l.some(o => shopOf(o.shopId).boost) && f.sort === 'near' ? '<p class="m">Les commerces avec Boost passent en premier.</p>' : ''}${hidNote()}
   ${l.length ? `<div class="grid">${l.map(offerCard).join('')}</div>` : `<div style="margin-top:20px">${!tonight().length ? noOffer() : bare ? noNear() : `<div class="empty"><h3>${f.q.trim() ? `Rien pour « ${esc(f.q.trim())} » ce soir` : 'Rien avec ces filtres'}</h3><div class="row"><button class="b s" data-nofilter>${f.q.trim() ? 'Voir toutes les offres' : 'Enlever les filtres'}</button><a class="b" href="#/compte/alertes">Créer une alerte</a></div></div>`}</div>`}`; };
 function drawList() { const l = filtered(); $('#list').innerHTML = listHtml(l); mapOffers(l); }
 const mapOffers = l => mapIn('offres', '#omap', (map, lay, m) => {
@@ -219,26 +219,20 @@ const perGrp = l => l.filter((r, i) => !r.grp || l.findIndex(x => x.grp === r.gr
 const ticket = r => { const g = mates(r), s = shopOf(r.shopId); return `<div class="tk"><div class="qr" data-qr="VOISIDROP:${esc(r.code)}"></div><div class="stack" style="gap:6px"><span class="code">${esc(r.code)}</span>${g.map(x => `<b>${x.qty} × ${esc(x.title)}</b>`).join('')}<span><a href="#/commerce/${esc(r.shopId)}">${esc(shopName(r.shopId))}</a>, ${r.date === today() ? 'aujourd\'hui' : dfr(r.date)} de ${esc(r.from)} à ${esc(r.to)}</span>${cdBox(r)}<span class="m">${eur(g.reduce((t, x) => t + x.pay.amount, 0))} bloqués, débités au retrait</span><div class="row tka">${s ? `<a class="b s sm" target="_blank" rel="noopener" data-going="${g.map(x => esc(x.id)).join(',')}" href="${gpsUrl([s])}">${IC.nav}J'y vais</a>` : ''}<button class="b s sm" data-ics="${esc(r.id)}">${IC.cal}Calendrier</button></div>${r.date === today() && hmNow() < r.from ? `<span><button class="ln" data-cancel="${esc(r.id)}">Annuler la réservation</button></span>` : ''}${g.map(x => issueBtn(x, g.length > 1) || issueTag(x)).filter(Boolean).map(x => `<span>${x}</span>`).join('')}</div></div>`; };
 const gate = (t, s) => `<section class="wrap">${NET.user && !me() && !DEMO ? `<div class="empty"><h3>Chargement de ton compte…</h3><p class="err" role="alert">${esc(netMsg)}</p><button class="b s" data-out>Se déconnecter</button></div>` : `<div class="empty"><h3>${t}</h3><p class="m">${s}</p><div class="row"><button class="b" data-login>Se connecter</button><button class="b s" data-signup="client">Créer un compte</button></div></div>`}</section>`;
 const PUSH = {on:['Activées sur cet appareil.', 'Désactiver'], off:['Reçois tes messages même quand le site est fermé.', 'Activer les notifications'], denied:['Bloquées. Autorise Hopdurab dans les réglages de ton navigateur.'], home:['Sur iPhone, elles marchent dans l\'app ajoutée à l\'écran d\'accueil.'], no:['Ce navigateur ne les gère pas.']};
-const pushBox = () => { const x = PUSH[ui.push]; return x ? `<h2 style="margin:36px 0 8px">Notifications</h2><div class="row"><p class="m">${x[0]}</p>${x[1] ? `<button class="b s sm" data-push="${ui.push === 'on' ? '' : 1}">${x[1]}</button>` : ''}</div>` : ''; };
 const pushLook = async () => { const s = DEMO ? 'none' : await NET.pushState().catch(() => 'no'); if (s !== ui.push) { ui.push = s; paint(); } };
-const ACC = {vue:'Aperçu', res:'Réservations', eco:'Mon impact', fav:'Favoris', alertes:'Alertes', msg:'Messages', prof:'Profil', set:'Réglages'};
+const ACC = {vue:'Aperçu', eco:'Mon impact', fav:'Favoris', alertes:'Alertes', msg:'Messages'};
 const accView = {
   vue() {
     const p = perGrp(myRes().filter(r => r.status === 'pending').sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from))), e = impact(), lt = lastTimes(), u = me(), fv = tonight().filter(o => (u.favs || []).includes(o.shopId)), al = alerted();
-    return `<h2 style="margin-bottom:14px">Prochain retrait</h2>${p.length ? ticket(p[0]) + (p.length > 1 ? `<div class="row" style="margin-top:14px;gap:16px">${tourBtn()}<button class="ln" data-acc="res">Voir mes ${p.length} réservations</button></div>` : '') : '<div class="empty"><h3>Rien à retirer</h3><a class="b" href="#/offres">Voir les offres du soir</a></div>'}
+    return `<h2 style="margin-bottom:14px">Prochain retrait</h2>${p.length ? ticket(p[0]) + (p.length > 1 ? `<div class="row" style="margin-top:14px;gap:16px">${tourBtn()}<a href="#/reservations">Voir mes ${p.length} réservations</a></div>` : '') : '<div class="empty"><h3>Rien à retirer</h3><a class="b" href="#/offres">Voir les offres du soir</a></div>'}
       <div class="kp" style="margin-top:22px"><div><span class="m">Économisé en tout</span><div class="num">${eur(e.eur)}</div></div><div><span class="m">Paniers sauvés</span><div class="num">${e.n}</div></div><div><span class="m">Alertes actives</span><div class="num">${(u.alerts || []).length}</div></div></div>
       ${lt.length ? `<h2>Comme la dernière fois ?</h2><div class="grid" style="margin-bottom:36px">${lt.map(offerCard).join('')}</div>` : ''}${al.length ? `<h2>Tes alertes ont trouvé</h2><div class="grid">${al.slice(0, 4).map(offerCard).join('')}</div>` : ''}${fv.length ? `<h2 style="margin-top:36px">Chez tes favoris ce soir</h2><div class="grid">${fv.slice(0, 4).map(offerCard).join('')}</div>` : ''}`; },
   alertes: () => alertsHtml(),
-  res() {
-    const l = myRes(), p = perGrp(l.filter(r => r.status === 'pending')), h = l.filter(r => r.status !== 'pending'), can = r => r.status === 'done' && !r.rated && Date.now() - (r.doneAt || r.created) < 1728e5 && !D.reviews.some(v => v.resId === r.id);
-    return `${p.length > 1 ? `<p style="margin-bottom:18px">${tourBtn()}</p>` : ''}${p.length ? `<div class="stack" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-bottom:38px">${p.map(ticket).join('')}</div>` : '<div class="empty" style="margin-bottom:38px"><h3>Rien à retirer</h3><a class="b" href="#/offres">Voir les offres du soir</a></div>'}
-      <h2>Historique</h2>${h.length ? `<div class="tw"><table><thead><tr><th>Date</th><th>Panier</th><th>Commerce</th><th>Étape</th><th class="r">Montant</th><th></th></tr></thead><tbody>${h.slice(0, 200).map(r => `<tr><td>${dfr(r.date)}</td><td>${r.qty} × ${esc(r.title)}</td><td><a href="#/commerce/${esc(r.shopId)}">${esc(shopName(r.shopId))}</a></td><td><span class="tag ${r.status === 'done' ? 'ok' : r.status === 'noshow' ? 'ko' : ''}">${STEP[r.status]}</span> ${issueTag(r)}</td><td class="r">${r.pay.status === 'refunded' ? 'Remboursé' : r.pay.status === 'released' ? '0,00 €' : eur(r.pay.amount)}</td><td class="r">${can(r) ? `<button class="ln" data-rate="${esc(r.id)}">Noter</button> ` : ''}${paid(r) ? `<button class="ln" data-receipt="${esc(r.id)}">Reçu</button>` : ''} ${issueBtn(r)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="m" style="margin-top:8px">Tes paniers récupérés apparaîtront ici.</p>'}`; },
   fav() { const l = (me().favs || []).map(shopOf).filter(Boolean); return l.length ? `<div class="tw favt"><table><tbody>${l.map(s => { const n = D.offers.filter(o => o.shopId === s.id && onSale(o)).length; return `<tr><td style="width:64px"><div style="width:44px">${art(s.cat)}</div></td><td><a href="#/commerce/${esc(s.id)}"><b>${esc(s.name)}</b></a><br><span class="m">${esc(s.addr)}</span></td><td>${n ? `<span class="tag ok">${pl(n, 'offre')} ce soir</span>` : '<span class="m">Rien ce soir</span>'}</td><td class="r"><button class="ln" data-fav="${esc(s.id)}">Retirer</button></td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><h3>Aucun favori</h3><p class="m">Ajoute un commerce depuis sa page pour le retrouver ici et dans l\'app.</p></div>'; },
-  msg() { const l = me().inbox || []; return l.length ? l.map(m => `<div class="rv"><p ${m.read ? '' : 'style="font-weight:700"'}>${esc(m.txt)}</p><span class="m">${new Date(m.at).toLocaleString(VDL.loc, {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}</span></div>`).join('') + (l.some(m => !m.read) ? '<p style="margin-top:16px"><button class="b s sm" data-read>Tout marquer comme lu</button></p>' : '') : '<div class="empty"><h3>Aucun message</h3></div>'; },
-  prof() { const u = me(); return `<form data-f="prof" class="stack" style="max-width:440px"><label>Prénom<input id="p-name" value="${esc(u.name)}" maxlength="40" required></label><label>Quartier<input id="p-quarter" value="${esc(u.quarter)}" maxlength="60"></label><p class="m">E-mail : ${esc(u.email)}</p><button class="b" style="justify-self:start">Enregistrer</button></form>${u.role === 'client' ? alForm() : ''}${pushBox()}${u.role === 'client' ? refBox() : ''}${acctBox()}`; }
+  msg() { const l = me().inbox || []; return l.length ? l.map(m => `<div class="rv"><p ${m.read ? '' : 'style="font-weight:700"'}>${esc(m.txt)}</p><span class="m">${new Date(m.at).toLocaleString(VDL.loc, {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}</span></div>`).join('') + (l.some(m => !m.read) ? '<p style="margin-top:16px"><button class="b s sm" data-read>Tout marquer comme lu</button></p>' : '') : '<div class="empty"><h3>Aucun message</h3></div>'; }
 };
-PAGES.compte = {t:'Mon compte', html:() => { const u = me(); if (!u) return gate('Ton compte', 'Le même que dans l\'app : tes réservations, tes reçus et tes favoris.'); const cl = u.role === 'client' || myRes().length; if (!cl) ui.acc = ['msg', 'prof', 'set'].includes(ui.acc) ? ui.acc : 'prof'; const t = Object.entries(ACC).filter(([k]) => cl || ['msg', 'prof', 'set'].includes(k)), un = (u.inbox || []).filter(m => !m.read).length;
-  return `<div class="wrap" style="padding-block:34px 60px"><h1>Bonjour ${esc(u.name)}</h1><div class="tabs">${t.map(([k, l]) => `<button data-acc="${k}" aria-pressed="${ui.acc === k}">${l}${k === 'msg' && un ? ` (${un})` : ''}</button>`).join('')}</div>${accView[ui.acc]()}</div>`; }, after:() => { qrs(); if (ui.acc === 'prof') pushLook(); if (ui.acc === 'set') $('#lang2').value = VDL.code; }};
+PAGES.compte = {t:'Mon compte', html:() => { const u = me(); if (!u) return gate('Ton compte', 'Le même que dans l\'app : tes réservations, tes reçus et tes favoris.'); const cl = u.role === 'client' || myRes().length; if (!cl) ui.acc = 'msg'; const t = Object.entries(ACC).filter(([k]) => cl || k === 'msg'), un = (u.inbox || []).filter(m => !m.read).length;
+  return `<div class="wrap" style="padding-block:28px 60px"><div class="cth">${avatar(u, 1)}<h1>Bonjour ${esc(u.name)}</h1></div><nav class="tabs" aria-label="Mon compte">${t.map(([k, l]) => `<a href="#/compte${k === 'vue' ? '' : '/' + k}" ${ui.acc === k ? 'aria-current="page"' : ''}>${l}${k === 'msg' && un ? ` (${un})` : ''}</a>`).join('')}<a href="#/parametres">Paramètres</a></nav>${accView[ui.acc]()}</div>`; }, after:qrs};
 
 /* ---------- Fenêtres : offre, connexion, reçu, avis ---------- */
 /* Ce qu'on peut ajouter du même commerce : il faut un moment commun d'au moins 15 minutes pour tout retirer */
@@ -261,7 +255,7 @@ async function book(btn) {
   const o = src().offers.find(x => x.id === ui.o.id), id = uid(), code = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''); if (!o) return; const {L, w} = cart();
   if (!await go(btn, {o:'book', id, ...(L.length > 1 ? {grp:id} : {}), code, from:w.from, to:w.to, method:'card', lines:L.map((x, i) => ({id:i ? uid() : id, offer:x.o.id, qty:x.n}))})) { const still = src().offers.find(x => x.id === ui.o.id); return still ? offerDlg(still.id, ui.o.n, ui.o.more) : closeDlg(); }
   const r = D.res.find(x => x.id === id); if (!r) return closeDlg();
-  dlg(`<h2 style="margin-bottom:14px">C'est réservé</h2>${ticket(r)}<p style="margin:16px 0">Le même ticket t'attend dans l'app, sur ton téléphone. Montre le QR code ou donne le code au comptoir.</p><a class="b" href="#/compte/res" data-close>Voir mes réservations</a>`, 'side'); qrs();
+  dlg(`<h2 style="margin-bottom:14px">C'est réservé</h2>${ticket(r)}<p style="margin:16px 0">Le même ticket t'attend dans l'app, sur ton téléphone. Montre le QR code ou donne le code au comptoir.</p><a class="b" href="#/reservations" data-close>Voir mes réservations</a>`, 'side'); qrs();
 }
 /* Connexion, inscription, mot de passe oublié : une seule fenêtre, et chaque case affiche sa propre erreur */
 const fld = (id, l, at, hint) => { const pw = at.includes('type="password"'); return `<div class="fld"><label for="${id}">${l}</label><div class="inw"><input id="${id}" ${at} aria-describedby="${id}-e${hint ? ` ${id}-h` : ''}">${pw ? `<button type="button" class="eye" data-eye="${id}" aria-pressed="false" aria-label="Voir le mot de passe">Voir</button>` : ''}</div>${hint ? `<span class="m" id="${id}-h">${hint}</span>` : ''}<p class="err" id="${id}-e" role="alert"></p></div>`; };
@@ -333,10 +327,11 @@ function receipt(id) {
 function rateDlg(id) { const r = D.res.find(x => x.id === id); dlg(`<h2>Ton avis</h2><p class="m" style="margin:4px 0 14px">${esc(r.title)}, ${esc(shopName(r.shopId))}</p><form data-f="rate" data-id="${esc(id)}" class="stack"><label>Note<select id="r-s">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)} ${['', 'Mauvais', 'Moyen', 'Correct', 'Bon', 'Très bon'][n]}</option>`).join('')}</select></label><label>Commentaire (facultatif)<textarea id="r-t" maxlength="300"></textarea></label><button class="b y">Publier mon avis</button></form>`); }
 
 /* ---------- Affichage ---------- */
+let acts = '';
 function chrome() {
   const u = me(), pro = u && u.role === 'merchant';
-  $('#nav').innerHTML = [['offres', 'Offres'], ...(pro ? [['pro', 'Mon commerce']] : u ? [['compte', 'Mes réservations']] : []), ...(pro || u && u.role === 'admin' ? [] : [[u && D.shops.some(s => s.owner === u.id) ? 'pro' : 'partenaire', 'Commerçants']]), ['aide', 'Aide']].map(([k, l]) => `<a href="#/${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${l}</a>`).join('');
-  $('#acts').innerHTML = u ? `<a class="b s sm" href="#/compte">${esc(u.name)}</a>` : `<button class="b s sm" data-login>Se connecter</button><button class="b sm hide" data-signup="client">Créer un compte</button>`;
+  $('#nav').innerHTML = [['offres', 'Offres'], ...(pro ? [['pro', 'Mon commerce']] : u ? [['reservations', 'Mes réservations']] : []), ...(pro || u && u.role === 'admin' ? [] : [[u && D.shops.some(s => s.owner === u.id) ? 'pro' : 'partenaire', 'Commerçants']]), ['aide', 'Aide']].map(([k, l]) => `<a href="#/${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${l}</a>`).join('');
+  const ac = u ? menuBtn(u) : `<button class="b s sm" data-login>Se connecter</button><button class="b sm hide" data-signup="client">Créer un compte</button>`; if (ac !== acts) { acts = ac; $('#acts').innerHTML = ac; }
   const off = !DEMO && NET.state().offline;
   $('#bar').innerHTML = DEMO ? `<div class="bar warn"><div class="wrap row sp"><span><b>Démo.</b> Commerces, clients et ventes inventés. Rien n'est envoyé.</span>${NET.configured ? '<button class="ln" data-real>Quitter la démo</button>' : ''}</div></div>` : off ? '<div class="bar"><div class="wrap">Pas de connexion. Les derniers chiffres reçus restent affichés.</div></div>' : NET.user && !u && netMsg ? `<div class="bar warn"><div class="wrap row sp"><span>Ton compte ne se charge pas : ${esc(netMsg)}</span><button class="ln" data-out>Se déconnecter</button></div></div>` : '';
   $('#demoLink').hidden = DEMO;
@@ -354,7 +349,10 @@ function route() {
   const [path, q] = location.hash.replace(/^#\/?/, '').split('?'), [page, arg] = path.split('/'), x = new URLSearchParams(q || '');
   const was = ui.page + '/' + ui.arg; ui.page = PAGES[page] ? page : ''; ui.arg = arg ? decodeURIComponent(arg) : ''; ui.dirty = false;
   if (ui.page === 'offres' && x.has('q')) ui.f.q = x.get('q').slice(0, 60);
-  if (ui.page === 'compte' && ACC[ui.arg]) ui.acc = ui.arg;
+  /* Anciennes adresses : réservations, profil et réglages ont maintenant leur page */
+  if (ui.page === 'compte' && {res:1, prof:1, set:1}[ui.arg]) return location.replace({res:'#/reservations', prof:'#/parametres', set:'#/parametres/affichage'}[ui.arg]);
+  if (ui.page === 'reglages' && me()) return location.replace('#/parametres/affichage');
+  if (ui.page === 'compte') ui.acc = ACC[ui.arg] ? ui.arg : 'vue';
   if (ui.page === 'offres' && x.has('cat')) ui.f.cat = CATS[x.get('cat')] ? x.get('cat') : '';
   closeDlg(); const same = was === ui.page + '/' + ui.arg, draw = () => { paint(true); if (!same) { scrollTo(0, 0); $('#main').focus({preventScroll:true}); } };
   /* Passage fluide d'une page à l'autre, si le navigateur sait faire et si la personne accepte les animations */
@@ -380,13 +378,13 @@ document.addEventListener('click', async e => {
   if (d.fav) { const u = me(); if (!u) return authDlg('login'); const f = u.favs || [], has = f.includes(d.fav); return go(t, {o:'me', p:{favs:has ? f.filter(x => x !== d.fav) : [...f, d.fav]}}, has ? 'Retiré des favoris.' : 'Ajouté aux favoris.'); }
   if ('share' in d) { const url = location.href.split('?')[0].split('#')[0] + location.hash; if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({title:document.title, url}).catch(() => {}); try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch (x) { dlg(`<h2>Lien à partager</h2><p style="margin-top:10px;overflow-wrap:anywhere">${esc(url)}</p>`); } return; }
   if ('push' in d) { t.disabled = true; try { await (d.push ? NET.pushOn() : NET.pushOff()); toast(d.push ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (x) { toast(x.message); } ui.push = ''; return pushLook(); }
-  if (d.acc) { ui.acc = d.acc; return paint(true); }
-  if (d.cancel) { if (t.dataset.sure) return go(t, mates(D.res.find(r => r.id === d.cancel)).map(r => ({o:'cancel', id:r.id})), 'Réservation annulée. Rien n\'a été prélevé.'); t.dataset.sure = 1; t.textContent = 'Confirmer l\'annulation'; return; }
+  if (d.cancel) { if (t.dataset.sure) return go(t, mates(D.res.find(r => r.id === d.cancel)).map(r => ({o:'cancel', id:r.id})), 'Réservation annulée. Rien n\'a été prélevé.').then(ok => { if (ok && $('[data-fi]')) closeDlg(); }); t.dataset.sure = 1; t.textContent = 'Confirmer l\'annulation'; return; }
   if (d.receipt) return receipt(d.receipt); if (d.rate) return rateDlg(d.rate);
   if ('print' in d) return print(); if ('read' in d) return go(t, {o:'read'});
   if ('nofilter' in d) { ui.f = freeF(); return paint(true); }
   if ('geo' in d) return locate();
   if (authClick(d, t)) return;
+  if (window.compteClick && compteClick(d, t)) return;
   if (window.suiteClick && suiteClick(d, t)) return;
   if (window.plusClick && plusClick(d, t)) return;
   if (window.proClick) proClick(d, t, e);
@@ -401,6 +399,7 @@ document.addEventListener('submit', async e => {
   } else if (k === 'auth') authSubmit(f);
   else if (k === 'prof') { document.activeElement.blur(); go(b, {o:'me', p:{name:$('#p-name').value.trim(), quarter:$('#p-quarter').value.trim()}}, 'Profil enregistré.'); }
   else if (k === 'rate') { const id = f.dataset.id; if (await go(b, {o:'review', id:uid(), p:{resId:id, stars:+$('#r-s').value, tags:[], text:$('#r-t').value.trim()}}, 'Merci, ton avis est publié.')) closeDlg(); }
+  else if (window.compteSubmit && compteSubmit(k, f, b)) return;
   else if (window.suiteSubmit && suiteSubmit(k, f, b)) return;
   else if (window.plusSubmit && plusSubmit(k, f, b)) return;
   else if (window.proSubmit) proSubmit(k, f, b);
@@ -417,6 +416,7 @@ document.addEventListener('input', e => {
   if (t.id === 'sort') { ui.f.sort = t.value; return drawList(); }
   if (t.dataset.calc) { const c = ui.calc; c[t.dataset.calc] = +t.value; c.k = ''; $$('[data-pre]').forEach(x => x.setAttribute('aria-pressed', false)); $(`#c-${t.dataset.calc}L`).textContent = t.dataset.calc === 'p' ? eur(c.p) : c[t.dataset.calc]; $('#cNet').textContent = eur(calc().net); return; }
   if (t.closest('[data-f=auth]')) return authOkay(t);
+  if (window.compteInput && compteInput(t)) return;
   if (window.suiteInput && suiteInput(t)) return;
   if (window.plusInput && plusInput(t)) return;
   if (window.proInput) proInput(t);
@@ -438,7 +438,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (ui.late) pain
 function boot() {
   if (VDL.code !== 'fr') JOURS.forEach((_, i) => { JOURS[i] = VDL.day(i); });
   VDL.start();
-  $('#brand').innerHTML = LOGO + 'Hopdurab';
+  $('#brand').innerHTML = $('#fbrand').innerHTML = MARK;
   if (DEMO) { let s = null; try { s = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {} D = s && s.day === today() && s.D ? s.D : {...demoData(), session:s && s.D ? s.D.session : null}; keepDemo(); }
   addEventListener('hashchange', route); route();
   /* Position déjà autorisée : on la remet à jour sans rien demander */
@@ -449,6 +449,24 @@ function boot() {
   pull(); setInterval(() => { if (!document.hidden) { pull(); paint(); } }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
   /* Connecté ou déconnecté dans l'app, dans un autre onglet */
   addEventListener('storage', e => { if (e.key === 'voisidrop.auth' && e.newValue && !NET.user) location.reload(); });
+}
+
+/* ---------- Mise à jour automatique ----------
+   À l'ouverture, au retour sur l'onglet et toutes les 5 minutes, on lit version.json. S'il a changé, la page se recharge toute seule,
+   mais jamais pendant qu'une fenêtre est ouverte ou que quelqu'un écrit : dans ce cas on attend la fois suivante. */
+{
+  let busy = false, next = '';
+  const calm = () => { const a = document.activeElement; return !$('#dlg').open && !ui.dirty && !(a && a.matches('input,textarea,select')) && !document.getElementById('ouv'); };
+  const swap = () => { if (!next || !calm()) return; const q = new URLSearchParams(location.search); q.set('v', next); location.replace(location.pathname + '?' + q.toString().replace('demo=', 'demo') + location.hash); };
+  const look = async () => {
+    if (busy || !/^https?:$/.test(location.protocol) || document.hidden) return; if (next) return swap(); busy = true;
+    try {
+      const v = String((await (await fetch('../version.json?t=' + Date.now(), {cache:'no-store'})).json()).version || '');
+      if (/^[\d.]+$/.test(v) && v !== window.VD_VERSION && sessionStorage.getItem('voisidrop.site.maj') !== v) { sessionStorage.setItem('voisidrop.site.maj', v); next = v; swap(); }
+    } catch (e) {}
+    busy = false;
+  };
+  look(); setInterval(look, 3e5); document.addEventListener('visibilitychange', look); document.addEventListener('focusout', () => setTimeout(swap, 400)); $('#dlg').addEventListener('close', () => setTimeout(swap, 400));
 }
 
 /* Petit écran : l'onglet ouvert reste visible dans la barre qui défile */

@@ -61,6 +61,9 @@ window.VDNET = (() => {
   const recover = email => http('/auth/v1/recover', {email});
   const resend = email => http('/auth/v1/resend', {email, type:'signup'});
   const setPw = async password => http('/auth/v1/user', {password}, {method:'PUT', token:await token()});
+  /* Changement d'adresse : effectif après le clic sur le lien reçu par e-mail */
+  const setEmail = async email => http('/auth/v1/user', {email}, {method:'PUT', token:await token()});
+  const outOthers = async () => http('/auth/v1/logout?scope=others', {}, {token:await token()});
   async function signOut() { const t = auth && auth.at, k = get(PK); signedOut(); if (k) { put(PK, null); dropSub(); if (t) try { await http('/rest/v1/rpc/vd_push', {push:rid(), ops:[{o:'push_off', p:{endpoint:k.ep}}]}, {token:t}); } catch (e) {} } if (t) try { await http('/auth/v1/logout?scope=local', {}, {token:t}); } catch (e) {} }
   async function rpc(fn, args) {
     try { return await http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
@@ -258,7 +261,7 @@ window.VDNET = (() => {
   }
   const mode = m => { put(MK, m === 'demo' ? 'demo' : null); location.reload(); };
   const deleteMe = async () => { await rpc('vd_delete_me'); signedOut(); };
-  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, signUp, signOut, verify, recover, resend, setPw, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
+  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
 
 /* Recherche par produit, la même dans l'app et sur le site : sans accents, début de mot, et « pain » trouve aussi les baguettes */

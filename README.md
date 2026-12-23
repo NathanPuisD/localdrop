@@ -23,9 +23,11 @@ Note : l'app s'est appelée LocalDrop, VoisiDrop, puis Yadurab. Les clés intern
 
 Chaque fois que de nouveaux fichiers sont envoyés sur GitHub, l'iPhone reçoit la nouvelle version à la prochaine ouverture de l'app (comptez jusqu'à environ 10 minutes, le temps que le cache de GitHub se vide).
 
+**Important :** les fichiers doivent être à la racine du dépôt. Il faut glisser le contenu du dossier `Hopdurab`, jamais le dossier lui-même.
+
 ## Hors ligne
 
-`sw.js` garde une copie de l'app sur le téléphone : les réservations et les QR codes s'ouvrent sans réseau. Avec internet, c'est toujours la dernière version qui s'affiche. À chaque version, changer `VERSION` dans `index.html`, `version.json` et `CACHE` dans `sw.js`.
+`sw.js` garde une copie de l'app sur le téléphone : les réservations et les QR codes s'ouvrent sans réseau. Avec internet, c'est toujours la dernière version qui s'affiche. À chaque version : `node tools/version.mjs 4.6`. Ce numéro est changé partout, et c'est lui qui dit à l'app et au site de se recharger tout seuls.
 
 ## Langues
 
@@ -43,6 +45,7 @@ L'ordre et la durée des tournées viennent de `routing.openstreetmap.de` (gratu
 ## Site web et admin
 - `site/` : le site web (accueil, offres, page commerce, devenir partenaire, mon compte, espace commerçant). Mêmes comptes et même base que l'app. En dix langues : `site/lang.js` choisit la langue (choix en bas de page, sinon celle de l'app, sinon celle du navigateur) et charge `site/lang/xx.js`. Un texte absent reste en français. L'affiche de vitrine reste toujours en français.
 - Sur un ordinateur, l'adresse habituelle ouvre le site. `index.html?app` ouvre toujours l'app. `site/?demo` montre le site avec des données inventées.
+- `site/compte.js` et `site/compte.css` : page Mes réservations (`#/reservations`), menu du compte et Paramètres (`#/parametres`). Les allergies, les adresses Maison et Travail et l'affichage restent dans le navigateur ; l'avatar et les choix de notification sont rangés dans `users.g`.
 - `admin.html` : l'administration pour ordinateur.
 - Espace commerçant : tout compte peut remplir la demande (`site/#/pro`, ou Profil dans l'app). Le commerce reste invisible jusqu'à la validation dans l'admin.
 
@@ -57,6 +60,8 @@ Tant que `config.js` est vide, tout reste en démo et rien n'est synchronisé en
 5. Crée ton compte dans l'app, puis lance dans **SQL Editor** : `select vd.make_owner('ton e-mail');`
 
 Base déjà installée ? Colle seulement `supabase/ajout-site.sql`, puis **Run** : le résultat attendu est « Base à jour, version 3.2 ». Il peut être relancé sans perdre de données.
+
+Puis colle `supabase/ajout-compte.sql`, **Run** : résultat attendu « Base à jour, version 4.4 ». Il active les choix de notification, les heures calmes, la liste des appareils connectés et le changement d'e-mail.
 
 ### Notifications quand l'app est fermée
 

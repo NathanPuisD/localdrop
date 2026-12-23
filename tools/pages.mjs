@@ -10,8 +10,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), demo = process
 const BASE = 'https://nathanpuisd.github.io/localdrop/'; /* à changer quand le nom de domaine sera acheté */
 const read = f => readFileSync(join(ROOT, f), 'utf8');
 const ctx = vm.createContext({window:{}, localStorage:{getItem:() => null, setItem() {}}});
-vm.runInContext(read('config.js') + read('site/art.js') + ';window.A = {CATS, LOGO, art};' + (demo ? read('site/demo.js') + ';window.D = demoData();' : ''), ctx);
-const {CATS, LOGO, art} = ctx.window.A, C = ctx.window.VD_CONFIG;
+vm.runInContext(read('config.js') + read('site/art.js') + ';window.A = {CATS, MARK, art};' + (demo ? read('site/demo.js') + ';window.D = demoData();' : ''), ctx);
+const {CATS, MARK, art} = ctx.window.A, C = ctx.window.VD_CONFIG;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const slug = s => String(s).replace(/œ/gi, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'x';
@@ -54,7 +54,7 @@ const page = ({path, title, desc, body, data, up, noindex}) => { const f = join(
 ${(data || []).map(ld).join('\n')}
 </head>
 <body>
-<header><a class="brand" href="${up}site/">${LOGO}Hopdurab</a><a class="b s" href="${up}site/#/offres">Offres du soir</a></header>
+<header><a class="brand" href="${up}site/">${MARK}</a><a class="b s" href="${up}site/#/offres">Offres du soir</a></header>
 <main>
 ${body}
 </main>
@@ -94,6 +94,8 @@ for (const [cs, l] of cities) {
 }
 page({path:'ville', up:'../', noindex:!shops.length, title:'Les villes de Hopdurab', desc:'Toutes les villes où des commerces vendent leurs invendus du soir à prix réduit.', body:`<h1>Toutes les villes</h1>${shops.length ? `<ul class="ls">${[...cities].sort((a, b) => a[1][0].city.localeCompare(b[1][0].city, 'fr')).map(([cs, l]) => `<li><a href="${cs}/"><span><b>${esc(l[0].city)}</b><span>${l.length > 1 ? l.length + ' commerces' : '1 commerce'}</span></span></a></li>`).join('')}</ul>` : '<p class="in">Les premiers commerces arrivent bientôt.</p>'}`});
 if (shops.length) urls.push('ville/');
+/* Sans aucun commerce, le dossier doit quand même exister : sinon l'enregistrement automatique échoue */
+mkdirSync(join(OUT, 'commerce'), {recursive:true}); writeFileSync(join(OUT, 'commerce', '.gitkeep'), '');
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${BASE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 if (!demo) writeFileSync(CF, JSON.stringify(cache, null, 1) + '\n');
 console.log(`${shops.length} commerce(s), ${cities.size} ville(s), ${urls.length} adresse(s) dans le sitemap`);

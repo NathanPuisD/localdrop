@@ -6,7 +6,7 @@ window.VDL = (() => {
   const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   /* Réglages d'affichage : ceux du site, sinon ceux de l'app sur le même appareil */
   const SK = 'voisidrop.site.set', js = k => { try { return JSON.parse(ls(k)) || {}; } catch (e) { return {}; } }, set = {}, from = [js(SK), js('voisidrop.online'), js('localdrop.v1')];
-  ['zoom', 'clock', 'unit', 'gps', 'move'].forEach(k => { const v = from.map(a => a[k]).find(x => x != null); if (v != null) set[k] = String(v); });
+  ['zoom', 'clock', 'unit', 'gps', 'move', 'theme', 'motion', 'hide'].forEach(k => { const v = from.map(a => a[k]).find(x => x != null); if (v != null) set[k] = String(v); });
   const keep = (k, v) => { set[k] = v; try { localStorage.setItem(SK, JSON.stringify({...js(SK), [k]:v})); } catch (e) {} };
   let auto12 = false; try { auto12 = !!new Intl.DateTimeFormat(navigator.language, {hour:'numeric'}).resolvedOptions().hour12; } catch (e) {}
   const H12 = set.clock === '12' || set.clock !== '24' && auto12, MI = set.unit === 'mi' || set.unit !== 'km' && /-(US|GB|LR|MM)$/i.test(navigator.language || '');
