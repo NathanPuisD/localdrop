@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"Publicar una bolsa",
 "Envoyer":"Enviar",
 "Exemples":"Ejemplos",
-", sauf le rappel de retrait":", salvo el aviso de recogida"});
+", sauf le rappel de retrait":", salvo el aviso de recogida",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"Esta bolsa se une a tu reserva de esta noche: un solo pago y el mismo código QR.",
+"Un seul virement":"Una sola transferencia",
+"pour tout le mois, le":"por todo el mes, el",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"Una vez al mes: todas tus ventas del mes llegan en una sola transferencia, el día {} del mes siguiente.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"¿Ya puedo vender de verdad?",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"Sin suscripción ni cuota de alta. Si no vendes, no pagas. Los gastos de tarjeta están incluidos y tus clientes no pagan extra."});

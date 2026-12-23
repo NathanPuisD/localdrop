@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"Dodaj paczkę",
 "Envoyer":"Wyślij",
 "Exemples":"Przykłady",
-", sauf le rappel de retrait":", poza przypomnieniem o odbiorze"});
+", sauf le rappel de retrait":", poza przypomnieniem o odbiorze",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"Ta paczka dołącza do dzisiejszej rezerwacji: jedna płatność i ten sam kod QR.",
+"Un seul virement":"Jeden przelew",
+"pour tout le mois, le":"za cały miesiąc,",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"Raz w miesiącu: cała sprzedaż z miesiąca przychodzi jednym przelewem, {}. dnia następnego miesiąca.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"Czy mogę już naprawdę sprzedawać?",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"Bez abonamentu i opłaty wstępnej. Brak sprzedaży, brak opłat. Opłaty za kartę są wliczone, a klienci nie płacą nic więcej."});

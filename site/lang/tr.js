@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"Paket yayınla",
 "Envoyer":"Gönder",
 "Exemples":"Örnekler",
-", sauf le rappel de retrait":", teslim hatırlatması hariç"});
+", sauf le rappel de retrait":", teslim hatırlatması hariç",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"Bu paket bu akşamki rezervasyonuna eklenir: tek ödeme ve aynı QR kod.",
+"Un seul virement":"Tek havale",
+"pour tout le mois, le":"tüm ay için, tarihi",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"Ayda bir: ayın tüm satışları tek havaleyle, sonraki ayın {}. günü gelir.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"Şimdiden gerçekten satış yapabilir miyim?",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"Abonelik ve giriş ücreti yok. Satış yoksa ödeme yok. Kart masrafları dahildir ve müşterilerin ek ücret ödemez."});

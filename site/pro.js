@@ -4,7 +4,7 @@ const SIC = {jour:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6', publier:'M12 5v14M5 12h14',
 const S0 = {sec:'jour', shop:'', lot:[], when:'now', days:[1, 2, 3, 4, 5], at:'17:30', per:30, month:'', code:''}; Object.assign(ui.pro, S0);
 const myShops = () => { const u = me(); return u ? D.shops.filter(s => s.owner === u.id || (u.shopIds || []).includes(s.id)) : []; };
 const cur = () => { const l = myShops(); return l.find(s => s.id === ui.pro.shop) || l[0] || null; };
-const resOf = s => D.res.filter(r => r.shopId === s.id), sales = l => l.filter(paid), tot = l => l.reduce((t, r) => t + r.pay.amount, 0), com = r => r.pay.amount * (r.com ?? D.settings.commission);
+const resOf = s => D.res.filter(r => r.shopId === s.id), sales = l => l.filter(paid), tot = l => l.reduce((t, r) => t + r.pay.amount, 0), com = r => Math.round(r.pay.amount * (r.com ?? D.settings.commission) * 100 + 1e-6) / 100;
 const cli = id => (D.users.find(u => u.id === id) || {name:'Client'}).name;
 const money = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
 const addMin = (t, m) => { const [h, n] = t.split(':').map(Number), x = Math.max(0, Math.min(1439, h * 60 + n + m)); return p2(Math.floor(x / 60)) + ':' + p2(x % 60); };
@@ -56,7 +56,7 @@ const PV = {
   compta(s) {
     const ms = [...new Set([today().slice(0, 7), ...resOf(s).map(r => r.date.slice(0, 7))])].sort().reverse(); if (!ms.includes(ui.pro.month)) ui.pro.month = ms[0]; const m = ui.pro.month, l = statement(s), g = tot(l), c = l.reduce((t, r) => t + com(r), 0), back = resOf(s).filter(r => r.date.startsWith(m) && r.pay.status === 'refunded').reduce((t, r) => t + r.pay.amount, 0);
     return `<div class="row np" style="margin-bottom:24px"><label style="display:flex;align-items:center;gap:8px">Mois <select id="month" style="width:auto">${ms.map(x => `<option value="${x}" ${x === m ? 'selected' : ''}>${cap(dfr(x + '-15', {month:'long', year:'numeric'}))}</option>`).join('')}</select></label><button class="b" data-csv ${l.length ? '' : 'disabled'}>${IC.dl}Télécharger pour Excel</button><button class="b s" data-print ${l.length ? '' : 'disabled'}>Imprimer ou PDF</button></div>
-      <h2 style="margin-top:0">${esc(s.name)}, ${dfr(m + '-15', {month:'long', year:'numeric'})}</h2><div class="kp" style="margin-top:16px"><div><span class="m">Ventes</span><div class="num">${eur(g)}</div></div><div><span class="m">Commission Hopdurab</span><div class="num">${eur(c)}</div></div><div><span class="m">Pour toi</span><div class="num">${eur(g - c)}</div></div>${back ? `<div><span class="m">Remboursé aux clients</span><div class="num">${eur(back)}</div></div>` : ''}</div>
+      <h2 style="margin-top:0">${esc(s.name)}, ${dfr(m + '-15', {month:'long', year:'numeric'})}</h2><div class="kp" style="margin-top:16px"><div><span class="m">Ventes</span><div class="num">${eur(g)}</div></div><div><span class="m">Commission Hopdurab</span><div class="num">${eur(c)}</div></div><div><span class="m">Pour toi</span><div class="num">${eur(g - c)}</div></div>${back ? `<div><span class="m">Remboursé aux clients</span><div class="num">${eur(back)}</div></div>` : ''}</div>${l.length ? `<p style="margin:4px 0 24px"><b>Un seul virement</b> <span class="m">pour tout le mois, le</span> <b>${dfr(payDay(m), {day:'numeric', month:'long', year:'numeric'})}</b></p>` : ''}
       ${l.length ? `<div class="tw"><table><thead><tr><th>Date</th><th>Code</th><th>Panier</th><th class="r">Vente</th><th class="r">Commission</th><th class="r">Pour toi</th></tr></thead><tbody>${l.map(r => `<tr><td>${dfr(r.date)}</td><td>${esc(r.code)}</td><td>${r.qty} × ${esc(r.title)}</td><td class="r">${eur(r.pay.amount)}</td><td class="r">${eur(com(r))}</td><td class="r">${eur(r.pay.amount - com(r))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="m">Aucune vente ce mois-ci.</p>'}<p class="m" style="margin-top:16px">Relevé indicatif, ce n'est pas une facture. Le paiement est simulé pendant la phase de test, et le Boost n'est pas compté ici.</p>`; },
 
   avis(s) {
@@ -73,6 +73,8 @@ const PV = {
 };
 /* Affiche A4 : noir sur blanc, pour sortir bien même sur une imprimante sans couleur */
 const poster = s => `<div class="poster" data-nt><div class="pl">${MARK}</div><h2>Ce soir, il reste peut-être quelque chose pour toi</h2><p>Scanne pour voir nos invendus du jour, à prix réduit.</p><div class="qr" data-qr="${esc(APP_URL + 'site/#/commerce/' + encodeURIComponent(s.id))}"></div><b class="pn">${esc(s.name)}</b><p>${esc(s.addr)}</p></div><p class="np row" style="margin-top:18px"><button class="b y" data-print>Imprimer ou enregistrer en PDF</button></p>`;
+/* Un seul virement par mois et par commerce, le 5 du mois suivant : les 48 heures pour signaler un problème sont passées */
+const payDay = m => { const t = new Date(m + '-05T12:00'); t.setMonth(t.getMonth() + 1); return ymd(t); };
 const statement = s => sales(resOf(s)).filter(r => r.date.startsWith(ui.pro.month)).sort((a, b) => a.created - b.created);
 
 /* Fiche : la même pour inscrire un commerce et pour la modifier */

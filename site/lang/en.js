@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"Post a bag",
 "Envoyer":"Send",
 "Exemples":"Examples",
-", sauf le rappel de retrait":", except the pickup reminder"});
+", sauf le rappel de retrait":", except the pickup reminder",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"This bag joins tonight's booking: one payment and the same QR code.",
+"Un seul virement":"A single transfer",
+"pour tout le mois, le":"for the whole month, on",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"Once a month: all your sales for the month arrive in a single transfer, on day {} of the next month.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"Can I already sell for real?",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"No subscription and no joining fee. No sale, nothing to pay. Card fees are included, and your customers pay no extra fees."});

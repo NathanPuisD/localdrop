@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"نشر سلة",
 "Envoyer":"إرسال",
 "Exemples":"أمثلة",
-", sauf le rappel de retrait":"، باستثناء تذكير الاستلام"});
+", sauf le rappel de retrait":"، باستثناء تذكير الاستلام",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"تنضم هذه السلة إلى حجزك الليلة: دفعة واحدة ونفس رمز QR.",
+"Un seul virement":"تحويل واحد",
+"pour tout le mois, le":"عن الشهر كله، في",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"مرة في الشهر: تصلك كل مبيعات الشهر في تحويل واحد، في اليوم {} من الشهر التالي.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"هل يمكنني البيع فعلاً الآن؟",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"لا اشتراك ولا رسوم انضمام. لا بيع، لا دفع. رسوم البطاقة مشمولة، ولا يدفع زبائنك أي رسوم إضافية."});

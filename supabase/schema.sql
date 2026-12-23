@@ -12,7 +12,7 @@ revoke all on schema vd from public;
 -- ---------- Tables ----------
 create table if not exists vd.settings (
   id int primary key default 1 check (id = 1),
-  commission numeric not null default 0.10,
+  commission numeric not null default 0.15,
   boost_price numeric not null default 4.99,
   max_boost int not null default 3,
   tz text not null default 'Europe/Paris',
@@ -347,7 +347,7 @@ create or replace function vd.act(u vd.users, o jsonb) returns void language plp
 declare
   k text := o ->> 'o'; i text := o ->> 'id'; p jsonb := coalesce(o -> 'p', '{}'::jsonb);
   d text := vd.today(); h text := vd.hm(); n bigint := vd.ms();
-  s vd.shops; f vd.offers; b vd.bookings; v vd.reviews; x vd.users; l jsonb; c text; q int; t text; hit int := 0;
+  s vd.shops; f vd.offers; b vd.bookings; j vd.bookings; g text := case when o ->> 'grp' is not null then vd.ident(o ->> 'grp') end; v vd.reviews; x vd.users; l jsonb; c text; q int; t text; hit int := 0;
   st vd.settings;
 begin
   select * into st from vd.settings;
@@ -426,14 +426,21 @@ begin
         if s.id is null then
           select * into s from vd.shops where id = f.shop_id;
           if s.status <> 'active' or vd.closed(s, d) then raise exception 'Cette offre n''est plus disponible.'; end if;
-          while c is null or c !~ '^[A-Z2-9]{4}$' or exists (select 1 from vd.bookings where shop_id = s.id and day = d and code = c) loop c := vd.newcode(4); end loop;
+          -- Déjà une réservation ce soir dans ce commerce, à la même heure : on la complète. Un seul paiement, un seul code.
+          select * into j from vd.bookings y where y.user_id = u.id and y.shop_id = s.id and y.day = d and y.status = 'pending' and y.pay = 'authorized' and y.t_to > h
+            and not exists (select 1 from jsonb_array_elements(o -> 'lines') w join vd.offers z on z.id = w ->> 'offer' where z.t_from > y.t_from or z.t_to < y.t_to) order by y.created, y.id limit 1;
+          if j.id is not null then
+            c := j.code; g := coalesce(j.grp, j.id); update vd.bookings set grp = g where id = j.id and grp is null;
+            o := o || jsonb_build_object('from', j.t_from, 'to', j.t_to, 'method', j.method);
+          end if;
+          while j.id is null and (c is null or c !~ '^[A-Z2-9]{4}$' or exists (select 1 from vd.bookings where shop_id = s.id and day = d and code = c)) loop c := vd.newcode(4); end loop;
         elsif s.id <> f.shop_id then raise exception 'Réservation invalide.'; end if;
         q := vd.num(l, 'qty')::int;
         if f.day <> d or f.t_to <= h or q is null or q < 1 or f.qty < q then raise exception 'Cette offre n''est plus disponible.'; end if;
         t := case when vd.is_hm(o ->> 'from') and o ->> 'from' >= f.t_from and o ->> 'from' < f.t_to then o ->> 'from' else f.t_from end;
         update vd.offers set qty = qty - q where id = f.id;
         insert into vd.bookings (id, user_id, shop_id, offer_id, title, price, old, qty, code, grp, day, t_from, t_to, method, amount, com, created)
-        values (vd.ident(l ->> 'id'), u.id, s.id, f.id, f.title, f.price, f.old, q, c, case when o ->> 'grp' is not null then vd.ident(o ->> 'grp') end, d, t,
+        values (vd.ident(l ->> 'id'), u.id, s.id, f.id, f.title, f.price, f.old, q, c, g, d, t,
           case when vd.is_hm(o ->> 'to') and o ->> 'to' <= f.t_to and o ->> 'to' > t then o ->> 'to' else f.t_to end,
           case when o ->> 'method' = 'applepay' then 'applepay' else 'card' end, round(f.price * q, 2), st.commission, n);
         delete from vd.waits where offer_id = f.id and user_id = u.id;

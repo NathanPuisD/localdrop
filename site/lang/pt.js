@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"Publicar um cabaz",
 "Envoyer":"Enviar",
 "Exemples":"Exemplos",
-", sauf le rappel de retrait":", exceto o lembrete de recolha"});
+", sauf le rappel de retrait":", exceto o lembrete de recolha",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"Este cabaz junta-se à tua reserva desta noite: um só pagamento e o mesmo código QR.",
+"Un seul virement":"Uma só transferência",
+"pour tout le mois, le":"por todo o mês, a",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"Uma vez por mês: todas as vendas do mês chegam numa só transferência, no dia {} do mês seguinte.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"Já posso vender a sério?",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"Sem assinatura nem taxa de entrada. Sem venda, nada a pagar. As taxas do cartão estão incluídas e os clientes não pagam extra."});

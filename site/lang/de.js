@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"Tüte einstellen",
 "Envoyer":"Senden",
 "Exemples":"Beispiele",
-", sauf le rappel de retrait":", außer der Abholerinnerung"});
+", sauf le rappel de retrait":", außer der Abholerinnerung",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"Diese Tüte kommt zu deiner Reservierung von heute Abend: eine Zahlung und derselbe QR-Code.",
+"Un seul virement":"Eine einzige Überweisung",
+"pour tout le mois, le":"für den ganzen Monat, am",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"Einmal im Monat: Alle Verkäufe des Monats kommen in einer Überweisung, am {}. des Folgemonats.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"Kann ich schon richtig verkaufen?",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"Kein Abo und keine Anmeldegebühr. Kein Verkauf, keine Kosten. Kartengebühren sind enthalten, und deine Kunden zahlen nichts extra."});

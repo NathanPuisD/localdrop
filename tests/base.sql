@@ -21,6 +21,17 @@ do $$ declare r jsonb; j text := vd.today(); begin
   assert jsonb_array_length(r) = 1 and r #>> '{0,to}' = 'client@x.fr' and jsonb_array_length(r #> '{0,d,lines}') = 2 and (r #>> '{0,d,total}')::numeric = 8.2 and r #>> '{0,d,code}' = 'ABCD', 'détail de l''e-mail faux : ' || r::text;
   assert jsonb_array_length(public.vd_mail_take()) = 0, 'un e-mail part deux fois';
 
+  -- Un panier ajouté plus tard rejoint la réservation : même code, un seul paiement, un nouvel e-mail complet
+  assert (select commission from vd.settings) = 0.15 and (select min(com) from vd.bookings) = 0.15, 'la commission n''est pas à 15 %';
+  insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, created) values ('o3', 's1', 'boul', 'Tarte', '', 9, 0.5, 2, 2, j, '00:00', '23:59', '[]', '[]', 1), ('o4', 's1', 'boul', 'Pain', '', 2, 1, 2, 2, j, '00:00', '23:58', '[]', '[]', 1);
+  r := pg_temp.fait('{"o":"book","id":"resa0003","code":"WXYZ","method":"card","lines":[{"id":"resa0003","offer":"o3","qty":1}]}');
+  assert r = '[]' and (select code || grp from vd.bookings where id = 'resa0003') = 'ABCDresa0001', 'le panier ajouté ne rejoint pas la réservation : ' || r::text;
+  r := public.vd_mail_take(); assert (r #>> '{0,d,total}')::numeric = 8.7 and jsonb_array_length(r #> '{0,d,lines}') = 3, 'confirmation après ajout fausse : ' || r::text;
+  -- Une autre heure de retrait : réservation à part
+  r := pg_temp.fait('{"o":"book","id":"resa0004","code":"WXYZ","method":"card","lines":[{"id":"resa0004","offer":"o4","qty":1}]}');
+  assert r = '[]' and (select code from vd.bookings where id = 'resa0004') = 'WXYZ', 'deux heures de retrait réunies';
+  delete from vd.bookings where id in ('resa0003', 'resa0004'); delete from vd.mails;
+
   -- Plus de stock : refus
   perform pg_temp.moi(3);
   r := pg_temp.fait('{"o":"book","id":"autre001","code":"EFGH","method":"card","lines":[{"id":"autre001","offer":"o2","qty":1}]}');

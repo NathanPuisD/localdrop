@@ -5,7 +5,7 @@ function demoData() {
   let x = 20261219; const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648, pick = a => a[Math.floor(rnd() * a.length)];
   const now = Date.now(), p2 = n => String(n).padStart(2, '0'), dt = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; }, day = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
   const cur = new Date().getHours() * 60 + new Date().getMinutes(), hm = m => { m = Math.max(0, Math.min(1439, Math.round(m / 5) * 5)); return p2(Math.floor(m / 60)) + ':' + p2(m % 60); };
-  const D = {shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], photos:{}, log:[], settings:{commission:.1, boostPrice:4.99, maxBoost:3}, session:null};
+  const D = {shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], photos:{}, log:[], settings:{commission:.15, boostPrice:4.99, maxBoost:3}, session:null};
   [['s1', 'Boulangerie du Marché', 'boul', '12 place du Marché', 48.8571, 2.3561], ['s2', 'Pizza Nonna', 'pizza', '4 rue des Lilas', 48.8592, 2.3489], ['s3', 'Le Panier Frais', 'fruit', '27 avenue Jean-Jaurès', 48.8541, 2.3472],
     ['s4', 'Chez Sam Traiteur', 'trait', '8 rue de la Gare', 48.8524, 2.3588], ['s5', 'Douceurs & Co', 'patis', '3 rue Victor-Hugo', 48.8609, 2.3577], ['s6', 'Fournil des Lilas', 'boul', '31 rue des Lilas', 48.8618, 2.3421]].forEach(([id, name, cat, addr, lat, lng], i) => D.shops.push({id, name, cat, addr, lat, lng, fixed:true, win:60, note:id === 's1' ? 'Entrée par la place, sonne si le rideau est à moitié baissé.' : '', vac:null, close1:null,
     hours:[0, 1, 2, 3, 4, 5, 6].map(d => d ? ['07:30', '20:00'] : i % 2 ? null : ['08:00', '13:00']), boost:i === 1, boostUntil:null, status:'active', created:now - (90 - i) * 864e5, owner:id === 's1' ? 'd-pro' : 'd-x', siret:'12345678900012', ibanEnd:'0012'}));
@@ -18,7 +18,7 @@ function demoData() {
     ['s4', 'trait', 'Salade composée', 'Quinoa, feta, crudités.', 6.5, 2.9, 1, ['vege', 'sg'], ['lait'], '1505576633757-0ac1084af824']];
   O.forEach(([shopId, cat, title, desc, old, price, qty, tags, allerg, img], i) => D.offers.push({id:'do' + i, shopId, cat, title, desc, old, price, qty, qty0:qty + i % 3, tags, allerg, photo:null, img, date:day(dt(0)), from:hm(Math.min(cur + [-20, 15, 40, -10, 60, 25, 5][i], 1370)), to:hm(Math.min(cur + 150 + i * 10, 1439)), created:now - i * 7e5}));
   const code = () => Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(rnd() * 32)]).join('');
-  const R = (o, u, n, st, qty = 1) => { const cr = dt(-n); if (n) cr.setHours(16, Math.floor(rnd() * 59)); const t = n ? cr.getTime() : now - 36e5; D.res.push({id:'dr' + D.res.length, userId:u, shopId:o.shopId, offerId:o.id, title:o.title, price:o.price, old:o.old, qty, code:code(), date:day(cr), from:o.from, to:o.to, status:st, created:t, doneAt:st === 'done' ? t + 54e5 : null, com:.1,
+  const R = (o, u, n, st, qty = 1) => { const cr = dt(-n); if (n) cr.setHours(16, Math.floor(rnd() * 59)); const t = n ? cr.getTime() : now - 36e5; D.res.push({id:'dr' + D.res.length, userId:u, shopId:o.shopId, offerId:o.id, title:o.title, price:o.price, old:o.old, qty, code:code(), date:day(cr), from:o.from, to:o.to, status:st, created:t, doneAt:st === 'done' ? t + 54e5 : null, com:.15,
     pay:{status:{pending:'authorized', done:'captured', cancelled:'released', noshow:'captured'}[st], method:'card', amount:o.price * qty, at:t}}); return D.res.at(-1); };
   for (let n = 59; n > 0; n--) {
     if (!dt(-n).getDay()) continue;
@@ -41,8 +41,8 @@ function demoAct(D, op) {
     const o = D.offers.at(-1), s = by('shops', o.shopId); D.users.filter(x => (x.alerts || []).some(w => w === s.id || aread(w) && wants(aread(w), o, s))).forEach(x => x.inbox.unshift({id:'n' + n + x.id, at:n, txt:`${s.name} vient de publier : ${o.title}`, read:false})); };
   ({
     me: () => Object.assign(u, p), contact: () => {}, read: () => u.inbox.forEach(m => { m.read = true; }),
-    book: () => op.lines.forEach(l => { const o = by('offers', l.offer); if (!o || o.qty < l.qty || o.to <= hm) no('Cette offre n\'est plus disponible.'); o.qty -= l.qty;
-      D.res.push({id:l.id, userId:u.id, shopId:o.shopId, offerId:o.id, title:o.title, price:o.price, old:o.old, qty:l.qty, code:op.code, ...(op.grp ? {grp:op.grp} : {}), date:today, from:op.from || o.from, to:op.to || o.to, status:'pending', created:n, com:.1, pay:{status:'authorized', method:op.method, amount:o.price * l.qty, at:n}}); }),
+    book: () => { const j = joinable(D.res, u.id, op.lines.map(l => by('offers', l.offer)).filter(Boolean)); if (j) { j.grp = j.grp || j.id; op.grp = j.grp; op.code = j.code; op.from = j.from; op.to = j.to; } op.lines.forEach(l => { const o = by('offers', l.offer); if (!o || o.qty < l.qty || o.to <= hm) no('Cette offre n\'est plus disponible.'); o.qty -= l.qty;
+      D.res.push({id:l.id, userId:u.id, shopId:o.shopId, offerId:o.id, title:o.title, price:o.price, old:o.old, qty:l.qty, code:op.code, ...(op.grp ? {grp:op.grp} : {}), date:today, from:op.from || o.from, to:op.to || o.to, status:'pending', created:n, com:.15, pay:{status:'authorized', method:op.method, amount:o.price * l.qty, at:n}}); }); },
     cancel: () => { if (hm >= r.from) no('Le créneau a commencé : cette réservation ne peut plus être annulée.'); r.status = 'cancelled'; r.pay.status = 'released'; const o = by('offers', r.offerId); if (o) o.qty += r.qty; },
     coming: () => { r.coming = op.on ? n : null; },
     issue: () => { const b = by('res', p.resId); if (D.issues.some(i => i.resId === b.id)) return; if (op.photo) D.photos[p.photo] = op.photo; D.issues.push({id:op.id, ...p, shopId:b.shopId, userId:u.id, at:n, status:'open'}); },

@@ -1011,7 +1011,7 @@ button:hover,.card:hover{filter:brightness(.97)}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.6';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.7';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1040,7 +1040,7 @@ const nowMin = () => { const d = new Date(); return d.getHours()*60 + d.getMinut
 const hhmm = ts => new Date(ts).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit', hour12:H12});
 const dur = m => m < 60 ? m + ' min' : Math.floor(m/60) + ' h' + (m%60 ? ' ' + String(m%60).padStart(2,'0') : '');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let COMMISSION = 0.10, BOOST_PRICE = 4.99, MAX_BOOST = 3;
+let COMMISSION = 0.15, BOOST_PRICE = 4.99, MAX_BOOST = 3;
 const dec1 = n => n.toFixed(1).replace('.', DEC);
 const KG_PER_ITEM = 0.3, CO2_PER_KG = 2.5, REVIEW_WINDOW = 48 * 3600 * 1000;
 const ICON = {
@@ -1196,6 +1196,9 @@ const EN = {
   "Ventes du jour":"Today's sales",
   "Horaires à compléter":"Hours to fill in",
   "Ajouter du même commerce":"Add from the same shop",
+  "Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"This bag joins tonight's booking: one payment and the same QR code.",
+  "Virement unique le":"Single transfer on",
+  "Commission Hopdurab":"Hopdurab commission",
   "Un seul paiement et un seul QR code pour tout.":"One payment and one QR code for everything.",
   "À pied":"On foot",
   "Vélo":"Bike",
@@ -2366,7 +2369,7 @@ function cyrb(str) {
 function hashPw(pw, salt) { let h = salt + '|' + pw; for (let i = 0; i < 300; i++) h = cyrb(h + salt + i); return h; }
 function ensureUsers() {
   S.users = S.users || []; S.log = S.log || [];
-  S.settings = S.settings || {commission:0.10, boostPrice:4.99, maxBoost:3};
+  S.settings = S.settings || {commission:0.15, boostPrice:4.99, maxBoost:3};
   DEMO.forEach(d => {
     const old = S.users.find(u => u.id === d.id);
     if (old) { if (old.demo) { old.email = d.email; if (old.id === 'u-admin') old.name = d.name; } return; }
@@ -2392,7 +2395,9 @@ function migrate() {
   if (S.onboarded === undefined) S.onboarded = true;
   S.offers.forEach(o => { if (!o.tags) o.tags = o.seed ? (SEEDTAGS[o.id] || []) : []; if (o.seed && !o.img && PH[o.id]) o.img = PH[o.id]; if (o.seed) o.allerg = SEEDALG[o.id]; });
   S.scheds = S.scheds || []; S.issues = S.issues || []; S.lang = S.lang || 'auto';
-  if (NET.on) { S.users = S.users || []; S.log = S.log || []; S.settings = S.settings || {commission:0.10, boostPrice:4.99, maxBoost:3}; placeShops(S.center || DEF_CENTER); applySettings(); settle(); return; }
+  if (NET.on) { S.users = S.users || []; S.log = S.log || []; S.settings = S.settings || {commission:0.15, boostPrice:4.99, maxBoost:3}; placeShops(S.center || DEF_CENTER); applySettings(); settle(); return; }
+  /* v4.7 : la commission de la démo passe à 15 % */
+  if (!S.v47) { if (S.settings && S.settings.commission === 0.10) S.settings.commission = 0.15; S.v47 = true; }
   /* v2.1 : la langue suit le téléphone, sauf si elle avait été choisie à la main */
   if (!S.v21) { if (S.lang === (/^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en')) S.lang = 'auto'; S.v21 = true; }
   S.shops.forEach(s => { if (/^s[1-5]$/.test(s.id) && !s.hours) { s.hours = Array.from({length:7}, () => ['07:00', '20:00']); s.win = 60; } });
@@ -2790,11 +2795,11 @@ function renderPro() {
   const cashed = mine.filter(r => r.pay && r.pay.status === 'captured').reduce((n, r) => n + r.pay.amount, 0)
     + done.filter(r => r.pay && r.pay.status === 'counter').reduce((n, r) => n + r.price * r.qty, 0);
   const held = mine.filter(r => r.status === 'pending' && r.pay && r.pay.status === 'authorized').reduce((n, r) => n + r.pay.amount, 0);
-  const com = cashed * COMMISSION;
+  const com = mine.filter(r => r.pay && (r.pay.status === 'captured' || r.pay.status === 'counter' && r.status === 'done')).reduce((n, r) => n + comOn(r.pay.status === 'counter' ? r.price * r.qty : r.pay.amount, r), 0);
   $('#stats').innerHTML = [
     ['Paniers remis aujourd\'hui', items],
     ['Encaissé', eur(cashed)],
-    [`Commission Hopdurab (${+(COMMISSION * 100).toFixed(1)} %)`, eur(com)],
+    ['Commission Hopdurab', eur(com)],
     ['Tu reçois', eur(cashed - com), 'hl'],
     ['Bloqué en attente de retrait', eur(held)],
     ['Nourriture sauvée', '≈ ' + (items * KG_PER_ITEM).toFixed(1).replace('.', DEC) + ' kg']
@@ -3050,7 +3055,7 @@ function drawSheet() {
     return;
   }
   if (ui.sm === 'pay') {
-    const L = cartLines(o), W = cartWin(L), total = L.reduce((t, x) => t + x.o.price * x.n, 0);
+    const L = cartLines(o), J = joinable(L), W = J || cartWin(L), total = L.reduce((t, x) => t + x.o.price * x.n, 0);
     B.innerHTML = `${head('Paiement', 'offer')}${L.map(x => allergNote(x.o)).join('')}
       <div class="group" style="margin-top:12px">
         ${L.map(x => `<div class="it kv"><span>Produit</span><span style="text-align:end">${x.n} × ${esc(x.o.title)}</span></div>`).join('')}
@@ -3059,6 +3064,7 @@ function drawSheet() {
         <div class="it kv"><span>Prix normal</span><s class="meta">${eur(L.reduce((t, x) => t + x.o.old * x.n, 0))}</s></div>
         <div class="it kv" style="font-weight:700;font-size:17px"><span style="color:var(--ink)">Total</span><span>${eur(total)}</span></div>
       </div>
+      ${J ? `<div class="note">${ICON.info}<span>Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.</span></div>` : ''}
       <label>Moyen de paiement</label>
       <div class="group methods" role="radiogroup">${Object.entries(METHODS).map(([k, m]) => `<label class="it" style="margin:0;color:var(--ink);font-size:16px">${m.logo}${m.l}<input type="radio" name="pm" data-method="${k}" ${ui.method === k ? 'checked' : ''}></label>`).join('')}</div>
       <div class="note">${ICON.lock}<span>Le montant est <b style="color:var(--ink)">bloqué</b>, pas prélevé. Il n'est prélevé que lorsque le commerçant scanne ton QR code. Annulation gratuite jusqu'à ${hm(W.from)}. Si tu ne viens pas, le panier est dû.</span></div>
@@ -3208,7 +3214,7 @@ function hand(r) {
   const G = pendOf(r), before = G.map(x => ({status:x.status, pay:{...x.pay}, doneAt:x.doneAt})), at = Date.now();
   G.forEach(x => { x.status = 'done'; x.doneAt = at; if (x.pay && x.pay.status === 'authorized') { x.pay.status = 'captured'; x.pay.capturedAt = at; } });
   gset('scan'); save(); render(); buzz(); flash();
-  const s = sumOf(G), paid = before[0].pay.status === 'authorized' ? `${eur(s.pay.amount)} prélevés, ${eur(s.pay.amount * (1 - COMMISSION))} pour toi` : `${eur(r.price * r.qty)} à encaisser`;
+  const s = sumOf(G), paid = before[0].pay.status === 'authorized' ? `${eur(s.pay.amount)} prélevés, ${eur(G.reduce((t, x) => t + (x.pay ? x.pay.amount - comOn(x.pay.amount, x) : 0), 0))} pour toi` : `${eur(r.price * r.qty)} à encaisser`;
   toast(`Retrait ${r.code} validé · ${paid}.`, () => { G.forEach((x, i) => { x.status = before[i].status; x.pay = before[i].pay; x.doneAt = before[i].doneAt; }); save(); render(); });
 }
 function validateCode(raw) {
@@ -3284,9 +3290,9 @@ function pay() {
   }, reduced ? 400 : 1300);
   function finish() {
     /* Plusieurs paniers du même commerce : une ligne par panier, mais un seul code */
-    const code = newCode(), grp = L.length > 1 ? uid() : null, at = Date.now();
-    const rs = L.map(x => { x.o.qty -= x.n; return {id:uid(), ...(grp ? {grp} : {}), offerId:x.o.id, shopId:x.o.shopId, title:x.o.title, price:x.o.price, old:x.o.old, qty:x.n, code, status:'pending', mine:true, userId:S.session, date:today(), created:at, from:W.from, to:W.to,
-      pay:{status:'authorized', method:ui.method, amount:Math.round(x.o.price * x.n * 100) / 100, at}}; });
+    const J = joinable(L), at = Date.now(), code = J && !NET.on ? J.code : newCode(), grp = J && !NET.on ? (J.grp = J.grp || uid()) : L.length > 1 ? uid() : null, win = J || W;
+    const rs = L.map(x => { x.o.qty -= x.n; return {id:uid(), ...(grp ? {grp} : {}), offerId:x.o.id, shopId:x.o.shopId, title:x.o.title, price:x.o.price, old:x.o.old, qty:x.n, code, status:'pending', mine:true, userId:S.session, date:today(), created:at, from:win.from, to:win.to, com:COMMISSION,
+      pay:{status:'authorized', method:J ? J.pay.method : ui.method, amount:Math.round(x.o.price * x.n * 100) / 100, at}}; });
     S.res.push(...rs);
     if (NET.on) {
       save();
@@ -4414,18 +4420,22 @@ function runSched() {
   });
   return out;
 }
+/* Chaque réservation garde le taux du jour où elle a été prise */
+const rateOf = r => r.com === undefined || r.com === null ? COMMISSION : +r.com, comOn = (a, r) => Math.round(a * rateOf(r) * 100 + 1e-6) / 100;
+const payDay = ym => { const t = new Date(ym + '-05T12:00'); t.setMonth(t.getMonth() + 1); return t.toLocaleDateString(LOC, {day:'numeric', month:'long', year:'numeric'}); };
 function statement(shopId, ym) {
   const rs = S.res.filter(r => r.shopId === shopId && r.date.slice(0, 7) === ym);
   const sold = rs.filter(r => r.pay && (r.pay.status === 'captured' || (r.pay.status === 'counter' && r.status === 'done')));
   const amt = r => r.pay.status === 'counter' ? r.price * r.qty : r.pay.amount, gross = sold.reduce((t, r) => t + amt(r), 0);
   const back = rs.filter(r => r.pay && r.pay.status === 'refunded').reduce((t, r) => t + r.pay.amount, 0);
-  return {sold, amt, gross, com:gross * COMMISSION, net:gross * (1 - COMMISSION), items:sold.reduce((t, r) => t + r.qty, 0), back};
+  const com = sold.reduce((t, r) => t + comOn(amt(r), r), 0);
+  return {sold, amt, gross, com, net:gross - com, items:sold.reduce((t, r) => t + r.qty, 0), back};
 }
 function csvFor(shop, ym) {
   const x = statement(shop.id, ym), n = v => v.toFixed(2).replace('.', DEC), sep = DEC === '.' ? ',' : ';';
   const q = v => { v = String(v); if (/^[=+\-@]/.test(v)) v = '\'' + v; return '"' + v.replace(/"/g, '""') + '"'; };
   const rows = [['Date', 'Code', 'Produit', 'Quantité', 'Vente (€)', 'Commission (€)', 'Pour toi (€)'].map(T),
-    ...x.sold.map(r => { const a = x.amt(r); return [r.date, r.code, r.title, r.qty, n(a), n(a * COMMISSION), n(a * (1 - COMMISSION))]; }),
+    ...x.sold.map(r => { const a = x.amt(r); return [r.date, r.code, r.title, r.qty, n(a), n(comOn(a, r)), n(a - comOn(a, r))]; }),
     ['Total', '', '', x.items, n(x.gross), n(x.com), n(x.net)]];
   return '\ufeff' + rows.map(r => r.map(q).join(sep)).join('\r\n');
 }
@@ -4450,6 +4460,7 @@ function renderProExtra(shop) {
   $('#releve').innerHTML = `<select id="relM" aria-label="Mois du relevé">${ms.map(m => `<option value="${m}" ${m === ui.relM ? 'selected' : ''}>${ml(m)}</option>`).join('')}</select>
     ${sheetRow('Paniers vendus', x.items)}${sheetRow('Ventes', eur(x.gross))}${sheetRow('Commission', '−' + eur(x.com))}${x.back ? sheetRow('Remboursé aux clients', eur(x.back)) : ''}
     <div class="it kv" style="font-weight:700"><span style="color:var(--ink)">Pour toi</span><span>${eur(x.net)}</span></div>
+    ${x.sold.length ? sheetRow('Virement unique le', payDay(ui.relM)) : ''}
     <div class="it"><button class="btn sec full" data-x="csv" ${x.sold.length ? '' : 'disabled'}>Télécharger le relevé (Excel)</button><p class="meta" style="margin:8px 0 0">Relevé indicatif, ce n'est pas une facture.</p></div>`;
 }
 /* Ce que le commerçant gagne, calculé en direct */
@@ -4744,6 +4755,9 @@ function cartLines(o) {
 const cartWin = L => L.map(x => x.o).reduce((w, o) => overlap(w, o), {from:'00:00', to:'23:59'});
 const cartOk1 = w => toMin(w.to) > Math.max(toMin(w.from), nowMin());
 const cartOk = w => toMin(w.to) - Math.max(toMin(w.from), nowMin()) >= 15;
+/* Déjà une réservation ce soir dans ce commerce, à la même heure : le panier la rejoint, avec un seul paiement et un seul code. Même règle que la base. */
+const joinable = L => L.length ? S.res.filter(r => r.userId === S.session && r.shopId === L[0].o.shopId && r.date === today() && r.status === 'pending' && r.pay && r.pay.status === 'authorized' && toMin(r.to) > nowMin()
+  && L.every(x => toMin(x.o.from) <= toMin(r.from) && toMin(x.o.to) >= toMin(r.to))).sort((a, b) => a.created - b.created)[0] : null;
 function cartMore(o) {
   const L = cartLines(o), w = cartWin(L);
   const more = S.offers.filter(x => x.shopId === o.shopId && x.id !== o.id && onSale(x) && x.qty > 0 && ((ui.cart || {})[x.id] || cartOk(overlap(w, x))));

@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"Pakket plaatsen",
 "Envoyer":"Versturen",
 "Exemples":"Voorbeelden",
-", sauf le rappel de retrait":", behalve de afhaalherinnering"});
+", sauf le rappel de retrait":", behalve de afhaalherinnering",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"Dit pakket komt bij je reservering van vanavond: één betaling en dezelfde QR-code.",
+"Un seul virement":"Eén overschrijving",
+"pour tout le mois, le":"voor de hele maand, op",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"Eén keer per maand: al je verkopen van de maand komen in één overschrijving, op de {}e van de volgende maand.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"Kan ik al echt verkopen?",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"Geen abonnement en geen instapkosten. Geen verkoop, niets te betalen. Kaartkosten zijn inbegrepen en je klanten betalen niets extra."});

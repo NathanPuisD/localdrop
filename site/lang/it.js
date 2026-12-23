@@ -1141,4 +1141,11 @@ VOISI_SITE({
 "Publier un panier":"Pubblica una busta",
 "Envoyer":"Invia",
 "Exemples":"Esempi",
-", sauf le rappel de retrait":", tranne il promemoria del ritiro"});
+", sauf le rappel de retrait":", tranne il promemoria del ritiro",
+/* 4.7 : commission, paiement groupé, virement mensuel */
+"Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"Questa busta si aggiunge alla prenotazione di stasera: un solo pagamento e lo stesso codice QR.",
+"Un seul virement":"Un solo bonifico",
+"pour tout le mois, le":"per tutto il mese, il",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le {} du mois suivant.":"Una volta al mese: tutte le vendite del mese arrivano con un solo bonifico, il {} del mese successivo.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"Posso già vendere davvero?",
+"Aucun abonnement et aucun frais d'entrée. Pas de vente, rien à payer. Les frais de carte bancaire sont compris, et tes clients n'ont pas de frais en plus.":"Nessun abbonamento e nessun costo d'ingresso. Se non vendi, non paghi. Le spese della carta sono incluse e i clienti non pagano extra."});

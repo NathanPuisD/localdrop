@@ -40,6 +40,7 @@ async def client(b, errs):
     await g.click('.rs [data-rate]'); await W(200); await g.fill('#r-t','Parfait'); await g.click('[data-f=rate] button'); await W(400); ck('avis', await E("D.reviews.some(v=>v.text==='Parfait')"))
     await g.click('.rs [data-fiche] >> nth=0'); await W(500); ck('avis dans la fiche','Parfait' in await g.inner_text('#dlg')); await g.keyboard.press('Escape')
     await g.click('.rs [data-offer] >> nth=0'); await W(500); ck('reserver a nouveau', await g.locator('[data-book]').count()); await g.click('[data-book]'); await W(700); await g.click('#dlg a[href="#/reservations"]'); await W(500)
+    ck('paiement groupe', await E("(()=>{const l=D.res.filter(r=>r.userId==='d-cli'&&r.status==='pending'&&r.shopId==='s1');return D.res.filter(r=>r.userId==='d-cli').every(r=>r.com===.15)&&l.every(r=>r.code===l[0].code)})()"))
     ck('deux retraits', '(2)' in await g.inner_text('[data-rtab=next]')); await g.click('[data-rtab=next]'); await W(300); ck('second dans la liste', await g.locator('.rs').count()==1); ck('tournee', await g.locator('a[href="#/tournee"]').count())
     await E("D.res.filter(r=>r.userId==='d-cli'&&r.status==='pending').forEach(r=>{r.from='23:58';r.to='23:59'});keepDemo();paint(true)")
     await g.click('.nxi [data-fiche]'); await W(500); await g.click('#dlg [data-cancel]'); await g.click('#dlg [data-cancel]'); await W(500); ck('annulation', '(1)' in await g.inner_text('[data-rtab=off]') and not await E("$('#dlg').open"))

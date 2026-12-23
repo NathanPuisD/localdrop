@@ -20,13 +20,13 @@ const I = p => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>
 const TABS = {
   dash:['Tableau de bord', I('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')], shops:['Commerces', I('<path d="M3 10l2-6h14l2 6M4 10h16M5 10v10h14V10M10 20v-5h4v5"/>')],
   users:['Clients et comptes', I('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>')], offers:['Offres', I('<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>')],
-  res:['Réservations', I('<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>')], disputes:['Litiges et avis', I('<path d="M4 5h16v11H9l-5 4zM12 8v3M12 13v.5"/>')],
+  res:['Réservations', I('<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>')], payouts:['Virements', I('<path d="M3 7h18v11H3zM3 11h18M7 15h4"/>')], disputes:['Litiges et avis', I('<path d="M4 5h16v11H9l-5 4zM12 8v3M12 13v.5"/>')],
   zones:['Quartiers à couvrir', I('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>')],
   settings:['Réglages et messages', I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')], security:['Équipe et sécurité', I('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/>')]
 };
 
 /* ---------- Données ---------- */
-const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], photos:{}, settings:{commission:.1, boostPrice:4.99, maxBoost:3}, session:null});
+const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], photos:{}, settings:{commission:.15, boostPrice:4.99, maxBoost:3}, session:null});
 const DK = 'voisidrop.admin.demo';
 const read = k => { try { return JSON.parse((localStorage.getItem(k) || 'null').replace(/VoisiDrop|Yadurab/g, 'Hopdurab')); } catch (e) { return null; } };
 let src = read('voisidrop.admin.src') === 'app' && read('localdrop.v1') ? 'app' : 'ex', D = blank();
@@ -49,7 +49,7 @@ function example() {
         if (rnd() < .35) return; const q = 2 + Math.floor(rnd() * 5), o = {id:`o${s.id}${n}${j}`, shopId:s.id, cat:s.cat, title:p[0], desc:'', old:p[1], price:p[2], qty:q, qty0:q, from:'18:30', to:n ? '19:30' : '23:59', date:k, created:now - n * 864e5 - 3e6, tags:[], allerg:[]}; d.offers.push(o);
         while (o.qty > 0 && rnd() < .28 + (90 - n) / 90 * .42 + (wd > 4 ? .1 : 0)) {
           o.qty--; const c = d.users[12 + Math.floor(rnd() * rnd() * 64)], z = rnd(), st = !n && z < .6 ? 'pending' : z < .05 ? 'cancelled' : z < .09 ? 'noshow' : 'done', cr = n ? new Date(k + 'T17:00').getTime() + Math.floor(rnd() * 5e6) : now - 6e6 - Math.floor(rnd() * 5e6), id = 'r' + d.res.length;
-          d.res.push({id, userId:c.id, shopId:s.id, offerId:o.id, title:o.title, price:o.price, old:o.old, qty:1, code:Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(rnd() * 32)]).join(''), date:k, from:o.from, to:o.to, status:st, cancelledBy:st === 'cancelled' ? 'me' : null, created:cr, doneAt:st === 'done' ? cr + 54e5 : null, com:.1, pay:{status:{pending:'authorized', cancelled:'released'}[st] || 'captured', method:'card', amount:o.price, at:cr}});
+          d.res.push({id, userId:c.id, shopId:s.id, offerId:o.id, title:o.title, price:o.price, old:o.old, qty:1, code:Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(rnd() * 32)]).join(''), date:k, from:o.from, to:o.to, status:st, cancelledBy:st === 'cancelled' ? 'me' : null, created:cr, doneAt:st === 'done' ? cr + 54e5 : null, com:.15, pay:{status:{pending:'authorized', cancelled:'released'}[st] || 'captured', method:'card', amount:o.price, at:cr}});
           if (st === 'done' && rnd() < .16) { const stars = pick([5, 5, 5, 4, 4, 3, 2]); d.reviews.push({id:'v' + id, shopId:s.id, resId:id, userId:c.id, name:c.name, stars, tags:[], text:pick(['Très bon et généreux.', 'Parfait pour le petit-déjeuner.', 'Un peu sec mais bon prix.', 'Accueil sympa !', '']), at:cr + 6e6, reply:null}); }
         }
       });
@@ -72,7 +72,7 @@ const shopN = id => (by('shops', id) || {name:'Commerce'}).name, userN = id => i
 const meU = () => by('users', D.session) || {}, team = () => NET.on ? D.team : 'owner';
 const can = w => team() === 'owner' || (RIGHTS[team()] || []).includes(w);
 const paid = r => r.pay && (r.pay.status === 'captured' || (r.pay.status === 'counter' && r.status === 'done')), amt = r => +(r.pay && r.pay.amount !== undefined ? r.pay.amount : r.price * r.qty) || 0;
-const comOf = r => amt(r) * (r.com === undefined ? D.settings.commission : r.com);
+const comOf = r => Math.round(amt(r) * (r.com === undefined ? D.settings.commission : r.com) * 100 + 1e-6) / 100;
 const openIssues = () => D.issues.filter(i => i.status === 'open'), flagged = () => D.reviews.filter(v => v.reported && !v.hidden);
 
 /* En démo, les mêmes règles que la base, en plus court */
@@ -185,6 +185,21 @@ function dash() {
         <h3>En ce moment</h3><dl><dt>Bloqué en attente</dt><dd>${eur(held)}</dd><dt>Remboursé</dt><dd>${eur(sum(back, amt))} (${back.length})</dd><dt>Boost actifs</dt><dd>${boosts}, soit ${eur(boosts * D.settings.boostPrice)} par mois</dd><dt>Commerces actifs</dt><dd>${D.shops.filter(s => (s.status || 'active') === 'active').length}</dd></dl></div></div>
     <div class="card"><h2>Commerces qui vendent le plus</h2>${tl.length ? tl.map(([id, v]) => `<button class="bar" data-open="shop" data-id="${esc(id)}"><span>${esc(shopN(id))}</span><em>${eur(v)}</em><i style="width:${v / mx * 100}%"></i></button>`).join('') : '<p class="m">Aucune vente sur cette période.</p>'}</div>`;
   draw();
+}
+/* Un seul virement par mois et par commerce, le 5 du mois suivant. Les frais Stripe sont une estimation : 1,5 % + 0,25 € par paiement, puis 2 € + 0,10 € + 0,25 % par commerce payé. */
+const payDay = m => { const t = new Date(m + '-05T12:00'); t.setMonth(t.getMonth() + 1); return t.toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'}); };
+const pMonths = () => [...new Set([day().slice(0, 7), ...D.res.map(r => r.date.slice(0, 7))])].sort().reverse();
+function payouts(m) {
+  const by = new Map(), pays = new Map(); D.res.filter(r => paid(r) && r.date.startsWith(m)).forEach(r => { const x = by.get(r.shopId) || {id:r.shopId, n:0, vol:0, com:0}; x.n += r.qty; x.vol += amt(r); x.com += comOf(r); by.set(r.shopId, x); const k = r.grp || r.id; pays.set(k, (pays.get(k) || 0) + amt(r)); });
+  const l = [...by.values()].map(x => ({...x, vol:+x.vol.toFixed(2), com:+x.com.toFixed(2), net:+(x.vol - x.com).toFixed(2)})).sort((a, b) => b.net - a.net), s = f => l.reduce((t, x) => t + x[f], 0);
+  return {l, n:s('n'), vol:s('vol'), com:s('com'), net:s('net'), pays:pays.size, fee:[...pays.values()].reduce((t, a) => t + a * .015 + .25, 0) + l.reduce((t, x) => t + 2.1 + x.net * .0025, 0)};
+}
+function payoutView() {
+  const ms = pMonths(); if (!ms.includes(ui.pm)) ui.pm = ms[0]; const p = payouts(ui.pm), K = (l, v, s) => `<div class="card kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+  $('#view').innerHTML = `<div class="filters"><select id="pm" aria-label="Mois">${ms.map(m => `<option value="${m}" ${m === ui.pm ? 'selected' : ''}>${new Date(m + '-15T12:00').toLocaleDateString('fr-FR', {month:'long', year:'numeric'})}</option>`).join('')}</select><button class="btn s" data-export="payouts" ${p.l.length ? '' : 'disabled'}>Exporter pour Excel</button></div>
+    <div class="kpis">${K('Ventes', eur(p.vol), `${int(p.pays)} paiement${p.pays > 1 ? 's' : ''}, ${int(p.n)} panier${p.n > 1 ? 's' : ''}`)}${K('À verser aux commerces', eur(p.net), `le ${payDay(ui.pm)}`)}${K('Commission', eur(p.com), 'déjà enlevée des virements')}${K('Il te reste, environ', eur(p.com - p.fee), `après ${eur(p.fee)} de frais Stripe estimés`)}</div>
+    ${p.l.length ? `<div class="tw"><table><thead><tr><th>Commerce</th><th>IBAN</th><th class="num">Paniers</th><th class="num">Ventes</th><th class="num">Commission</th><th class="num">À verser</th></tr></thead><tbody>${p.l.map(x => { const e = (D.shops.find(s => s.id === x.id) || {}).ibanEnd; return `<tr data-open="shop" data-id="${esc(x.id)}" tabindex="0"><td>${esc(shopN(x.id))}</td><td>${e ? '•••• ' + esc(e) : '<b>Pas encore donné</b>'}</td><td class="num">${int(x.n)}</td><td class="num">${eur(x.vol)}</td><td class="num">${eur(x.com)}</td><td class="num"><b>${eur(x.net)}</b></td></tr>`; }).join('')}</tbody></table></div>` : '<div class="card empty">Aucune vente ce mois-ci.</div>'}
+    <p class="m" style="margin-top:14px">Un seul virement par commerce et par mois. Le paiement est simulé : rien ne part vraiment tant que Stripe n'est pas branché. Les remboursements sont déjà enlevés. Si tu rembourses un client après le virement du mois, retiens la somme toi-même sur le suivant.</p>`;
 }
 function draw() {
   const box = $('#cbox'); if (!box) return; const S = series(), h = MET[ui.metric][2];
@@ -346,7 +361,7 @@ async function mapD() {
 
 /* ---------- Écran ---------- */
 const NAVN = () => ({shops:D.shops.filter(s => s.status === 'pending').length, disputes:openIssues().length + flagged().length});
-const VIEW = {dash, zones, disputes, settings, security, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
+const VIEW = {dash, payouts:payoutView, zones, disputes, settings, security, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
 function paint() {
   caches(); const n = NAVN();
   $('#side').innerHTML = `<div class="brand"><img src="icons/icon-192.png" alt="">Hopdurab</div>${Object.entries(TABS).map(([k, [l, i]]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}${l}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</button>`).join('')}<div class="sp"></div><a href="site/">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir le site</a><a href="index.html?app">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir l'app</a>${NET.on ? `<button data-out>${I('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/>')}Se déconnecter</button>` : ''}<div id="who">${NET.on ? `${esc(meU().name)} · ${esc((TEAM[team()] || [''])[0])}` : 'Mode démo'}</div>`;
@@ -370,6 +385,7 @@ document.addEventListener('click', async e => {
   if (d.dsp) { ui.dsp = d.dsp; return disputes(); }
   if (d.sort !== undefined) { const s = tst(ui.tab), i = +d.sort; s.sort = s.sort[0] === i ? [i, -s.sort[1]] : [i, 1]; s.page = 0; return tableView(ui.tab); }
   if (d.page) { tst(ui.tab).page += +d.page; tableView(ui.tab); return scrollTo(0, 0); }
+  if (d.export === 'payouts') return exportCsv('virements-' + ui.pm, ['Commerce', 'Fin de l\'IBAN', 'Paniers', 'Ventes (€)', 'Commission (€)', 'À verser (€)', 'Date du virement'], payouts(ui.pm).l.map(x => [shopN(x.id), (D.shops.find(s => s.id === x.id) || {}).ibanEnd || '', x.n, num(x.vol), num(x.com), num(x.net), payDay(ui.pm)]));
   if (d.export === 'log') return exportCsv('journal', ['Quand', 'Qui', 'Action'], logList().map(l => [at(l.at), l.who, l.what]));
   if (d.export) { const c = T[d.export]; return exportCsv({shops:'commerces', users:'comptes', offers:'offres', res:'reservations'}[d.export], c.cols.map(h => h[0]), list(d.export).map(r => c.cols.map(([h, v]) => { const y = v(r); return /^(Inscrit|Réservé) le$/.test(h) ? at(y) : typeof y === 'number' ? String(y).replace('.', ',') : y; }))); }
   if (d.src) { src = d.src; if (src === 'app' && !read('localdrop.v1')) { src = 'ex'; return toast('Ouvre d\'abord l\'app dans ce navigateur : elle créera ses données.'); } localStorage.setItem('voisidrop.admin.src', JSON.stringify(src)); Z = null; closeD(); load(); $('#view').innerHTML = ''; return paint(); }
@@ -395,6 +411,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.open && !$('#dlg').open) closeD(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-open],img[data-zoom]')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('input', e => { if (e.target.id === 'tq') { const s = tst(ui.tab); s.q = e.target.value; s.page = 0; $('#tbl').innerHTML = tableHtml(ui.tab); } if (e.target.id === 'lq') { ui.logq = e.target.value; $('#lbox').innerHTML = logHtml(logList().slice(0, 100)); } });
 document.addEventListener('change', async e => {
+  if (e.target.id === 'pm') { ui.pm = e.target.value; return payoutView(); }
   const d = e.target.dataset; if (d.f) { const s = tst(ui.tab); s.f[d.f] = e.target.value; s.page = 0; $('#tbl').innerHTML = tableHtml(ui.tab); }
   if (d.team) { const v = e.target.value, w = await ask('Changer ce rôle ?', `${TEAM[v][0]} : ${TEAM[v][1].toLowerCase()}.`, {danger:false}); if (w === null || !await act({o:'adm_team', email:d.team, team:v}, 'Rôle mis à jour.')) { $('#view').innerHTML = ''; paint(); } }
 });
