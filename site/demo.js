@@ -43,6 +43,11 @@ function demoData() {
   D.scheds[0].tpl.abo = true; D.scheds.push({id:'dc3', shopId:'s3', days:[2, 5], at:'17:00', on:true, last:'', tpl:{cat:'fruit', title:'Panier fruits et légumes 3 kg', desc:'', old:9, price:3.9, qty:5, from:'18:30', to:'20:00', tags:['vegan', 'sg'], allerg:[], abo:true, img:O[3][9]}}); D.scheds[0].tpl.img = O[0][9];
   D.abos.push({id:'da1', userId:'d-4', shopId:'s1', sched:'dc1', dow:2, title:'6 croissants au beurre', price:3.5, left:3, paid:1, renew:true, created:now - 8 * 864e5}, {id:'da2', userId:'d-cli', shopId:'s3', sched:'dc3', dow:5, title:'Panier fruits et légumes 3 kg', price:3.9, left:2, paid:1, renew:true, created:now - 16 * 864e5});
   [[1, 'Croissants', 5, 4.5], [2, 'Baguettes', 8, 5.6], [4, 'Croissants', 3, 2.7], [33, 'Quiches', 2, 7]].forEach(([n, title, qty, cost], i) => D.losses.push({id:'dl' + i, shopId:'s1', day:day(dt(-n)), title, qty, cost}));
+  /* Fraîcheur : ce que chaque commerce a indiqué. Une boucherie et une épicerie, avec des dates limites. */
+  const FR = {boul:{k:'sans'}, fruit:{k:'sans'}, pizza:{k:'jour'}, patis:{k:'jour', cold:true}, trait:{k:'jour', cold:true}}; [...D.offers, ...D.scheds.map(c => c.tpl)].forEach(o => { o.fresh = FR[o.cat]; });
+  [['s7', 'Boucherie Marcelle', 'bouch', '18 place du Marché', 48.8566, 2.3575, '1 kg de viande à griller', 'Merguez, côtes et brochettes.', 16, 8, 3, [], [], {k:'dlc', d:day(dt(1)), cold:true}], ['s8', 'L\'Épicerie du Coin', 'epic', '5 rue des Lilas', 48.8583, 2.3512, 'Panier du frigo', 'Yaourts, fromage et jambon à date courte.', 13, 5, 4, [], ['lait'], {k:'dlc', d:day(dt(2)), cold:true}]].forEach(([id, name, cat, addr, lat, lng, title, desc, old, price, qty, tags, allerg, fresh], i) => {
+    D.shops.push({...D.shops[1], id, name, cat, addr, lat, lng, boost:false, hours:[0, 1, 2, 3, 4, 5, 6].map(d => d ? ['08:30', '19:30'] : null), created:now - (20 - i) * 864e5});
+    D.offers.push({id:'d' + id, shopId:id, cat, title, desc, old, price, qty, qty0:qty, tags, allerg, fresh, photo:null, date:day(dt(0)), from:hm(Math.min(cur + 20, 1370)), to:hm(Math.min(cur + 130, 1439)), created:now - 9e6}); });
   demoSum(D); return D;
 }
 /* Ce que la base calcule elle-même : points de fidélité et paniers de la semaine proposés */
@@ -53,7 +58,7 @@ function demoSum(D) {
 function demoAct(D, op) {
   const u = D.users.find(x => x.id === D.session), by = (k, id) => D[k].find(x => x.id === id), no = m => { throw new Error(m); }, p = op.p || {}, r = by('res', op.id), n = Date.now();
   const p2 = v => String(v).padStart(2, '0'), d = new Date(), today = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
-  const add = (id, q, sh) => { const t = sh.tpl || sh; D.offers.push({desc:'', tags:[], allerg:[], photo:null, ...t, id, shopId:sh.shopId, qty0:t.qty, date:today, created:n}); if (op.photo && t.photo) D.photos[t.photo] = op.photo;
+  const add = (id, q, sh) => { const t = sh.tpl || sh; D.offers.push({desc:'', tags:[], allerg:[], photo:null, ...t, fresh:VDFRAIS.settle(t.fresh, today) || {}, id, shopId:sh.shopId, qty0:t.qty, date:today, created:n}); if (op.photo && t.photo) D.photos[t.photo] = op.photo;
     const o = D.offers.at(-1), s = by('shops', o.shopId); D.users.filter(x => (x.alerts || []).some(w => w === s.id || aread(w) && wants(aread(w), o, s))).forEach(x => x.inbox.unshift({id:'n' + n + x.id, at:n, txt:`${s.name} vient de publier : ${o.title}`, read:false})); };
   ({
     me: () => Object.assign(u, p), contact: () => {}, read: () => u.inbox.forEach(m => { m.read = true; }),

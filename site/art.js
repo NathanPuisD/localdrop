@@ -6,7 +6,9 @@ const CATS = {
   patis: {l:'Pâtisserie', c:'#e889a8'},
   pizza: {l:'Pizzeria', c:'#e5533c'},
   trait: {l:'Traiteur', c:'#c9864f'},
-  fruit: {l:'Primeur', c:'#7cbf4a'}
+  fruit: {l:'Primeur', c:'#7cbf4a'},
+  bouch: {l:'Boucherie', c:'#d9584f'},
+  epic: {l:'Épicerie', c:'#6fa8c9'}
 };
 /* Illustrations v1.8 : même style partout (aplats, ombre douce, reflets) */
 const SH = '<ellipse cx="40" cy="66" rx="25" ry="4" fill="#000" opacity=".08"/>';
@@ -22,7 +24,9 @@ const ART = {
     + '<path d="M22 22q2-5 0-9M32 22q2-5 0-9M42 22q2-5 0-9" stroke="#9aa0a6" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".6"/><circle cx="30" cy="38" r="2.4" fill="#4f9a3a"/><circle cx="50" cy="37" r="2.4" fill="#4f9a3a"/>',
   patis: SH + '<path d="M18 46h20l-3 18H21z" fill="#e889a8"/><path d="M22 47v16M26 47v17M30 47v17M34 47v15" stroke="#c4607f" stroke-width="1.6"/><path d="M16 46q0-12 12-13 12 1 12 13z" fill="#fff4f7"/><circle cx="28" cy="31" r="4" fill="#d93a26"/>'
     + '<rect x="40" y="44" width="26" height="12" rx="6" fill="#d9913c"/><rect x="40" y="41" width="26" height="7" rx="3.5" fill="#6b3d22"/><path d="M45 44h16" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>'
-    + '<circle cx="56" cy="62" r="6" fill="#f2c06b"/><circle cx="56" cy="62" r="3" fill="#e5533c"/>'
+    + '<circle cx="56" cy="62" r="6" fill="#f2c06b"/><circle cx="56" cy="62" r="3" fill="#e5533c"/>',
+  bouch: SH + '<path d="M16 50c-4-14 8-29 25-28 16 1 26 11 23 23-2 8-9 9-14 13-6 5-11 9-19 7-8-1-13-7-15-15z" fill="#d9584f"/><path d="M21 49c-3-10 6-21 20-21 12 0 20 8 18 16-2 6-8 7-13 11-5 4-9 6-14 5-6-1-9-5-11-11z" fill="#ef8f86"/><path d="M32 38q8-5 16-2M29 47q9-5 19-2M34 54q6-3 10-2" stroke="#fbe3dd" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="54" cy="36" r="4.5" fill="#fbe3dd"/><circle cx="54" cy="36" r="2" fill="#d9584f"/>',
+  epic: SH + '<rect x="14" y="30" width="22" height="34" rx="4" fill="#6fa8c9"/><path d="M14 38h22v16H14z" fill="#fdf4df"/><circle cx="25" cy="46" r="5" fill="#e34b3a"/><rect x="13" y="28" width="24" height="5" rx="2.500" fill="#4d7f9c"/><path d="M44 24h14v7l5 6v23a4 4 0 0 1-4 4H43a4 4 0 0 1-4-4V37l5-6z" fill="#f6f1e4"/><path d="M39 44h24v11H39z" fill="#7cbf4a"/><rect x="43" y="19" width="16" height="6" rx="2" fill="#4f9a3a"/><path d="M45 49.500h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'
 };
 const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;
 /* Logo Hopdurab : une goutte avec une maison */

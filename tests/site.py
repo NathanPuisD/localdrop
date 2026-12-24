@@ -83,6 +83,31 @@ async def pro(b, errs):
     await g.click('[data-pt=formule]'); await W(200); x = g.locator('[data-pro]'); await x.click(); await x.click(); await W(300); ck('arrêt du Pro', await E("me().pro.on===false&&isPro()")); await E("me().pro.until=1;paint(true)"); ck('page de vente du Pro', await g.locator('.proc').count())
     await E("D.session='d-emp';keepDemo();ui.pro.sec='jour';paint(true)"); await W(300); ck('employé : rien sur les comptes', await g.locator('.desk aside [data-sec]').count() == 3 and 'Encaissé' not in await g.inner_text('#main') and not await g.locator('[data-mcancel]').count())
 
+async def frais(b, errs):
+    """Dates limites, « Comme hier », deuxième panier"""
+    g = await page(b, 1366, 900, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await g.keyboard.press('a'); await W(1500)
+    await E("D.session='d-cli';keepDemo();location.hash='#/offre/ds7'"); await W(500); x = await g.inner_text('.facts'); ck('date limite et froid sur la fiche', "Jusqu'au 24 décembre" in x and 'À garder au froid' in x, x[:200])
+    await E("offerDlg('do0')"); await W(300); await g.click('.plus1 button'); await W(300); ck('deuxième panier en un geste', await E("cart().L.length===2") and not await g.locator('.plus1').count())
+    await g.click('[data-book]'); await W(600); ck('un seul code pour les deux', await E("(()=>{const l=D.res.filter(r=>r.userId==='d-cli'&&r.date===today()&&r.status==='pending');return l.length>2&&new Set(l.slice(-2).map(r=>r.code)).size===1})()"))
+    await E("closeDlg();D.session='d-pro';D.offers=D.offers.filter(o=>!(o.shopId==='s1'&&o.date===today()));D.offers.push({...D.offers.find(o=>o.id==='h1-x'),id:'h1-z',title:'Yaourts',cat:'epic',qty0:4,fresh:{k:'dlc',d:'2026-12-23',cold:true}});keepDemo();location.hash='#/pro'"); await W(500)
+    ck('comme hier en haut', 'Comme hier' in await g.inner_text('.redo')); await g.click('[data-rdq="h1-z:-1"]'); await g.click('[data-redo]'); await W(300); ck('la date est redemandée', await g.locator('[data-f=redo] input').count() == 1)
+    await g.fill('[data-f=redo] input', '2026-12-26'); await g.click('[data-f=redo] button'); await W(500); ck('tout est remis en vente', await E("(()=>{const o=D.offers.find(o=>o.title==='Yaourts'&&o.date===today());return o&&o.qty===3&&o.fresh.d==='2026-12-26'&&o.fresh.cold})()"))
+    await g.click('[data-sec=publier]'); await W(200); await E("Object.assign(ui.pro.lot[0],{cat:'bouch',title:'Merguez',old:'9',price:'4',known:true,fr:VDFRAIS.start('bouch')});paint(true)"); await g.click('[data-pub]'); await W(300); ck('viande refusée sans date', 'Indique la date' in await g.inner_text('.lot') and not await E("D.offers.some(o=>o.title==='Merguez')"))
+    await g.click('[data-fr]'); await W(200); ck('pas de « sans date » pour la viande', not await g.locator('[name=frk][value=sans]').count()); await g.check('[name=frk][value=jour]'); await g.click('[data-f=fr] button.b'); await W(200); await g.click('[data-pub]'); await W(400); ck('viande publiée', await E("D.offers.some(o=>o.title==='Merguez'&&o.fresh.cold)")); await g.context.close()
+
+async def robot(b, errs):
+    """Contrôle anti-robot : coupé sans clé, son jeton part avec l'inscription quand il y en a une"""
+    for cle in ('', 'cle-test'):
+        g = await page(b, 800, 700, errs); vu = []
+        async def cf(r): await r.fulfill(body="window.turnstile={render:(b,o)=>setTimeout(()=>o.callback('jeton-ok'),20)}", content_type='text/javascript')
+        async def su(r):
+            if r.request.method == 'POST' and 'signup' in r.request.url: vu.append(r.request.post_data_json)
+            await r.fulfill(json={'access_token': '', 'user': {}}, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'})
+        async def conf(r): await r.fulfill(body=f"window.VD_CONFIG={{url:'https://ihtflfmzudcapspaaisy.supabase.co',key:'sb_publishable_x',robot:'{cle}'}}", content_type='text/javascript')
+        await g.route('**/config.js*', conf); await g.route('https://challenges.cloudflare.com/**', cf); await g.route('https://ihtflfmzudcapspaaisy.supabase.co/**', su); await g.goto(BASE + 'index.html?app'); await g.wait_for_timeout(500); vu.clear()
+        await g.evaluate("VDNET.signUp('a@b.fr','motdepasse','Zoé','client')"); x = (vu[0].get('gotrue_meta_security') or {}).get('captcha_token') if vu else 'rien'
+        ck('anti-robot ' + ('activé' if cle else 'coupé'), x == ('jeton-ok' if cle else None), x); await g.context.close()
+
 async def pages(b, errs):
     """Toutes les pages, sur téléphone et ordinateur : rien ne dépasse, rien ne plante"""
     for w in (390, 1366):
@@ -118,7 +143,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, pages, tel, app):
+        for f in (client, pro, frais, robot, pages, tel, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

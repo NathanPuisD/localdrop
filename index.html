@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://routing.openstreetmap.de https://recherche-entreprises.api.gouv.fr; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://routing.openstreetmap.de https://recherche-entreprises.api.gouv.fr; worker-src 'self'; manifest-src 'self'">
 <script>
 /* Sur un ordinateur, l'adresse ouvre le site web. L'app installée, le téléphone, les liens reçus par e-mail et « ?app » restent ici. */
 (function () {
@@ -520,6 +520,8 @@ details summary{font-size:16px;cursor:pointer;min-height:28px}
 .qchg svg{width:18px;height:18px}
 .qlib{display:flex;justify-content:center;margin:2px 0 8px;min-height:36px;align-items:center;cursor:pointer}
 #qpPct{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:10px}
+#redo .redo{margin-top:12px}#redo .kv{padding:8px 0;border-top:1px solid var(--sep)}#redo h3{margin-bottom:8px}#redo .btn{margin-top:10px}
+.frc input{width:22px;height:22px;flex:none;margin:0}.frc{display:flex;align-items:center;gap:10px;margin:12px 0 0;color:var(--ink);font-size:16px}.plus1{margin-top:12px;background:var(--acc);color:#123a2a}.plus1 .it{background:none}.plus1 .meta{color:inherit}
 #qpPct .chip{justify-content:center;min-height:44px;font-size:17px;font-weight:700}
 #qp-title{font-size:17px}
 .btn.okb svg{width:20px;height:20px}
@@ -849,6 +851,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
     <div class="group"><select id="shop"></select></div>
     <div id="proBanner"></div>
     <div class="ptiles" id="ptiles"></div>
+ <div id="redo"></div>
     <div id="guide"></div>
     <div class="seg four" id="pseg" role="group" aria-label="Rubriques">
       <button type="button" data-x="ptab" data-v="retraits">Retraits</button>
@@ -873,7 +876,6 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
 
     </div>
     <div data-pt="offres" hidden>
-    <div id="redo"></div>
 
     <h2>Mes offres en cours</h2>
     <div class="group" id="myoffers"></div>
@@ -899,7 +901,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
       </div></div>
       <label for="f-cat">Catégorie</label>
       <div class="group"><select id="f-cat">
-        <option value="boul">Boulangerie</option><option value="patis">Pâtisserie</option><option value="pizza">Pizzeria</option><option value="trait">Traiteur</option><option value="fruit">Primeur</option>
+        <option value="boul">Boulangerie</option><option value="patis">Pâtisserie</option><option value="pizza">Pizzeria</option><option value="trait">Traiteur</option><option value="fruit">Primeur</option><option value="bouch">Boucherie</option><option value="epic">Épicerie</option>
       </select></div>
       <label>Étiquettes alimentaires</label>
       <div class="group checks">
@@ -908,6 +910,8 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
         <label><input type="checkbox" id="f-t-halal">Halal</label>
         <label><input type="checkbox" id="f-t-sg">Sans gluten</label>
       </div>
+      <label>Date du produit (obligatoire)</label>
+      <div class="group"><div class="it" id="f-fr"></div></div>
       <label>Allergènes (obligatoire)</label>
       <div class="group checks" id="f-allerg"></div>
       <div class="two">
@@ -1020,7 +1024,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '4.9';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.0';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1076,7 +1080,9 @@ const CATS = {
   patis: {l:'Pâtisserie', c:'#e889a8'},
   pizza: {l:'Pizzeria', c:'#e5533c'},
   trait: {l:'Traiteur', c:'#c9864f'},
-  fruit: {l:'Primeur', c:'#7cbf4a'}
+  fruit: {l:'Primeur', c:'#7cbf4a'},
+  bouch: {l:'Boucherie', c:'#d9584f'},
+  epic: {l:'Épicerie', c:'#6fa8c9'}
 };
 /* Illustrations v1.8 : même style partout (aplats, ombre douce, reflets) */
 const SH = '<ellipse cx="40" cy="66" rx="25" ry="4" fill="#000" opacity=".08"/>';
@@ -1092,7 +1098,9 @@ const ART = {
     + '<path d="M22 22q2-5 0-9M32 22q2-5 0-9M42 22q2-5 0-9" stroke="#9aa0a6" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".6"/><circle cx="30" cy="38" r="2.4" fill="#4f9a3a"/><circle cx="50" cy="37" r="2.4" fill="#4f9a3a"/>',
   patis: SH + '<path d="M18 46h20l-3 18H21z" fill="#e889a8"/><path d="M22 47v16M26 47v17M30 47v17M34 47v15" stroke="#c4607f" stroke-width="1.6"/><path d="M16 46q0-12 12-13 12 1 12 13z" fill="#fff4f7"/><circle cx="28" cy="31" r="4" fill="#d93a26"/>'
     + '<rect x="40" y="44" width="26" height="12" rx="6" fill="#d9913c"/><rect x="40" y="41" width="26" height="7" rx="3.5" fill="#6b3d22"/><path d="M45 44h16" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>'
-    + '<circle cx="56" cy="62" r="6" fill="#f2c06b"/><circle cx="56" cy="62" r="3" fill="#e5533c"/>'
+    + '<circle cx="56" cy="62" r="6" fill="#f2c06b"/><circle cx="56" cy="62" r="3" fill="#e5533c"/>',
+  bouch: SH + '<path d="M16 50c-4-14 8-29 25-28 16 1 26 11 23 23-2 8-9 9-14 13-6 5-11 9-19 7-8-1-13-7-15-15z" fill="#d9584f"/><path d="M21 49c-3-10 6-21 20-21 12 0 20 8 18 16-2 6-8 7-13 11-5 4-9 6-14 5-6-1-9-5-11-11z" fill="#ef8f86"/><path d="M32 38q8-5 16-2M29 47q9-5 19-2M34 54q6-3 10-2" stroke="#fbe3dd" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="54" cy="36" r="4.5" fill="#fbe3dd"/><circle cx="54" cy="36" r="2" fill="#d9584f"/>',
+  epic: SH + '<rect x="14" y="30" width="22" height="34" rx="4" fill="#6fa8c9"/><path d="M14 38h22v16H14z" fill="#fdf4df"/><circle cx="25" cy="46" r="5" fill="#e34b3a"/><rect x="13" y="28" width="24" height="5" rx="2.500" fill="#4d7f9c"/><path d="M44 24h14v7l5 6v23a4 4 0 0 1-4 4H43a4 4 0 0 1-4-4V37l5-6z" fill="#f6f1e4"/><path d="M39 44h24v11H39z" fill="#7cbf4a"/><rect x="43" y="19" width="16" height="6" rx="2" fill="#4f9a3a"/><path d="M45 49.500h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'
 };
 const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;
 /* Logo Hopdurab : une goutte avec une maison */
@@ -1106,6 +1114,50 @@ const shopLogo = s => `<div class="slogo" style="background:color-mix(in srgb,${
 
 /* ---------- Langue : l'app est écrite en français, l'anglais est appliqué à l'affichage ---------- */
 const EN = {
+  "Pas de date":"No date",
+  "À manger le jour même":"Eat the same day",
+  "Date limite":"Use-by date",
+  "De préférence avant":"Best before",
+  "Indique la date du produit.":"Enter the product date.",
+  "Indique combien de jours le produit se garde.":"Enter how many days the product keeps.",
+  "Indique la date écrite sur le produit.":"Enter the date printed on the product.",
+  "La date limite est dépassée : ce produit ne peut pas être vendu.":"The use-by date has passed: this product can't be sold.",
+  "Jusqu'au":"Use by",
+  "De préférence avant le":"Best before",
+  "(date passée)":"(date passed)",
+  "Le jour même":"The same day",
+  "Pas de date limite":"No use-by date",
+  "Non indiqué : demande au commerçant":"Not given: ask the shop",
+  "À garder au froid":"Keep refrigerated",
+  "À consommer":"When to eat",
+  "Boucherie":"Butcher",
+  "Épicerie":"Grocery",
+  "Ajoute un 2e panier ?":"Add a 2nd bag?",
+  "Le même, à partager":"The same one, to share",
+  "Comme hier ?":"Same as yesterday?",
+  "Tout remettre en vente ce soir":"Put it all back on sale tonight",
+  "Mets au moins un panier.":"Add at least one bag.",
+  "Quelle date ce soir ?":"Which date tonight?",
+  "La date change à chaque fois : regarde ce qui est écrit sur le produit.":"The date changes every time: check what's printed on the product.",
+  "Date du produit":"Product date",
+  "Se garde combien de jours ?":"How many days does it keep?",
+  "Date écrite sur le produit":"Date printed on the product",
+  "À garder au froid : c'est indiqué d'office. La viande hachée se mange le jour même.":"Keep refrigerated: this is shown automatically. Minced meat must be eaten the same day.",
+  "Il te reste quelque chose ce soir ? Publie-le avant de fermer.":"Anything left tonight? Post it before you close.",
+  "Le contrôle anti-robot n'a pas pu se charger. Vérifie ta connexion, puis réessaie.":"The anti-bot check couldn't load. Check your connection, then try again.",
+  "Le contrôle anti-robot n'est pas passé. Réessaie.":"The anti-bot check didn't pass. Try again.",
+  "Ton compte est tout neuf : 6 paniers au plus le premier jour.":"Your account is brand new: 6 bags at most on the first day.",
+  "Indique la date limite du produit.":"Enter the product's use-by date.",
+  "Pour la viande et la charcuterie, indique la date limite, ou « à manger le jour même ».":"For meat and cold cuts, enter the use-by date, or “eat the same day”.",
+  "Panier du frigo":"Fridge bag",
+  "Date du produit (obligatoire)":"Product date (required)",
+  "Colis du soir, 1 kg de viande":"Evening pack, 1 kg of meat",
+  "Selon la vitrine du jour.":"Depends on today's counter.",
+  "4 saucisses et 2 côtelettes":"4 sausages and 2 chops",
+  "À cuire ce soir.":"Cook tonight.",
+  "Yaourts, fromage, jambon à date courte.":"Yoghurts, cheese, ham close to date.",
+  "Panier de placard":"Pantry bag",
+  "Conserves, pâtes, biscuits.":"Tins, pasta, biscuits.",
   "Date":"Date",
   "Vendus":"Sold",
   "Restants":"Left",
@@ -2287,6 +2339,7 @@ const groupOf = r => r.grp ? S.res.filter(x => x.grp === r.grp) : [r];
 /* Démo : créneaux placés autour de l'heure actuelle pour que les offres d'exemple restent visibles */
 const SEEDT = {o1:[-20,60], o2:[10,75], o3:[90,150], o4:[-40,25], o5:[30,100], o6:[0,45], o7:[20,90]};
 const SEEDTAGS = {o1:['vege'], o2:['vege','vegan'], o3:['vege'], o4:['vege','vegan','halal','sg'], o5:[], o6:['vege'], o7:['vege','sg']};
+const SEEDFR = {o1:{k:'sans'}, o2:{k:'sans'}, o3:{k:'jour'}, o4:{k:'sans'}, o5:{k:'jour', cold:true}, o6:{k:'jour', cold:true}, o7:{k:'jour', cold:true}};
 const SEEDALG = {o1:['gluten','lait','oeuf'], o2:['gluten'], o3:['gluten','lait'], o4:[], o5:['gluten','lait','oeuf','celeri'], o6:['gluten','lait','oeuf','coque'], o7:['lait']};
 function retime(o) {
   const n = nowMin(), [a, b] = SEEDT[o.id] || [0, 60];
@@ -2408,7 +2461,7 @@ let S;
 function migrate() {
   S.favs = S.favs || []; S.photos = S.photos || {}; S.sort = S.sort || 'reco'; S.zoom = S.zoom || 1; S.reviews = S.reviews || [];
   if (S.onboarded === undefined) S.onboarded = true;
-  S.offers.forEach(o => { if (!o.tags) o.tags = o.seed ? (SEEDTAGS[o.id] || []) : []; if (o.seed && !o.img && PH[o.id]) o.img = PH[o.id]; if (o.seed) o.allerg = SEEDALG[o.id]; });
+  S.offers.forEach(o => { if (!o.tags) o.tags = o.seed ? (SEEDTAGS[o.id] || []) : []; if (o.seed && !o.img && PH[o.id]) o.img = PH[o.id]; if (o.seed) { o.allerg = SEEDALG[o.id]; o.fresh = SEEDFR[o.id]; } });
   S.scheds = S.scheds || []; S.issues = S.issues || []; S.lang = S.lang || 'auto';
   if (NET.on) { S.users = S.users || []; S.log = S.log || []; S.settings = S.settings || {commission:0.15, boostPrice:4.99, maxBoost:3}; placeShops(S.center || DEF_CENTER); applySettings(); settle(); return; }
   /* v4.7 : la commission de la démo passe à 15 % */
@@ -2421,7 +2474,7 @@ function migrate() {
   const yk = yd.getFullYear() + '-' + String(yd.getMonth()+1).padStart(2,'0') + '-' + String(yd.getDate()).padStart(2,'0');
   if (S.shops.some(s => s.id === 's1')) [['h1', '5 pains au chocolat', 6.5, 3, ['gluten', 'lait', 'oeuf'], 3], ['h2', '1 pain de campagne', 4.2, 2, ['gluten'], 2]].forEach(([id, title, old, price, allerg, qty]) => {
     const h = S.offers.find(o => o.id === id);
-    if (h) h.date = yk; else S.offers.push({id, hist:true, shopId:'s1', cat:'boul', title, desc:'', old, price, qty:0, qty0:qty, date:yk, from:'18:30', to:'19:30', seed:false, created:Date.now() - 864e5, tags:['vege'], allerg});
+    if (h) h.date = yk; else S.offers.push({id, hist:true, shopId:'s1', cat:'boul', title, desc:'', old, price, qty:0, qty0:qty, date:yk, from:'18:30', to:'19:30', seed:false, created:Date.now() - 864e5, tags:['vege'], allerg, fresh:{k:'sans'}});
   });
   S.res.forEach(r => {
     if (!r.pay) r.pay = {status:'counter', amount:r.price * r.qty};
@@ -3079,7 +3132,7 @@ function drawSheet() {
         <div class="it kv"><span>Prix normal</span><s class="meta">${eur(L.reduce((t, x) => t + x.o.old * x.n, 0))}</s></div>
         <div class="it kv" style="font-weight:700;font-size:17px"><span style="color:var(--ink)">Total</span><span>${eur(total)}</span></div>
       </div>
-      ${J ? `<div class="note">${ICON.info}<span>Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.</span></div>` : ''}
+      ${plusOne(o, L)}${J ? `<div class="note">${ICON.info}<span>Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.</span></div>` : ''}
       <label>Moyen de paiement</label>
       <div class="group methods" role="radiogroup">${Object.entries(METHODS).map(([k, m]) => `<label class="it" style="margin:0;color:var(--ink);font-size:16px">${m.logo}${m.l}<input type="radio" name="pm" data-method="${k}" ${ui.method === k ? 'checked' : ''}></label>`).join('')}</div>
       <div class="note">${ICON.lock}<span>Le montant est <b style="color:var(--ink)">bloqué</b>, pas prélevé. Il n'est prélevé que lorsque le commerçant scanne ton QR code. Annulation gratuite jusqu'à ${hm(W.from)}. Si tu ne viens pas, le panier est dû.</span></div>
@@ -3100,6 +3153,7 @@ function drawSheet() {
     ${tagsHtml(o)}${allergNote(o)}
     <div class="group" style="margin-top:14px">
       <div class="it kv"><span>Retrait aujourd'hui</span><span>${hm(o.from)}–${hm(o.to)} · ${timerHtml(o)}</span></div>
+      ${freshRow(o)}
       ${allergRow(o)}
       <div class="it kv"><span>Adresse</span><span style="text-align:right">${esc(s.addr)}</span></div>
       ${s.note ? `<div class="it kv"><span>Consignes</span><span style="text-align:end" data-nt>${esc(s.note)}</span></div>` : ''}
@@ -3269,6 +3323,7 @@ function again(id) {
   if (isClosed(shopOf(o.shopId))) { toast(CLOSED_MSG); return; }
   const c = cloneTonight(o);
   if (!c) { toast('Trop tard pour republier aujourd\'hui, réessaie demain.'); return; }
+  if (askDate(c)) return askThen([c]);
   S.offers.push(c); published(c); save(); render();
   toast(`Remis en vente : ${c.title}, retrait ${hm(c.from)}–${hm(c.to)}.`, () => { S.offers = S.offers.filter(x => x !== c); save(); render(); });
 }
@@ -3563,6 +3618,7 @@ $('#pub').addEventListener('submit', e => {
     : !(qty >= 1) ? 'La quantité doit être d\'au moins 1.'
     : v('f-to') <= v('f-from') ? 'L\'heure de fin doit être après l\'heure de début.'
     : !sch && toMin(v('f-to')) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.'
+    : VDFRAIS.bad(pubFr(), v('f-cat'), today(), sch) ? VDFRAIS.bad(pubFr(), v('f-cat'), today(), sch)
     : !allerg.length && !$('#f-a-none').checked ? 'Coche les allergènes, ou « Aucun de ces 14 allergènes ».'
     : tags.includes('sg') && allerg.includes('gluten') ? 'Ce panier est noté « Sans gluten » mais contient du gluten.'
     : tags.includes('vegan') && allerg.some(k => ['lait', 'oeuf', 'poisson', 'crust', 'moll'].includes(k)) ? 'Ce panier est noté « Vegan » mais contient un produit animal.'
@@ -3570,7 +3626,7 @@ $('#pub').addEventListener('submit', e => {
     : sch && !(v('f-at') && v('f-at') < v('f-to')) ? 'L\'heure de publication doit être avant la fin du retrait.' : '';
   $('#pubErr').textContent = err;
   if (err) return;
-  const o = {id:uid(), shopId:S.merchant, cat:v('f-cat'), title:v('f-title'), desc:v('f-desc'), old, price, qty, qty0:qty, from:v('f-from'), to:v('f-to'), date:today(), seed:false, created:Date.now(), tags, allerg};
+  const o = {id:uid(), shopId:S.merchant, cat:v('f-cat'), title:v('f-title'), desc:v('f-desc'), old, price, qty, qty0:qty, from:v('f-from'), to:v('f-to'), date:today(), seed:false, created:Date.now(), tags, allerg, fresh:VDFRAIS.out(pubFr(), v('f-cat'), sch)};
   let pid = null;
   if (draftPhoto) { pid = uid(); S.photos[pid] = draftPhoto; o.photo = pid; }
   let now = [];
@@ -3587,7 +3643,7 @@ $('#pub').addEventListener('submit', e => {
   $('#f-title').value = ''; $('#f-desc').value = ''; $('#f-old').value = ''; $('#f-price').value = '';
   Object.keys(TAGS).forEach(k => { $('#f-t-' + k).checked = false; });
   [...Object.keys(ALLERG), 'none'].forEach(k => { $('#f-a-' + k).checked = false; });
-  $('#f-sch').checked = false; $('#schBox').hidden = true; ui.days = []; drawDays();
+  $('#f-sch').checked = false; ui.pubFr = null; drawFr('pub'); $('#schBox').hidden = true; ui.days = []; drawDays();
   setPhoto(null);
   ui.draft = {}; pubLabel();
   ui.pt = 'offres'; $('#pubBox').open = false; render(); buzz();
@@ -4198,6 +4254,7 @@ function allergNote(o) {
   if (hasAllergies() && !o.allerg) return `<div class="note warn">${ICON.info}<span><b>Allergènes non indiqués</b><br>Demande au commerçant avant de réserver.</span></div>`;
   return '';
 }
+const freshRow = o => sheetRow('À consommer', VDFRAIS.html(o, LOC, today()));
 const allergRow = o => sheetRow('Allergènes', !o.allerg ? 'Non indiqués : demande au commerçant' : o.allerg.length ? esc(allergNames(o.allerg)) : 'Aucun des 14 déclaré par le commerce');
 
 /* Itinéraire : Plans sur iPhone, Google Maps ailleurs */
@@ -4298,7 +4355,7 @@ const SHEETS = {
     const u = me(); if (!u) return closeSheet();
     const list = u.inbox || [], al = (u.alerts || []).map(shopOf).filter(s => s.id);
     B.innerHTML = `${head('Messages')}
-      ${list.length ? `<div class="group">${list.map(m => `<button class="it lnk rowbtn msg" ${m.offerId ? `data-x="msgo" data-v="${esc(m.offerId)}"` : 'disabled'}><span><span class="${m.read ? '' : 'unread'}">${esc(m.txt)}</span><br><span class="meta">${new Date(m.at).toLocaleString(LOC, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:H12})}</span></span></button>`).join('')}</div>`
+      ${list.length ? `<div class="group">${list.map(m => `<button class="it lnk rowbtn msg" ${m.offerId ? `data-x="msgo" data-v="${esc(m.offerId)}"` : /^Il te reste quelque chose/.test(m.txt) ? 'data-x="msgpub"' : 'disabled'}><span><span class="${m.read ? '' : 'unread'}">${esc(m.txt)}</span><br><span class="meta">${new Date(m.at).toLocaleString(LOC, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:H12})}</span></span></button>`).join('')}</div>`
         : emptyBox('bag', u.role === 'client' ? 'Aucun message pour l\'instant.<br>Active l\'alerte d\'un commerce pour savoir quand il publie.' : 'Aucun message pour l\'instant.')}
       ${u.role !== 'client' ? '' : `<h2>Mes alertes</h2>` + (al.length ? `<div class="group">${al.map(s => `<div class="it mine"><div class="title">${esc(s.name)}</div><button class="btn sec sm" data-x="alert" data-v="${esc(s.id)}">Arrêter</button></div>`).join('')}</div>` : '<p class="meta">Ouvre la fiche d\'un commerce, puis touche « M\'alerter ».</p>')}
       ${NET.on ? ui.push === 'off' ? '<p style="margin-top:14px"><button class="btn sec full" data-x="push" data-v="1">Activer les notifications</button></p>' : '' : '<p class="dm test">Mode test : les messages s\'affichent seulement dans l\'app, sur ce téléphone.</p>'}`;
@@ -4410,9 +4467,13 @@ const TPL = {
   patis:[['Box de 4 pâtisseries', 'Assortiment selon le reste du jour.', 14, 7], ['3 parts de gâteau', 'Faites maison.', 9, 4.5]],
   pizza:[['Pizza entière du jour', 'À réchauffer 5 min au four.', 11, 5.5], ['4 parts de pizza', 'Assortiment selon le reste du jour.', 12, 6]],
   trait:[['2 plats du jour', 'Faits maison, à réchauffer.', 16, 8], ['Assortiment de salades', 'Préparées ce matin.', 9, 4.5]],
-  fruit:[['Panier fruits et légumes 3 kg', 'Un peu abîmés mais très bons.', 9, 4.5], ['2 kg de fruits bien mûrs', 'Parfaits en compote ou en smoothie.', 6, 3]]
+  fruit:[['Panier fruits et légumes 3 kg', 'Un peu abîmés mais très bons.', 9, 4.5], ['2 kg de fruits bien mûrs', 'Parfaits en compote ou en smoothie.', 6, 3]],
+  bouch:[['Colis du soir, 1 kg de viande', 'Selon la vitrine du jour.', 18, 9], ['4 saucisses et 2 côtelettes', 'À cuire ce soir.', 12, 6]],
+  epic:[['Panier du frigo', 'Yaourts, fromage, jambon à date courte.', 12, 5], ['Panier de placard', 'Conserves, pâtes, biscuits.', 14, 6]]
 };
 function gset(k) { const u = me(); if (u && u.role === 'merchant') (u.g = u.g || {})[k] = true; }
+/* « Comme hier » : la quantité proposée est celle de la dernière fois, réglable */
+const redoN = o => (ui.redo || {})[o.id] ?? (o.qty0 || o.qty || 1);
 function lastBatch() {
   const live = new Set(S.offers.filter(o => o.shopId === S.merchant && isLive(o)).map(o => o.title + '|' + o.price));
   const old = S.offers.filter(o => o.shopId === S.merchant && !isLive(o)).sort((a, b) => b.date.localeCompare(a.date)), seen = new Set();
@@ -4431,7 +4492,7 @@ function runSched() {
   (S.scheds || []).forEach(c => {
     if (!c.on || c.last === d || !c.days.includes(wd) || n < toMin(c.at) || isClosed(shopOf(c.shopId)) || (shopOf(c.shopId).status || 'active') !== 'active') return;
     c.last = d; if (n >= toMin(c.tpl.to)) return;
-    const o = {...c.tpl, tags:[...c.tpl.tags], allerg:[...c.tpl.allerg], id:uid(), shopId:c.shopId, qty0:c.tpl.qty, date:d, seed:false, created:Date.now()};
+    const o = {...c.tpl, tags:[...c.tpl.tags], allerg:[...c.tpl.allerg], fresh:VDFRAIS.settle(c.tpl.fresh, d), id:uid(), shopId:c.shopId, qty0:c.tpl.qty, date:d, seed:false, created:Date.now()};
     S.offers.push(o); published(o); out.push(o);
   });
   return out;
@@ -4462,7 +4523,8 @@ function renderProExtra(shop) {
   $('#guide').innerHTML = g.off || nx < 0 ? '' : `<div class="group guide"><div class="it"><div class="kv"><h3 style="margin:0">Bien démarrer</h3><button class="xbtn" data-x="guideoff" aria-label="Masquer le guide">${ICON.x}</button></div><div class="gbar"><i style="width:${nd * 25}%"></i></div></div>
     <button class="it lnk rowbtn" data-x="step" data-v="${steps[nx][0]}"><span class="gn">${nx + 1}</span><span style="flex:1;text-align:start">${steps[nx][1]}</span>${ICON.chev}</button></div>`;
   const lb = lastBatch();
-  $('#redo').innerHTML = lb.length ? `<div class="group" style="margin-top:12px"><div class="it"><h3>Comme la dernière fois ?</h3><div class="meta" style="margin-bottom:10px">${lb.map(o => esc(o.title)).join(' · ')}</div><button class="btn full" data-x="redo">${lb.length > 1 ? `Republier les ${lb.length} paniers` : 'Republier ce panier'}</button></div></div>` : '';
+  const yd = new Date(); yd.setDate(yd.getDate() - 1); const yk = yd.getFullYear() + '-' + String(yd.getMonth() + 1).padStart(2, '0') + '-' + String(yd.getDate()).padStart(2, '0'), late = lb.length && !cloneTonight(lb[0]);
+  $('#redo').innerHTML = lb.length && !late && !isClosed(shop) ? `<div class="group redo"><div class="it"><h3>${lb[0].date === yk ? 'Comme hier ?' : 'Comme la dernière fois ?'}</h3>${lb.map(o => `<div class="kv"><div><div class="title">${esc(o.title)}</div><div class="meta">${eur(o.price)}</div></div><div class="step"><button type="button" data-x="redoq" data-v="${esc(o.id)}:-1" aria-label="Moins">−</button><b>${redoN(o)}</b><button type="button" data-x="redoq" data-v="${esc(o.id)}:1" aria-label="Plus">+</button></div></div>`).join('')}<button class="btn full" data-x="redo">Tout remettre en vente ce soir</button></div></div>` : '';
   const sc = (S.scheds || []).filter(c => c.shopId === shop.id);
   $('#scheds').innerHTML = sc.length ? `<h2>Paniers programmés</h2><div class="group">${sc.map(c => `<div class="it mine"><div><div class="title">${esc(c.tpl.title)}</div><div class="meta">${c.days.length === 7 ? 'Tous les jours' : DAYO.filter(d => c.days.includes(d)).map(d => `<span>${DAYS[d]}</span>`).join(' ')} · <span>publié à ${hm(c.at)}</span> · <span>${eur(c.tpl.price)}</span></div>
       <button class="lnk small" style="color:var(--red)" data-x="schdel" data-v="${esc(c.id)}">Supprimer</button></div><button class="btn sec sm" data-x="schon" data-v="${esc(c.id)}">${c.on ? 'Pause' : 'Reprendre'}</button></div>`).join('')}</div>
@@ -4496,7 +4558,7 @@ $('#f-allerg').addEventListener('change', e => {
   else if (e.target.checked) $('#f-a-none').checked = false;
 });
 drawDays();
-$('#f-sch').addEventListener('change', e => { $('#schBox').hidden = !e.target.checked; pubLabel(); });
+$('#f-sch').addEventListener('change', e => { $('#schBox').hidden = !e.target.checked; drawFr('pub'); pubLabel(); });
 document.addEventListener('change', e => { if (e.target.id === 'relM') { ui.relM = e.target.value; e.target.blur(); renderPro(); } });
 function pubLabel() {
   const old = +$('#f-old').value, p = +$('#f-price').value;
@@ -4510,6 +4572,7 @@ function extra(a, v, el) {
   if (a === 'lang') { setLang(v); return; }
   if (!u) return;
   if (a === 'inbox') { pushLook(); return openSheet('inbox', 'inbox'); }
+  if (a === 'msgpub') { closeSheet(); ui.tab = 'pro'; ui.pt = 'offres'; render(); scrollTo(0, 0); return; }
   if (a === 'msgo') { const o = by(S.offers, v); if (!o || !isLive(o)) { toast('Cette offre n\'est plus disponible.'); return; } ui.sm = 'offer'; ui.sid = v; ui.sheetQty = 1; ui.cart = {}; drawSheet(); $('#sheet').scrollTop = 0; return; }
   if (a === 'alert') {
     const on = !(u.alerts || []).includes(v); u.alerts = on ? [...(u.alerts || []), v] : u.alerts.filter(x => x !== v); save(); buzz(el); drawSheet();
@@ -4559,6 +4622,11 @@ function extra(a, v, el) {
     notify(p.id, `${u.name} a utilisé ton code de parrainage.`); if (document.activeElement) document.activeElement.blur(); save(); render(); buzz();
     toast(u.role === 'merchant' ? 'Parrainage validé : 1 mois de Boost offert.' : 'Parrainage validé, merci !'); return;
   }
+  if (a === 'frk') { const [k, x] = v.split(':'), f = frOf(k); f.k = x; drawFr(k); buzz(el); const d = $('#fr-' + k); if (d) d.focus(); return; }
+  if (a === 'askok') {
+    const A = ui.ask, bad = A.l.map(x => VDFRAIS.bad(x.fr, x.o.cat, today())); A.l.forEach((x, n) => { $('#ask-e' + n).textContent = bad[n]; }); if (bad.some(Boolean)) return;
+    A.l.forEach(x => { x.o.fresh = VDFRAIS.out(x.fr, x.o.cat); }); closeSheet(); putAgain(A.all); return;
+  }
   if (u.role !== 'merchant') return;
   const shop = shopOf(S.merchant), go = s => { const e = $(s); if (e) e.scrollIntoView({behavior:reduced ? 'auto' : 'smooth', block:'start'}); };
   if (a === 'boostfree') { if (!u.credit || shop.boost) return; u.credit--; shop.boost = true; shop.boostUntil = Date.now() + 30 * 864e5; save(); render(); buzz(); toast('Boost offert activé pour 30 jours.'); return; }
@@ -4566,11 +4634,12 @@ function extra(a, v, el) {
   if (a === 'step') { if (v === 'fiche') return openFiche(); if (v === 'pub') return openQuick(); ui.pt = v === 'scan' ? 'retraits' : 'commerce'; renderPro(); go(v === 'scan' ? '#scanH' : '#posterH'); return; }
   if (isClosed(shop) && (a === 'redo')) { toast(CLOSED_MSG); return; }
   if (a === 'redo') {
-    const cs = lastBatch().map(cloneTonight).filter(Boolean);
+    const lb = lastBatch().filter(o => redoN(o) > 0), cs = lb.map(o => { const c = cloneTonight(o); return c && {...c, qty:redoN(o), qty0:redoN(o)}; }).filter(Boolean);
+    if (!lb.length) { toast('Mets au moins un panier.'); return; }
     if (!cs.length) { toast('Trop tard pour republier aujourd\'hui, réessaie demain.'); return; }
-    cs.forEach(c => { S.offers.push(c); published(c); }); save(); render(); buzz();
-    toast(cs.length > 1 ? `${cs.length} paniers remis en vente.` : '1 panier remis en vente.', () => { S.offers = S.offers.filter(o => !cs.includes(o)); save(); render(); }); return;
+    ui.redo = {}; askThen(cs); return;
   }
+  if (a === 'redoq') { const [id, d] = v.split(':'), o = by(S.offers, id); if (!o) return; ui.redo = {...ui.redo, [id]:Math.max(0, Math.min(99, redoN(o) + +d))}; renderPro(); return; }
   if (a === 'tpl') {
     const t = (TPL[shop.cat] || TPL.trait)[+v]; if (!t) return;
     const set = (id, x) => { $('#' + id).value = x; ui.draft[id] = String(x); };
@@ -4625,6 +4694,28 @@ function basketAnim(el) {
   chk.animate([{transform:'scale(0)'}, {transform:'scale(1.25)', offset:.7}, {transform:'scale(1)'}], {duration:380, delay:1280, easing:'ease-out', fill:'backwards'});
 }
 
+/* ---------- Date du produit ---------- */
+const frBox = (key, f, cat, week) => `<div class="chips wrap" role="group" aria-label="Date du produit">${VDFRAIS.kinds(cat).map(k => `<button type="button" class="chip" data-x="frk" data-v="${key}:${k}" aria-pressed="${f.k === k}">${VDFRAIS.K[k]}</button>`).join('')}</div>
+  ${VDFRAIS.dated(f.k) ? week ? `<label for="fr-${key}">Se garde combien de jours ?</label><input id="fr-${key}" data-frd="${key}" type="number" inputmode="numeric" min="0" max="730" value="${esc(f.n)}" style="background:var(--fill)">` : `<label for="fr-${key}">Date écrite sur le produit</label><input id="fr-${key}" data-frd="${key}" type="date" ${f.k === 'dlc' ? `min="${today()}"` : ''} value="${esc(f.d)}" style="background:var(--fill)">` : ''}
+  ${cat === 'bouch' ? '<p class="meta" style="margin:10px 0 0">À garder au froid : c\'est indiqué d\'office. La viande hachée se mange le jour même.</p>' : `<label class="frc"><input type="checkbox" data-frc="${key}" ${f.cold ? 'checked' : ''}>À garder au froid</label>`}`;
+const frOf = key => key === 'qp' ? ui.qp.fr : key === 'pub' ? pubFr() : ui.ask.l[+key].fr;
+const frCat = key => key === 'qp' ? shopOf(S.merchant).cat : key === 'pub' ? $('#f-cat').value : ui.ask.l[+key].o.cat;
+const pubFr = () => { const c = $('#f-cat').value; if (!ui.pubFr || ui.pubFr.cat !== c) ui.pubFr = {...VDFRAIS.start(c), cat:c}; return ui.pubFr; };
+function drawFr(key) { const b = key === 'qp' ? $('#qpFr') : key === 'pub' ? $('#f-fr') : $('#ask-' + key); if (b) b.innerHTML = frBox(key, frOf(key), frCat(key), key === 'pub' && $('#f-sch').checked); }
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.frd; if (k) { const f = frOf(k); f[e.target.type === 'date' ? 'd' : 'n'] = e.target.value; } });
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.frc; if (k) frOf(k).cold = e.target.checked; if (e.target.id === 'f-cat') drawFr('pub'); });
+drawFr('pub');
+/* Un panier d'hier : sa date est à redire si elle était écrite sur le produit */
+const askDate = o => VDFRAIS.dated((o.fresh || {}).k) || !(o.fresh || {}).k && ['bouch', 'epic'].includes(o.cat);
+function putAgain(cs) {
+  cs.forEach(c => { S.offers.push(c); published(c); }); save(); render(); buzz();
+  toast(cs.length > 1 ? `${cs.length} paniers remis en vente.` : '1 panier remis en vente.', () => { S.offers = S.offers.filter(o => !cs.includes(o)); save(); render(); });
+}
+function askThen(cs) {
+  const l = cs.filter(askDate); if (!l.length) return putAgain(cs);
+  ui.ask = {all:cs, l:l.map(o => ({o, fr:VDFRAIS.from(o, o.cat)}))}; openSheet('ask', 'ask');
+}
+
 /* ---------- Publication express ---------- */
 const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 /* Allergènes proposés : ceux du même produit, sinon ceux de la dernière offre */
@@ -4637,7 +4728,7 @@ const PCTS = [30, 50, 70];
 const cut = (old, p) => Math.max(.5, Math.round(old * (100 - p) / 10) / 10);
 function openQuick() {
   const s = shopOf(S.merchant), w = pickWin(s), g = sugAl('');
-  ui.qp = {photo:null, pct:50, qty:3, al:g ? g.al : [], src:g ? g.from : '', ok:false, edit:!g, from:w.from, to:w.to, why:w.why, time:false};
+  ui.qp = {photo:null, pct:50, qty:3, al:g ? g.al : [], src:g ? g.from : '', ok:false, edit:!g, fr:VDFRAIS.start(s.cat), from:w.from, to:w.to, why:w.why, time:false};
   openSheet('quick', 'quick');
 }
 function quickAl() {
@@ -4677,11 +4768,12 @@ function quickPub() {
     : price >= old ? 'Le prix Hopdurab doit être plus bas que le prix normal.'
     : !(q.from && q.to) || q.to <= q.from ? 'L\'heure de fin doit être après l\'heure de début.'
     : toMin(q.to) <= nowMin() ? 'Ce créneau est déjà passé : choisis une heure de fin plus tard.'
+    : VDFRAIS.bad(q.fr, s.cat, today()) ? VDFRAIS.bad(q.fr, s.cat, today())
     : q.edit && !q.al.length && !q.none ? 'Coche les allergènes, ou « Aucun de ces 14 allergènes ».'
     : !q.edit && !q.ok ? 'Confirme les allergènes avant de publier.' : '';
   $('#qpErr').textContent = err;
   if (err) { $('#qpErr').scrollIntoView({block:'nearest'}); return; }
-  const o = {id:uid(), shopId:s.id, cat:CATS[s.cat] ? s.cat : 'trait', title, desc:'', old, price, qty:q.qty, qty0:q.qty, from:q.from, to:q.to, date:today(), seed:false, created:Date.now(), tags:[], allerg:q.al.slice()};
+  const o = {id:uid(), shopId:s.id, cat:CATS[s.cat] ? s.cat : 'trait', title, desc:'', old, price, qty:q.qty, qty0:q.qty, from:q.from, to:q.to, date:today(), seed:false, created:Date.now(), tags:[], allerg:q.al.slice(), fresh:VDFRAIS.out(q.fr, s.cat)};
   if (q.photo) { o.photo = uid(); S.photos[o.photo] = q.photo; }
   S.offers.push(o);
   if (!save()) { S.offers.pop(); if (o.photo) delete S.photos[o.photo]; $('#qpErr').textContent = 'La mémoire de l\'app est pleine : retire d\'anciennes offres avec photo, ou publie sans photo.'; return; }
@@ -4778,6 +4870,14 @@ function cartMore(o) {
   const L = cartLines(o), w = cartWin(L);
   const more = S.offers.filter(x => x.shopId === o.shopId && x.id !== o.id && onSale(x) && x.qty > 0 && ((ui.cart || {})[x.id] || cartOk(overlap(w, x))));
   return more.length ? `<h2 style="margin-top:18px">Ajouter du même commerce</h2><div class="group">${more.map(x => { const n = (ui.cart || {})[x.id] || 0; return `<div class="it addrow"><div class="thumb" style="--c:${CATS[x.cat].c}">${pic(x, 120)}</div><div><div class="title">${esc(x.title)}</div><div class="meta">${eur(x.price)} · <span>Retrait ${hm(x.from)}–${hm(x.to)}</span></div>${myConflicts(x).length ? `<span class="pill hot">Contient : ${esc(allergNames(myConflicts(x)))}</span>` : ''}</div><div class="step">${n ? `<button data-x="cadd" data-v="${esc(x.id)}:-1" aria-label="Moins">−</button><b>${n}</b>` : ''}<button data-x="cadd" data-v="${esc(x.id)}:1" aria-label="Plus">+</button></div></div>`; }).join('')}</div><p class="foot">Un seul paiement et un seul QR code pour tout.</p>` : '';
+}
+
+/* Au moment de payer : un deuxième panier du même commerce, en un geste. Rien n'est ajouté sans le toucher. */
+function plusOne(o, L) {
+  if (L.length > 1 || L[0].n > 1) return '';
+  const w = cartWin(L), x = S.offers.filter(y => y.shopId === o.shopId && y.id !== o.id && onSale(y) && y.qty > 0 && cartOk(overlap(w, y)) && !myConflicts(y).length).sort((a, b) => pct(b) - pct(a))[0];
+  if (!x && o.qty < 2) return '';
+  return `<div class="group plus1"><div class="it addrow"><div class="thumb" style="--c:${CATS[(x || o).cat].c}">${pic(x || o, 120)}</div><div><b>Ajoute un 2e panier ?</b><div class="meta">${x ? esc(x.title) : 'Le même, à partager'}</div></div><button class="btn sm" data-x="plus1" data-v="${esc((x || o).id)}">+ ${eur((x || o).price)}</button></div></div>`;
 }
 
 /* ---------- Itinéraire : J'y vais, et tournée dans l'ordre le plus rapide ---------- */
@@ -4935,11 +5035,12 @@ Object.assign(SHEETS, {
       <div class="chips wrap" id="qpPct">${PCTS.map(p => `<button type="button" class="chip" data-x="qppct" data-v="${p}">−${p} %</button>`).join('')}</div>
       <p class="meta" id="qpGain" style="margin:8px 4px 0"></p>
       <div class="group" style="margin-top:14px"><div class="it kv"><span style="color:var(--ink)">Quantité</span><div class="step"><button type="button" data-x="qpqty" data-v="-1" aria-label="Moins">−</button><b id="qpQty">${q.qty}</b><button type="button" data-x="qpqty" data-v="1" aria-label="Plus">+</button></div></div><div class="it" id="qpWin"></div></div>
+      <label>Date du produit</label><div class="group"><div class="it" id="qpFr"></div></div>
       <label>Allergènes</label><div class="group"><div class="it" id="qpAl"></div></div>
       <p class="err" id="qpErr"></p>
       <button class="lnk small" style="width:100%;justify-content:center;margin-top:6px" data-x="detail">Plus d'options (programmer, étiquettes, détails)</button>
       <div class="cta"><button class="btn full" data-x="qppub">Publier</button></div>`;
-    quickAl(); quickCalc(); quickWin();
+    quickAl(); quickCalc(); quickWin(); drawFr('qp');
     $('#qp-cam').addEventListener('change', e => quickPhoto(e.target.files[0]));
     $('#qp-lib').addEventListener('change', e => quickPhoto(e.target.files[0]));
     $('#qp-old').addEventListener('input', () => quickCalc('old')); $('#qp-price').addEventListener('input', () => quickCalc('price'));
@@ -4949,6 +5050,11 @@ Object.assign(SHEETS, {
       if (k === 'none') { q.none = e.target.checked; if (q.none) { q.al = []; quickAl(); } }
       else { q.al = e.target.checked ? [...q.al, k] : q.al.filter(x => x !== k); if (q.none) { q.none = false; quickAl(); } }
     });
+  },
+  ask(B) {
+    const A = ui.ask; if (!A) return closeSheet();
+    B.innerHTML = `${head('Quelle date ce soir ?')}<p class="meta" style="margin:0 4px 12px">La date change à chaque fois : regarde ce qui est écrit sur le produit.</p>${A.l.map((x, n) => `<div class="group"><div class="it"><b>${esc(x.o.title)}</b><div id="ask-${n}" style="margin-top:10px"></div><p class="err" id="ask-e${n}"></p></div></div>`).join('')}<div class="cta"><button class="btn full" data-x="askok">Remettre en vente</button></div>`;
+    A.l.forEach((x, n) => drawFr(String(n)));
   },
   pubok(B) {
     const o = S.offers.find(x => x.id === ui.sid); if (!o) return closeSheet();
@@ -5016,6 +5122,7 @@ function extra21(a, v, el) {
   if (a === 'lock') { const r = S.res.find(x => x.id === v); if (r) { lockOn(r); openImg('Ton QR code sur l\'écran verrouillé', 'ticket-hopdurab.png', 'Enregistrer l\'image', 'Enregistre l\'image, puis choisis-la comme fond d\'écran verrouillé. Ne la montre qu\'au commerçant.', () => ticketImg(r, 1080, 2340)); } return true; }
   if (a === 'going') { setTimeout(() => going(v), 400); return true; }
   if (a === 'rtmode') { ui.rt.mode = S.move = v; save(); calcRoute(); return true; }
+  if (a === 'plus1') { if (v === ui.sid) ui.sheetQty = 2; else ui.cart = {...ui.cart, [v]:1}; buzz(el); drawSheet(); return true; }
   if (a === 'cadd') {
     const [id, d] = v.split(':'), o = S.offers.find(x => x.id === id); if (!o) return true;
     ui.cart = ui.cart || {}; ui.cart[id] = Math.max(0, Math.min(o.qty, (ui.cart[id] || 0) + +d));

@@ -130,9 +130,54 @@ do $$ declare r jsonb; v jsonb; j text := vd.today(); j2 text := to_char(vd.loc(
   assert v #>> '{users,0,shopIds}' = '[]' and public.vd_public() #>> '{shops,0,x}' is null, 'le Pro reste actif après la fin';
 end $$;
 
+-- 5.0 : dates limites, boucheries et épiceries, question avant la fermeture, comptes tout neufs, sauvegardes
+do $$ declare r jsonb; j text := vd.today(); dem text := vd.next_day(); hier text := to_char(vd.loc() - interval '1 day', 'YYYY-MM-DD'); o jsonb; f jsonb; k text; w int := extract(dow from vd.loc())::int; n int; b jsonb; s text; begin
+  perform pg_temp.moi(2); update vd.shops set hours = null, vac = null, close1 = null where id = 's1';
+  o := jsonb_build_object('shopId', 's1', 'title', 'Essai', 'old', 9, 'price', 4, 'qty', 9, 'from', '00:00', 'to', '23:59');
+  -- Refusés : viande sans date, viande « sans date », date dépassée, date illisible, sorte inconnue
+  foreach k in array array['{"cat":"bouch"}', '{"cat":"epic"}', '{"cat":"bouch","fresh":{"k":"sans"}}', '{"cat":"bouch","fresh":{"k":"ddm","d":"2030-01-01"}}', '{"cat":"boul","fresh":{"k":"dlc"}}', '{"cat":"boul","fresh":{"k":"dlc","d":"2026-02-31"}}', '{"cat":"boul","fresh":{"k":"xx"}}', '{"cat":"zoo"}'] loop
+    r := pg_temp.fait(jsonb_build_object('o', 'offer_new', 'id', 'frais000', 'p', o || k::jsonb || '{"id":"frais000"}')); assert jsonb_array_length(r) = 1 and not exists (select 1 from vd.offers where id = 'frais000'), 'accepté à tort : ' || k; end loop;
+  r := pg_temp.fait(jsonb_build_object('o', 'offer_new', 'id', 'frais000', 'p', o || jsonb_build_object('id', 'frais000', 'cat', 'trait', 'fresh', jsonb_build_object('k', 'dlc', 'd', hier)))); assert r #>> '{0,msg}' like 'La date limite est dépassée%', 'produit périmé en vente : ' || r::text;
+  -- Acceptés : viande du jour, date de demain, épicerie, ancienne version de l'app
+  r := pg_temp.fait(jsonb_build_object('o', 'offer_new', 'id', 'frais001', 'p', o || '{"id":"frais001","cat":"bouch","fresh":{"k":"jour"}}')); assert r = '[]' and (select fresh from vd.offers where id = 'frais001') = '{"k":"jour","cold":true}', 'viande du jour : ' || r::text;
+  r := pg_temp.fait(jsonb_build_object('o', 'offer_new', 'id', 'frais002', 'p', o || jsonb_build_object('id', 'frais002', 'cat', 'epic', 'fresh', jsonb_build_object('k', 'dlc', 'd', dem, 'cold', true)))); assert r = '[]' and (select fresh ->> 'd' from vd.offers where id = 'frais002') = dem, 'épicerie : ' || r::text;
+  r := pg_temp.fait(jsonb_build_object('o', 'offer_new', 'id', 'frais003', 'p', o || '{"id":"frais003","cat":"boul"}')); assert r = '[]' and (select fresh from vd.offers where id = 'frais003') = '{}', 'ancienne app refusée : ' || r::text;
+  assert exists (select 1 from jsonb_array_elements(public.vd_public() -> 'offers') q where q ->> 'id' = 'frais002' and q #>> '{fresh,k}' = 'dlc'), 'la date ne se voit pas sur le site';
+  -- Panier qui revient : la date suit le jour
+  r := pg_temp.fait(jsonb_build_object('o', 'sched_new', 'id', 'frprog1', 'p', jsonb_build_object('shopId', 's1', 'at', '00:00', 'on', true, 'days', '[0,1,2,3,4,5,6]'::jsonb, 'tpl', '{"cat":"bouch","title":"Colis du soir","old":9,"price":4,"qty":2,"from":"00:00","to":"23:59","fresh":{"k":"sans"}}'::jsonb))); assert jsonb_array_length(r) = 1, 'programmation sans date';
+  r := pg_temp.fait(jsonb_build_object('o', 'sched_new', 'id', 'frprog1', 'p', jsonb_build_object('shopId', 's1', 'at', '00:00', 'on', true, 'days', '[0,1,2,3,4,5,6]'::jsonb, 'tpl', '{"cat":"bouch","title":"Colis du soir","old":9,"price":4,"qty":2,"from":"00:00","to":"23:59","fresh":{"k":"dlc","n":1}}'::jsonb))); assert r = '[]', 'programmation refusée : ' || r::text;
+  perform public.vd_pull(); assert (select fresh ->> 'd' from vd.offers where title = 'Colis du soir') = dem, 'la date du panier programmé est fausse';
+  -- Compte tout neuf : 6 paniers au plus le premier jour, plus aucune limite ensuite
+  update vd.users set created = vd.ms() where email = 'autre@x.fr'; delete from vd.bookings where user_id = '00000000-0000-0000-0000-000000000003'; perform pg_temp.moi(3);
+  r := pg_temp.fait('{"o":"book","id":"robot001","code":"RBTA","method":"card","lines":[{"id":"robot001","offer":"frais001","qty":7}]}'); assert r #>> '{0,msg}' like 'Ton compte est tout neuf%', 'un robot vide la vitrine : ' || r::text;
+  r := pg_temp.fait('{"o":"book","id":"robot002","code":"RBTB","method":"card","lines":[{"id":"robot002","offer":"frais001","qty":4}]}'); assert r = '[]', r::text;
+  r := pg_temp.fait('{"o":"book","id":"robot003","code":"RBTC","method":"card","lines":[{"id":"robot003","offer":"frais002","qty":3}]}'); assert jsonb_array_length(r) = 1, 'limite contournée en deux fois';
+  update vd.users set created = 1 where email = 'autre@x.fr'; r := pg_temp.fait('{"o":"book","id":"robot003","code":"RBTC","method":"card","lines":[{"id":"robot003","offer":"frais002","qty":3}]}'); assert r = '[]', 'ancien compte limité : ' || r::text;
+  -- Question avant la fermeture : une seule fois, pas si un panier est en ligne, pas si elle est coupée
+  if vd.hm() between '01:00' and '22:30' then
+    perform pg_temp.moi(2); perform public.vd_pull(); update vd.scheds set active = false;
+    update vd.shops set asked = '', hours = (select jsonb_agg(case when i = w then jsonb_build_array('00:00', to_char(vd.loc() + interval '45 minutes', 'HH24:MI')) else 'null'::jsonb end order by i) from generate_series(0, 6) i) where id = 's1';
+    delete from vd.messages where txt like 'Il te reste%'; perform vd.tick(); assert not exists (select 1 from vd.messages where txt like 'Il te reste%'), 'question posée alors qu''un panier est en ligne';
+    update vd.offers set day = '2026-01-01' where shop_id = 's1' and kind = 'soir'; update vd.users set g = '{"no":["v"]}' where email = 'pro@x.fr'; perform vd.tick(); assert not exists (select 1 from vd.messages where txt like 'Il te reste%'), 'question posée alors qu''elle est coupée';
+    update vd.users set g = '{}' where email = 'pro@x.fr'; perform vd.tick(); perform vd.tick(); assert (select count(*) from vd.messages where txt like 'Il te reste%') = 1, 'il faut une seule question';
+  end if;
+  -- Sauvegarde : au propriétaire seulement ; une copie par nuit, sept au plus ; et on sait la remettre
+  begin perform public.vd_backup(); raise 'ouverte'; exception when others then assert sqlerrm = 'Réservé au propriétaire.', 'sauvegarde ouverte à un commerçant : ' || sqlerrm; end;
+  assert (select count(*) from vd.saves where day = j) = 1, 'pas de copie de la nuit';
+  for i in 1..9 loop insert into vd.saves values ('2026-01-0' || i, 1, '{}'); end loop; update vd.settings set cleaned = '' where id = 1; perform vd.tick(); assert (select count(*) from vd.saves) = 7, 'les vieilles copies restent';
+  b := vd.save_all(); assert b -> 'tables' ? 'bookings' and not b -> 'tables' ? 'photos' and not b -> 'tables' ? 'vapid', 'contenu de la sauvegarde';
+  select count(*) into n from vd.bookings; delete from vd.shops; assert (select count(*) from vd.bookings) = 0; delete from vd.mails; delete from net.appels;
+  s := vd.restore(b); assert (select count(*) from vd.bookings) = n and exists (select 1 from vd.shops where id = 's1' and owner is not null) and (select count(*) from vd.scheds) > 0, 'restauration incomplète : ' || s;
+  assert (select count(*) from vd.mails) = 0, 'la restauration envoie des e-mails'; assert vd.restore(b) = '0 lignes remises en place.', 'restaurer deux fois ajoute des lignes : ' || vd.restore(b);
+  -- Compte perdu puis recréé avec le même e-mail : il retrouve ses réservations
+  delete from auth.users where email = 'autre@x.fr'; insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000aa', 'Autre@x.fr'); delete from vd.bookings where id = 'robot002'; perform vd.restore(b);
+  assert (select user_id from vd.bookings where id = 'robot002') = '00000000-0000-0000-0000-0000000000aa', 'réservations non rattachées au compte recréé';
+  perform vd.say((select u from vd.users u limit 1), 'après restauration');
+end $$;
+
 -- Un visiteur ne peut appeler que ce qui est public, et ne voit aucune table
 do $$ declare f text; begin
-  foreach f in array array['vd_pull()', 'vd_push(text, jsonb)', 'vd_sessions()', 'vd_mail_take()', 'vd_push_take()', 'vd_delete_me()'] loop assert not has_function_privilege('anon', 'public.' || f, 'execute'), 'ouvert à tous : ' || f; end loop;
+  foreach f in array array['vd_pull()', 'vd_push(text, jsonb)', 'vd_sessions()', 'vd_mail_take()', 'vd_push_take()', 'vd_delete_me()', 'vd_backup()'] loop assert not has_function_privilege('anon', 'public.' || f, 'execute'), 'ouvert à tous : ' || f; end loop;
   foreach f in array array['vd_mail_take()', 'vd_push_take()'] loop assert not has_function_privilege('authenticated', 'public.' || f, 'execute'), 'ouvert aux comptes : ' || f; end loop;
   assert has_function_privilege('anon', 'public.vd_public()', 'execute'), 'le site ne peut pas lire les offres';
   assert not has_schema_privilege('anon', 'vd', 'usage') and not has_schema_privilege('authenticated', 'vd', 'usage'), 'schéma privé ouvert';

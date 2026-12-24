@@ -85,12 +85,17 @@ function lastBatch(s) {
   const key = o => o.title + '|' + o.price, on = o => o.date === today() && o.to > hmNow(), mine = D.offers.filter(o => o.shopId === s.id && !isCmd(o)), live = new Set(mine.filter(on).map(key)), old = mine.filter(o => !on(o)).sort((a, b) => b.date.localeCompare(a.date)), seen = new Set();
   return old.filter(o => { const k = key(o); if (o.date !== old[0].date || seen.has(k) || live.has(k)) return false; seen.add(k); return true; });
 }
-const redoBox = s => { const l = isClosed(s) ? [] : lastBatch(s); return l.length ? `<div class="redo"><div><h3>Comme la dernière fois ?</h3><p>${l.map(o => `<span>${esc(o.title)}</span>`).join(' · ')}</p></div><button class="b sm" data-redo>${l.length > 1 ? `Republier les ${l.length} paniers` : 'Republier ce panier'}</button></div>` : ''; };
+/* « Comme hier » : tout le dernier soir en un geste, quantités réglables. Une date écrite sur le produit est à redire. */
+const redoN = o => (ui.redo || {})[o.id] ?? (o.qty0 || o.qty || 1), askDate = o => VDFRAIS.dated((o.fresh || {}).k) || !(o.fresh || {}).k && ['bouch', 'epic'].includes(o.cat);
+const redoLate = s => { const w = newRow(s); return secs(w.to) - Math.max(secs(w.from), nowS()) < 900; };
+const redoBox = s => { const l = isClosed(s) || redoLate(s) ? [] : lastBatch(s); return l.length ? `<div class="redo rd2"><div><h3>${l[0].date === ago(1) ? 'Comme hier ?' : 'Comme la dernière fois ?'}</h3>${l.map(o => `<div class="rdl"><span><b data-nt>${esc(o.title)}</b> <span class="m">${eur(o.price)}</span></span><span class="q"><button data-rdq="${esc(o.id)}:-1" aria-label="Un de moins">−</button><b>${redoN(o)}</b><button data-rdq="${esc(o.id)}:1" aria-label="Un de plus">+</button></span></div>`).join('')}</div><button class="b" data-redo>Tout remettre en vente ce soir</button></div>` : ''; };
 function redo(btn, s) {
-  const w = newRow(s); if (secs(w.to) - Math.max(secs(w.from), nowS()) < 900) return toast('Trop tard pour republier aujourd\'hui, réessaie demain.');
-  const ops = lastBatch(s).map(o => { const id = uid(), ph = o.photo && D.photos[o.photo], q = o.qty0 || o.qty || 1; return {o:'offer_new', id, photo:ph || undefined, p:{id, shopId:s.id, cat:o.cat, title:o.title, desc:o.desc || '', old:o.old, price:o.price, qty:q, from:w.from, to:w.to, tags:o.tags || [], allerg:o.allerg || [], photo:ph ? 'p' + id : null}}; });
-  return ops.length && go(btn, ops, ops.length > 1 ? `${ops.length} paniers remis en vente.` : '1 panier remis en vente.');
+  const w = newRow(s), l = lastBatch(s).filter(o => redoN(o) > 0); if (!l.length) return toast('Mets au moins un panier.'); if (redoLate(s)) return toast('Trop tard pour republier aujourd\'hui, réessaie demain.');
+  const ask = l.filter(askDate); if (ask.length && !ui.redoOk) return redoDlg(ask);
+  const ops = l.map(o => { const id = uid(), ph = o.photo && D.photos[o.photo]; return {o:'offer_new', id, photo:ph || undefined, p:{id, shopId:s.id, cat:o.cat, title:o.title, desc:o.desc || '', old:o.old, price:o.price, qty:redoN(o), from:w.from, to:w.to, tags:o.tags || [], allerg:o.allerg || [], fresh:(ui.redoOk || {})[o.id] || o.fresh || {}, photo:ph ? 'p' + id : null}}; });
+  ui.redoOk = null; ui.redo = {}; return go(btn, ops, ops.length > 1 ? `${ops.length} paniers remis en vente.` : '1 panier remis en vente.');
 }
+const redoDlg = l => dlg(`<h2>Quelle date ce soir ?</h2><p class="m" style="margin:6px 0 16px">La date change à chaque fois : regarde ce qui est écrit sur le produit.</p><form data-f="redo" class="stack">${l.map(o => `<label data-rd="${esc(o.id)}"><span data-nt>${esc(o.title)}</span><input type="date" min="${today()}" required></label>`).join('')}<p class="err" id="rdE" role="alert"></p><button class="b">Remettre en vente</button></form>`);
 
 /* ---------- Guide de démarrage ---------- */
 const gset = k => { const u = me(); if (u && u.role === 'merchant' && !(u.g || {})[k]) act({o:'me', p:{g:{...(u.g || {}), [k]:true}}}).catch(() => {}); };
@@ -246,7 +251,8 @@ window.suiteClick = (d, t) => {
   if ('del' in d) return yes(delDlg());
   if (!s) return false;
   if (d.issok) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Confirmer le remboursement'; return true; } return yes(go(t, {o:'issue_ok', id:d.issok}, 'Client remboursé (simulation).')); }
-  if ('redo' in d) return yes(redo(t, s));
+  if (d.rdq) { const [id, n] = d.rdq.split(':'), o = D.offers.find(x => x.id === id); if (o) { ui.redo = {...ui.redo, [id]:Math.max(0, Math.min(99, redoN(o) + +n))}; paint(true); } return true; }
+  if ('redo' in d) { ui.redoOk = null; return yes(redo(t, s)); }
   if (d.gd) {
     if (d.gd === 'off') return yes(gset('off'));
     if (d.gd === 'scan') { $('#code').scrollIntoView({behavior:still ? 'auto' : 'smooth', block:'center'}); $('#code').focus({preventScroll:true}); return true; }
@@ -256,6 +262,7 @@ window.suiteClick = (d, t) => {
   return false;
 };
 window.suiteSubmit = (k, f, b) => {
+  if (k === 'redo') { const m = {}; let e = ''; f.querySelectorAll('[data-rd]').forEach(l => { const o = D.offers.find(x => x.id === l.dataset.rd), old = o.fresh || {}, r = {k:old.k || 'dlc', d:l.querySelector('input').value, n:'', cold:!!old.cold}; e = e || VDFRAIS.bad(r, o.cat, today()); m[o.id] = VDFRAIS.out(r, o.cat); }); $('#rdE').textContent = e; if (!e) { ui.redoOk = m; closeDlg(); redo(b, cur()); } return true; }
   if (k === 'issue') issueSend(f, b); else if (k === 'pw') pwSave(b); else if (k === 'del') delGo(b);
   else if (k === 'ref') { const c = $('#rf').value.trim().toUpperCase(), e = $('#rfE'); e.textContent = c ? '' : 'Entre un code de parrainage.'; if (c) { b.disabled = true; act({o:'ref', code:c}).then(() => { paint(true); toast('Parrainage validé, merci !'); }, x => { e.textContent = x.message; b.disabled = false; }); } }
   else return false;

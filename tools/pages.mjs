@@ -16,7 +16,7 @@ const {CATS, MARK, art} = ctx.window.A, C = ctx.window.VD_CONFIG;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const slug = s => String(s).replace(/œ/gi, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'x';
 const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const TYPE = {boul:'Bakery', patis:'Bakery', pizza:'Restaurant', trait:'FoodEstablishment', fruit:'GroceryStore'}, PLUR = {boul:'boulangeries', patis:'pâtisseries', pizza:'pizzerias', trait:'traiteurs', fruit:'primeurs'};
+const TYPE = {boul:'Bakery', patis:'Bakery', pizza:'Restaurant', trait:'FoodEstablishment', fruit:'GroceryStore', bouch:'ButcherShop', epic:'GroceryStore'}, PLUR = {boul:'boulangeries', patis:'pâtisseries', pizza:'pizzerias', trait:'traiteurs', fruit:'primeurs', bouch:'boucheries', epic:'épiceries'};
 const DAY = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], DAYE = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 async function load() {

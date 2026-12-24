@@ -183,6 +183,13 @@ create table if not exists vd.abos (
 );
 create index if not exists abos_sched on vd.abos (sched_id, dow);
 create index if not exists abos_user on vd.abos (user_id);
+-- 5.0 : fraîcheur des produits, rappel avant la fermeture, copies de sauvegarde
+alter table vd.offers add column if not exists fresh jsonb not null default '{}';
+alter table vd.shops add column if not exists asked text not null default '';
+alter table vd.settings add column if not exists saved_at bigint;
+create table if not exists vd.saves (day text primary key, at bigint not null, data jsonb not null);
+alter table vd.saves enable row level security;
+revoke all on vd.saves from public, anon, authenticated;
 alter table vd.staff enable row level security;
 alter table vd.losses enable row level security;
 alter table vd.gifts enable row level security;
@@ -248,6 +255,10 @@ begin
   on conflict (id) do nothing;
   select * into u from vd.users where id = auth.uid();
   perform vd.say(u, 'Nouveau compte ' || case when u.role = 'merchant' then 'commerçant' else 'client' end, u.id::text);
+  -- 5.0 : beaucoup d'inscriptions d'un coup, on prévient les propriétaires
+  if (select count(*) from vd.users where created > vd.ms() - 3600000) = 40 then
+    perform vd.notify(o.id, 'Hopdurab : 40 comptes créés en une heure. Vérifie que ce ne sont pas des robots.') from vd.users o where o.team = 'owner';
+  end if;
   perform vd.bump();
   return u;
 end $$;
@@ -307,6 +318,25 @@ create or replace function vd.want(w text, s vd.shops, o jsonb) returns boolean 
         + cos(radians(nullif(q[6], 'x')::float8 / 100)) * cos(radians(s.lat::float8)) * power(sin(radians(s.lng::float8 - nullif(q[7], 'x')::float8 / 100) / 2), 2)))) <= 6, false))
       from (select string_to_array(w, '_') q) z) end $$;
 
+-- 5.0 : date du produit. k : dlc « à consommer jusqu'au », ddm « de préférence avant », jour « à manger le jour même », sans « pas de date » (pain, fruits).
+-- n : nombre de jours après le retrait, pour un panier qui revient chaque semaine. cold : à garder au froid.
+create or replace function vd.fresh(o jsonb, jour text) returns jsonb language plpgsql stable as $$
+declare f jsonb := case when jsonb_typeof(o -> 'fresh') = 'object' then o -> 'fresh' else '{}'::jsonb end; k text := f ->> 'k'; cat text := o ->> 'cat'; q date; n int := vd.num(f, 'n')::int;
+begin
+  if k is null then
+    if cat in ('bouch', 'epic') then raise exception 'Indique la date limite du produit.'; end if;
+    return '{}'::jsonb; -- version précédente de l'app : « non indiquée » pour les clients
+  end if;
+  if k not in ('dlc', 'ddm', 'jour', 'sans') then raise exception 'Indique la date limite du produit.'; end if;
+  if cat = 'bouch' and k in ('ddm', 'sans') then raise exception 'Pour la viande et la charcuterie, indique la date limite, ou « à manger le jour même ».'; end if;
+  if k in ('dlc', 'ddm') then
+    begin q := case when n is not null then jour::date + greatest(0, least(730, n)) else (f ->> 'd')::date end; exception when others then q := null; end;
+    if q is null then raise exception 'Indique la date limite du produit.'; end if;
+    if k = 'dlc' and q < jour::date then raise exception 'La date limite est dépassée : ce produit ne peut pas être vendu.'; end if;
+  end if;
+  return jsonb_strip_nulls(jsonb_build_object('k', k, 'd', to_char(q, 'YYYY-MM-DD'), 'cold', case when cat = 'bouch' or coalesce(f ->> 'cold' = 'true', false) then true end));
+end $$;
+
 create or replace function vd.put_offer(s vd.shops, o jsonb, d text) returns void language plpgsql as $$
 declare p numeric := round(vd.num(o, 'price'), 2); cmd boolean := coalesce(o ->> 'kind' = 'cmd', false); x numeric := case when cmd then p else round(vd.num(o, 'old'), 2) end; q int := vd.num(o, 'qty')::int; c record;
 begin
@@ -315,10 +345,10 @@ begin
   if p >= x and not cmd then raise exception 'Le prix Hopdurab doit être plus bas que le prix normal.'; end if;
   if q is null or q < 1 or q > 99 then raise exception 'La quantité doit être entre 1 et 99.'; end if;
   if not vd.is_hm(o ->> 'from') or not vd.is_hm(o ->> 'to') or o ->> 'from' >= o ->> 'to' then raise exception 'L''heure de fin doit être après l''heure de début.'; end if;
-  if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
-  insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, photo, created, kind)
+  if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic') then raise exception 'Catégorie inconnue.'; end if;
+  insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, photo, created, kind, fresh)
   values (vd.ident(o ->> 'id'), s.id, o ->> 'cat', vd.txt(o, 'title', 60), vd.txt(o, 'desc', 160), x, p, q, q, d, o ->> 'from', o ->> 'to',
-    vd.words(o -> 'tags', 4), vd.words(o -> 'allerg', 14), case when exists (select 1 from vd.photos where id = o ->> 'photo' and kind = 'offer') then o ->> 'photo' end, vd.ms(), case when cmd then 'cmd' else 'soir' end);
+    vd.words(o -> 'tags', 4), vd.words(o -> 'allerg', 14), case when exists (select 1 from vd.photos where id = o ->> 'photo' and kind = 'offer') then o ->> 'photo' end, vd.ms(), case when cmd then 'cmd' else 'soir' end, vd.fresh(o, d));
   if s.status = 'active' and not cmd and not vd.closed(s, d) then
     for c in select id from vd.users where status = 'active' and exists (select 1 from jsonb_array_elements_text(alerts) w where vd.want(w, s, o)) loop
       perform vd.notify(c.id, s.name || ' vient de publier : ' || vd.txt(o, 'title', 60), o ->> 'id');
@@ -337,6 +367,53 @@ begin
   end loop;
 end $$;
 
+-- 5.0 : commerces à qui demander « Il te reste quelque chose ? » : ouverts, ferment dans 20 à 75 minutes, rien publié ni programmé aujourd'hui
+create or replace function vd.to_ask() returns setof vd.shops language sql stable as $$
+  select s.* from vd.shops s join vd.users u on u.id = s.owner, (select vd.today() d, vd.hm() h, extract(dow from vd.loc())::int w) q
+  where s.status = 'active' and s.asked <> q.d and jsonb_typeof(s.hours -> q.w) = 'array' and s.hours -> q.w ->> 1 > '01:30' and not vd.closed(s, q.d)
+    and q.h >= to_char((s.hours -> q.w ->> 1)::time - interval '75 minutes', 'HH24:MI') and q.h < to_char((s.hours -> q.w ->> 1)::time - interval '20 minutes', 'HH24:MI')
+    and u.status = 'active' and u.seen > vd.ms() - 14 * 86400000::bigint and not coalesce(jsonb_typeof(u.g -> 'no') = 'array' and u.g -> 'no' ? 'v', false)
+    and not exists (select 1 from vd.offers o where o.shop_id = s.id and o.day = q.d and o.kind = 'soir')
+    and not exists (select 1 from vd.scheds c where c.shop_id = s.id and c.active and c.last <> q.d and c.days @> to_jsonb(q.w) and coalesce(c.tpl ->> 'kind', '') <> 'cmd') $$;
+
+-- ---------- Sauvegarde : tout sauf les photos et les clés d'envoi ----------
+create or replace function vd.save_all() returns jsonb language plpgsql as $$
+declare r jsonb := '{}'; t text; l jsonb;
+begin
+  foreach t in array array['settings', 'users', 'shops', 'offers', 'bookings', 'reviews', 'issues', 'scheds', 'staff', 'losses', 'gifts', 'abos', 'waits', 'messages', 'log'] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(ligne)), ''[]''::jsonb) from vd.%I ligne', t) into l; r := r || jsonb_build_object(t, l);
+  end loop;
+  return jsonb_build_object('hopdurab', 5, 'at', vd.ms(), 'tables', r);
+end $$;
+-- Remet ce qui manque, sans toucher à ce qui existe. À lancer dans SQL Editor : voir supabase/restaurer.sql
+-- Une personne qui a recréé son compte avec le même e-mail retrouve ses données. Sans compte, ses ventes reviennent sans son nom.
+create or replace function vd.restore(j jsonb) returns text language plpgsql as $$
+declare x record; t text; l jsonb; n int; tot int := 0; txt text; ids text[];
+begin
+  if j ->> 'hopdurab' is null or jsonb_typeof(j -> 'tables') <> 'object' then return 'Ce fichier n''est pas une sauvegarde Hopdurab.'; end if;
+  txt := (j -> 'tables')::text;
+  for x in select o.v ->> 'id' old, a.id::text neu from jsonb_array_elements(j -> 'tables' -> 'users') o(v) join auth.users a on lower(a.email) = lower(o.v ->> 'email') where not exists (select 1 from auth.users z where z.id::text = o.v ->> 'id') loop
+    delete from vd.users where id::text = x.neu; txt := replace(txt, x.old, x.neu);
+  end loop;
+  j := txt::jsonb; select coalesce(array_agg(id::text), '{}') into ids from auth.users;
+  foreach t in array array['bookings', 'shops', 'messages'] loop execute format('alter table vd.%I disable trigger user', t); end loop; -- aucun e-mail pendant la remise en place
+  foreach t in array array['users', 'shops', 'offers', 'bookings', 'reviews', 'issues', 'scheds', 'staff', 'losses', 'gifts', 'abos', 'waits', 'messages', 'log'] loop
+    select coalesce(jsonb_agg(case
+        when t = 'users' and not coalesce(v ->> 'ref_by' = any (ids), false) then v || '{"ref_by":null}'
+        when t = 'shops' and not coalesce(v ->> 'owner' = any (ids), false) then v || '{"owner":null}'
+        when t in ('bookings', 'reviews', 'issues') and not coalesce(v ->> 'user_id' = any (ids), false) then v || '{"user_id":null}' else v end), '[]'::jsonb) into l
+      from jsonb_array_elements(coalesce(j -> t, '[]'::jsonb)) v
+      where case when t = 'users' then v ->> 'id' = any (ids) when t in ('staff', 'gifts', 'abos', 'waits', 'messages') then v ->> 'user_id' = any (ids) else true end;
+    if t = 'log' then l := (select coalesce(jsonb_agg(v), '[]'::jsonb) from jsonb_array_elements(l) v where not exists (select 1 from vd.log g where g.at = (v ->> 'at')::bigint and g.what = v ->> 'what')); end if;
+    execute format('insert into vd.%I overriding system value select * from jsonb_populate_recordset(null::vd.%I, $1) on conflict do nothing', t, t) using l;
+    get diagnostics n = row_count; tot := tot + n;
+  end loop;
+  foreach t in array array['bookings', 'shops', 'messages'] loop execute format('alter table vd.%I enable trigger user', t); end loop;
+  foreach t in array array['messages', 'log', 'gifts'] loop execute format('select setval(pg_get_serial_sequence(''vd.%I'', ''id''), greatest(1, (select coalesce(max(id), 0) from vd.%I)))', t, t); end loop;
+  perform vd.bump();
+  return tot || ' lignes remises en place.';
+end $$;
+
 -- ---------- Entretien automatique : retraits non faits, Boost terminé, paniers programmés ----------
 create or replace function vd.tick() returns void language plpgsql as $$
 declare d text := vd.today(); h text := vd.hm(); n bigint := vd.ms(); w int := extract(dow from vd.loc())::int; c record; s vd.shops; z text; oid text; cmd boolean; dd text;
@@ -346,6 +423,7 @@ begin
     or exists (select 1 from vd.users where pro_on and (pro_until < n or (pro_paid = 0 and not pro_warned and pro_until < n + 3 * 86400000::bigint)))
     or exists (select 1 from vd.bookings bk where bk.status = 'pending' and not bk.nudged and bk.day = d and bk.t_to > h and bk.t_to > '00:45' and to_char(bk.t_to::time - interval '45 minutes', 'HH24:MI') <= h and bk.created < n - 1200000)
     or exists (select 1 from vd.scheds where active and last <> d and at <= h and days @> to_jsonb(w))
+    or exists (select 1 from vd.to_ask())
     or (select cleaned <> d from vd.settings)) then return; end if;
   perform vd.bump();
   update vd.bookings b set status = 'noshow',
@@ -363,6 +441,12 @@ begin
     perform vd.notify(c.qui, 'À retirer avant ' || c.fin || ' : ' || c.quoi);
   end loop;
   update vd.bookings bk set nudged = true where bk.status = 'pending' and not bk.nudged and bk.day = d and bk.t_to > h and bk.t_to > '00:45' and to_char(bk.t_to::time - interval '45 minutes', 'HH24:MI') <= h and bk.created < n - 1200000;
+  -- 5.0 : une question par jour avant la fermeture, au patron et à l'équipe
+  for s in select * from vd.to_ask() loop
+    update vd.shops set asked = d where id = s.id;
+    perform vd.notify(s.owner, 'Il te reste quelque chose ce soir ? Publie-le avant de fermer.');
+    if vd.ispro(s.owner) then for c in select user_id from vd.staff where shop_id = s.id loop perform vd.notify(c.user_id, 'Il te reste quelque chose ce soir ? Publie-le avant de fermer.'); end loop; end if;
+  end loop;
   for c in select * from vd.scheds where active and last <> d and at <= h and days @> to_jsonb(w) for update loop
     select * into s from vd.shops where id = c.shop_id;
     if s.status = 'active' and not vd.closed(s, d) then
@@ -377,6 +461,11 @@ begin
   end loop;
   if (select cleaned <> d from vd.settings) then
     update vd.settings set cleaned = d where id = 1; -- Supabase refuse un update sans where
+    -- 5.0 : une copie par nuit, les sept dernières sont gardées. Un souci de copie ne bloque pas le reste.
+    begin
+      insert into vd.saves (day, at, data) values (d, n, vd.save_all()) on conflict (day) do nothing;
+      delete from vd.saves where day not in (select y.day from vd.saves y order by y.day desc limit 7);
+    exception when others then raise warning 'sauvegarde : %', sqlerrm; end;
     z := to_char(vd.loc() - interval '40 days', 'YYYY-MM-DD');
     delete from vd.pushes where at < n - 172800000;
     delete from vd.messages where at < n - 90 * 86400000::bigint;
@@ -481,7 +570,7 @@ begin
     if vd.txt(p, 'name', 50) = '' then raise exception 'Indique le nom du commerce.'; end if;
     if vd.txt(p, 'addr', 120) = '' then raise exception 'Indique l''adresse du commerce.'; end if;
     if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
-    if p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
+    if p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic') then raise exception 'Catégorie inconnue.'; end if;
     insert into vd.shops (id, owner, name, cat, addr, siret, iban_end, created)
     values (vd.ident(i), u.id, vd.txt(p, 'name', 50), p ->> 'cat', vd.txt(p, 'addr', 120), p ->> 'siret', vd.txt(p, 'ibanEnd', 4), n);
     perform vd.say(u, 'Demande d''inscription : ' || vd.txt(p, 'name', 50), i);
@@ -494,6 +583,8 @@ begin
       if exists (select 1 from vd.bookings where id = o -> 'lines' -> 0 ->> 'id' and user_id = u.id) then return; end if;
       if jsonb_typeof(o -> 'lines') <> 'array' or jsonb_array_length(o -> 'lines') not between 1 and 10 then raise exception 'Réservation invalide.'; end if;
       if (select count(*) from vd.bookings where user_id = u.id and status = 'pending') >= 20 then raise exception 'Tu as déjà beaucoup de réservations en cours.'; end if;
+      -- 5.0 : un robot qui crée des comptes ne peut pas vider les vitrines
+      if u.created > n - 86400000 and (select coalesce(sum(qty), 0) from vd.bookings where user_id = u.id and status = 'pending') + (select coalesce(sum(vd.num(value, 'qty')), 0) from jsonb_array_elements(o -> 'lines')) > 6 then raise exception 'Ton compte est tout neuf : 6 paniers au plus le premier jour.'; end if;
       c := o ->> 'code';
       for l in select value from jsonb_array_elements(o -> 'lines') loop
         select * into f from vd.offers where id = l ->> 'offer' and not gone;
@@ -731,6 +822,7 @@ begin
     elsif k = 'sched_new' then
       if (select count(*) from vd.scheds where shop_id = s.id) >= 30 then raise exception 'Trop de paniers programmés.'; end if;
       if not vd.is_hm(p ->> 'at') or jsonb_typeof(p -> 'days') <> 'array' or jsonb_typeof(p -> 'tpl') <> 'object' or length((p -> 'tpl')::text) > 3000 then raise exception 'Programmation invalide.'; end if;
+      perform vd.fresh(p -> 'tpl', d);
       if not vd.is_hm(p -> 'tpl' ->> 'from') or not vd.is_hm(p -> 'tpl' ->> 'to') or vd.num(p -> 'tpl', 'price') is null or vd.num(p -> 'tpl', 'old') is null then raise exception 'Programmation invalide.'; end if;
       perform vd.photo(u, p -> 'tpl' ->> 'photo', o ->> 'photo', 'offer', s.id);
       insert into vd.scheds (id, shop_id, tpl, days, at, active, last)
@@ -830,7 +922,7 @@ end $$;
 create or replace function vd.shop_patch(i text, p jsonb) returns void language plpgsql as $$
 declare y jsonb; a numeric := vd.num(p, 'lat'); g numeric := vd.num(p, 'lng');
 begin
-  if p ? 'cat' and p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit') then raise exception 'Catégorie inconnue.'; end if;
+  if p ? 'cat' and p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic') then raise exception 'Catégorie inconnue.'; end if;
   if p ? 'hours' and jsonb_typeof(p -> 'hours') = 'array' then
     if jsonb_array_length(p -> 'hours') <> 7 then raise exception 'Horaires invalides.'; end if;
     for y in select value from jsonb_array_elements(p -> 'hours') loop
@@ -855,7 +947,7 @@ end $$;
 
 -- Paniers de la semaine ouverts à tous : seulement les commerces validés
 create or replace function vd.weekly() returns jsonb language sql stable as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'days', c.days, 'cat', c.tpl ->> 'cat', 'title', c.tpl ->> 'title', 'desc', c.tpl ->> 'desc', 'old', c.tpl -> 'old', 'price', c.tpl -> 'price', 'from', c.tpl ->> 'from', 'to', c.tpl ->> 'to', 'allerg', c.tpl -> 'allerg', 'tags', c.tpl -> 'tags', 'photo', c.tpl ->> 'photo')), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'days', c.days, 'cat', c.tpl ->> 'cat', 'title', c.tpl ->> 'title', 'desc', c.tpl ->> 'desc', 'old', c.tpl -> 'old', 'price', c.tpl -> 'price', 'from', c.tpl ->> 'from', 'to', c.tpl ->> 'to', 'allerg', c.tpl -> 'allerg', 'fresh', c.tpl -> 'fresh', 'tags', c.tpl -> 'tags', 'photo', c.tpl ->> 'photo')), '[]'::jsonb)
   from vd.scheds c join vd.shops s on s.id = c.shop_id where c.active and coalesce((c.tpl ->> 'abo')::boolean, false) and s.status = 'active' $$;
 
 -- ---------- Ce que chaque personne a le droit de voir ----------
@@ -868,7 +960,7 @@ begin
   -- Employé : le commerce de l'équipe, seulement les retraits du jour, jamais les comptes
   select coalesce(array_agg(t.shop_id), '{}') into tm from vd.staff t where t.user_id = u.id and vd.works(u, t.shop_id);
   r := jsonb_build_object('rev', (select n from vd.rev), 'now', vd.ms(), 'me', u.id, 'team', u.team,
-    'settings', jsonb_build_object('commission', st.commission, 'boostPrice', st.boost_price, 'maxBoost', st.max_boost, 'proPrice', st.pro_price, 'comCmd', st.com_cmd));
+    'settings', jsonb_build_object('commission', st.commission, 'boostPrice', st.boost_price, 'maxBoost', st.max_boost, 'proPrice', st.pro_price, 'comCmd', st.com_cmd) || case when vd.can(u, 'team') then jsonb_build_object('savedAt', st.saved_at, 'saves', (select count(*) from vd.saves)) else '{}'::jsonb end);
   r := r || jsonb_build_object('users', (select coalesce(jsonb_agg(
       case when x.id = u.id then jsonb_build_object('id', x.id, 'role', x.role, 'team', x.team, 'name', x.name, 'email', x.email, 'providers', '["email"]'::jsonb, 'verified', true, 'status', x.status,
         'quarter', x.quarter, 'diets', x.diets, 'favs', x.favs, 'alerts', x.alerts, 'goal', x.goal, 'g', x.g, 'credit', x.credit, 'code', x.code, 'refBy', x.ref_by,
@@ -886,7 +978,7 @@ begin
         'staff', (select coalesce(jsonb_agg(jsonb_build_object('id', y.id, 'name', y.name, 'at', t.at) order by t.at), '[]'::jsonb) from vd.staff t join vd.users y on y.id = t.user_id where t.shop_id = s.id)) else '{}'::jsonb end order by s.created), '[]'::jsonb)
     from vd.shops s where adm or s.owner = u.id or s.id = any (tm) or s.status = 'active' or exists (select 1 from vd.bookings b where b.user_id = u.id and b.shop_id = s.id)));
   r := r || jsonb_build_object('offers', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'shopId', o.shop_id, 'cat', o.cat, 'title', o.title, 'desc', o.descr, 'old', o.old, 'price', o.price, 'qty', o.qty, 'qty0', o.qty0,
-        'date', o.day, 'from', o.t_from, 'to', o.t_to, 'tags', o.tags, 'allerg', o.allerg, 'photo', o.photo, 'created', o.created, 'kind', o.kind, 'seed', false,
+        'date', o.day, 'from', o.t_from, 'to', o.t_to, 'tags', o.tags, 'allerg', o.allerg, 'fresh', o.fresh, 'photo', o.photo, 'created', o.created, 'kind', o.kind, 'seed', false,
         'wait', (select coalesce(jsonb_agg(case when w.user_id = u.id then w.user_id::text else 'x' end), '[]'::jsonb) from vd.waits w where w.offer_id = o.id and (w.user_id = u.id or adm or o.shop_id = any (mine)))) order by o.created), '[]'::jsonb)
     from vd.offers o join vd.shops s on s.id = o.shop_id where not o.gone and ((o.day >= d and (s.status = 'active' or o.shop_id = any (tm))) or ((adm or o.shop_id = any (mine)) and o.day >= since))));
   r := r || jsonb_build_object('res', (select coalesce(jsonb_agg(j), '[]'::jsonb) from (select jsonb_build_object('id', b.id, 'userId', b.user_id, 'shopId', b.shop_id, 'offerId', b.offer_id, 'title', b.title, 'price', b.price, 'old', b.old, 'qty', b.qty,
@@ -1003,7 +1095,7 @@ begin
       'note', sh.note, 'vac', sh.vac, 'close1', sh.close1, 'boost', sh.boost, 'status', sh.status, 'created', sh.created, 'x', case when vd.ispro(sh.owner) then sh.x end) order by sh.created), '[]'::jsonb)
       from vd.shops sh where sh.status = 'active' and sh.lat is not null),
     'offers', (select coalesce(jsonb_agg(jsonb_build_object('id', ofr.id, 'shopId', ofr.shop_id, 'cat', ofr.cat, 'title', ofr.title, 'desc', ofr.descr, 'old', ofr.old, 'price', ofr.price, 'qty', ofr.qty, 'qty0', ofr.qty0,
-      'date', ofr.day, 'from', ofr.t_from, 'to', ofr.t_to, 'tags', ofr.tags, 'allerg', ofr.allerg, 'photo', ofr.photo, 'created', ofr.created, 'kind', ofr.kind) order by ofr.created), '[]'::jsonb)
+      'date', ofr.day, 'from', ofr.t_from, 'to', ofr.t_to, 'tags', ofr.tags, 'allerg', ofr.allerg, 'fresh', ofr.fresh, 'photo', ofr.photo, 'created', ofr.created, 'kind', ofr.kind) order by ofr.created), '[]'::jsonb)
       from vd.offers ofr join vd.shops sh on sh.id = ofr.shop_id where not ofr.gone and ((ofr.day = jour and ofr.t_to > heure) or (ofr.kind = 'cmd' and ofr.day > jour)) and sh.status = 'active'),
     'reviews', (select coalesce(jsonb_agg(rw.j), '[]'::jsonb) from (select jsonb_build_object('id', rv.id, 'shopId', rv.shop_id, 'stars', rv.stars, 'tags', rv.tags, 'text', rv.txt, 'name', rv.name, 'reply', rv.reply, 'at', rv.at) j
       from vd.reviews rv join vd.shops sh on sh.id = rv.shop_id where sh.status = 'active' and not rv.hidden order by rv.at desc limit 1000) rw));
@@ -1020,11 +1112,11 @@ create or replace function public.vd_public_photos(ids jsonb) returns jsonb lang
 -- ---------- Notifications quand l'app est fermée ----------
 -- Réservé à la fonction « notif » (clé de service) : personne d'autre ne peut lire ces listes.
 -- 4.4 : choix de chaque personne, rangés dans users.g. « no » : sortes de notifications coupées. « q » : heures calmes, comme 22:00-08:00.
--- r rappel de retrait, a nouveaux paniers, c changements sur une réservation, h messages de l'équipe. Le message reste toujours lisible sur le site.
+-- v question du soir au commerçant, r rappel de retrait, a nouveaux paniers, c changements sur une réservation, h messages de l'équipe. Le message reste toujours lisible sur le site.
 create or replace function vd.may_push(u vd.users, t text) returns boolean language plpgsql stable as $$
 declare k text; a text := split_part(coalesce(u.g ->> 'q', ''), '-', 1); b text := split_part(coalesce(u.g ->> 'q', ''), '-', 2); h text := vd.hm();
 begin
-  k := case when t like 'À retirer avant %' then 'r' when t like '% vient de publier : %' or t like '% te dit : %' then 'a' when t like 'Hopdurab : %' then 'h'
+  k := case when t like 'À retirer avant %' then 'r' when t like '% vient de publier : %' or t like '% te dit : %' then 'a' when t like 'Hopdurab : %' then 'h' when t like 'Il te reste quelque chose%' then 'v'
     when t like '% a annulé ta réservation%' or t like '% a rétabli ta réservation%' or t like '%remboursé%' then 'c' else '' end;
   if k <> '' and jsonb_typeof(u.g -> 'no') = 'array' and (u.g -> 'no') ? k then return false; end if;
   if k = 'r' or not vd.is_hm(a) or not vd.is_hm(b) or a = b then return true; end if;
@@ -1156,6 +1248,16 @@ begin
     select dm.lat, dm.lng, sum(dm.n) tot from vd.demand dm where dm.day >= to_char(vd.loc() - interval '60 days', 'YYYY-MM-DD') group by dm.lat, dm.lng order by 3 desc limit 800) z);
 end $$;
 
+-- 5.0 : la sauvegarde à télécharger, réservée au propriétaire
+create or replace function public.vd_backup() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
+declare u vd.users := vd.me();
+begin
+  if not vd.can(u, 'team') then raise exception 'Réservé au propriétaire.'; end if;
+  update vd.settings set saved_at = vd.ms() where id = 1;
+  perform vd.say(u, 'Sauvegarde téléchargée', 'settings'); perform vd.bump();
+  return vd.save_all();
+end $$;
+
 -- ---------- Droits ----------
 revoke all on all tables in schema vd from public, anon, authenticated;
 revoke all on all functions in schema vd from public, anon, authenticated;
@@ -1170,6 +1272,8 @@ revoke all on function public.vd_mail_take(), public.vd_mail_done(jsonb) from pu
 grant execute on function public.vd_mail_take(), public.vd_mail_done(jsonb) to service_role;
 grant execute on function public.vd_seek(double precision, double precision) to anon, authenticated;
 grant execute on function public.vd_demand() to authenticated;
+revoke all on function public.vd_backup() from public, anon, authenticated;
+grant execute on function public.vd_backup() to authenticated;
 -- 4.4 : les appareils connectés de la personne elle-même, sans adresse IP
 create or replace function public.vd_sessions() returns jsonb language plpgsql stable security definer set search_path = vd, pg_temp as $$
 begin

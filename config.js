@@ -3,5 +3,7 @@
    Ces deux valeurs sont publiques par nature. Ne mets JAMAIS ici le mot de passe de la base ni une clé « secret » ou « service_role ». */
 window.VD_CONFIG = {
   url: 'https://ihtflfmzudcapspaaisy.supabase.co',
-  key: 'sb_publishable_Sn-_89F__ZVZhwvH-tn-wA_rddFdu7n'
+  key: 'sb_publishable_Sn-_89F__ZVZhwvH-tn-wA_rddFdu7n',
+  /* Protection contre les robots : la « clé du site » Cloudflare Turnstile, publique elle aussi. Vide = coupée. Voir README. */
+  robot: ''
 };

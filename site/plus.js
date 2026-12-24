@@ -66,9 +66,11 @@ PAGES.mission = {t:'Notre mission', html:() => `<div class="hero"><div class="wr
 /* ---------- Modèles de semaine ---------- */
 const MK = 'voisidrop.site.models', models = () => { try { return JSON.parse(localStorage.getItem(MK)) || []; } catch (e) { return []; } }, keepModels = l => { try { localStorage.setItem(MK, JSON.stringify(l)); } catch (e) { toast('Ce navigateur ne garde rien : le modèle n\'est pas enregistré.'); } };
 /* Ce qui a été publié à la main les 7 derniers jours, regroupé par produit, sans ce qui est déjà dans la semaine */
+/* Une date écrite sur le produit devient « se garde tant de jours », pour revenir chaque semaine */
+const frWeek = o => { const {d, ...f} = o.fresh || {}; return d ? {...f, n:Math.max(0, Math.round((new Date(d + 'T12:00') - new Date(o.date + 'T12:00')) / 864e5))} : f; };
 function lastWeek(s) {
   const m = new Map(), has = new Set(D.scheds.filter(c => c.shopId === s.id).map(c => c.tpl.title));
-  D.offers.filter(o => o.shopId === s.id && !isCmd(o) && o.date >= ago(7) && o.date <= today() && !has.has(o.title)).sort((a, b) => a.created - b.created).forEach(o => { const x = m.get(o.title) || {days:[]}, k = new Date(o.date + 'T12:00').getDay(); if (!x.days.includes(k)) x.days.push(k); x.tpl = {cat:o.cat, title:o.title, desc:o.desc || '', old:o.old, price:o.price, qty:o.qty0 || o.qty || 1, from:o.from, to:o.to, tags:o.tags || [], allerg:o.allerg || [], photo:o.photo || null}; m.set(o.title, x); });
+  D.offers.filter(o => o.shopId === s.id && !isCmd(o) && o.date >= ago(7) && o.date <= today() && !has.has(o.title)).sort((a, b) => a.created - b.created).forEach(o => { const x = m.get(o.title) || {days:[]}, k = new Date(o.date + 'T12:00').getDay(); if (!x.days.includes(k)) x.days.push(k); x.tpl = {cat:o.cat, title:o.title, desc:o.desc || '', old:o.old, price:o.price, qty:o.qty0 || o.qty || 1, from:o.from, to:o.to, tags:o.tags || [], allerg:o.allerg || [], fresh:frWeek(o), photo:o.photo || null}; m.set(o.title, x); });
   return [...m.values()].map(x => ({...x, at:addMin(x.tpl.from, -60), on:true}));
 }
 const lines = l => `<div>${l.map(c => `<div class="li1"><span><b>${esc(c.tpl.title)}</b><br><span class="m">${SEM.filter(d => c.days.includes(d)).map(d => cap(JOURS[d])).join(', ')}</span></span><span>${c.tpl.qty} × ${eur(c.tpl.price)}</span></div>`).join('')}</div>`;

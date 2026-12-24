@@ -8,7 +8,7 @@ const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const day = (n = 0) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return key(d); };
 const dfr = k => k ? new Date(k + 'T12:00').toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'}) : '–';
 const at = t => t ? new Date(t).toLocaleString('fr-FR', {day:'numeric', month:'short', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '–';
-const CATS = {boul:'Boulangerie', patis:'Pâtisserie', pizza:'Pizzeria', trait:'Traiteur', fruit:'Primeur'};
+const CATS = {boul:'Boulangerie', patis:'Pâtisserie', pizza:'Pizzeria', trait:'Traiteur', fruit:'Primeur', bouch:'Boucherie', epic:'Épicerie'};
 const SST = {active:['Actif', 'ok'], pending:['À valider', 'wait'], fix:['À corriger', 'wait'], refused:['Refusé', 'bad'], suspended:['Suspendu', 'bad']};
 const BST = {pending:['À retirer', 'wait'], done:['Récupéré', 'ok'], cancelled:['Annulé', 'bad'], noshow:['Non récupéré', '']};
 const PST = {authorized:'Bloqué', captured:'Payé', released:'Débloqué', refunded:'Remboursé', counter:'Au comptoir'};
@@ -265,6 +265,13 @@ async function zNames(l) {
 }
 
 /* ---------- Réglages, messages, sécurité ---------- */
+/* Sauvegarde : la base en garde une copie par nuit ; celle-ci sort de la base et va sur l'ordinateur du propriétaire */
+const saveCard = s => { const j = s.savedAt ? Math.floor((Date.now() - s.savedAt) / 864e5) : null, old = j === null || j >= 7; return `<div class="card" style="margin-top:16px"><h2>Sauvegarde</h2><p style="margin:0 0 6px">${!NET.on ? 'Dans la démo, il n\'y a rien à sauvegarder.' : s.saves === undefined ? 'Il faut d\'abord mettre la base à jour en version 5.0.' : `La base garde une copie de chaque nuit, pendant 7 jours. Copies en ce moment : ${s.saves}.`}</p>${NET.on && s.saves !== undefined ? `<p style="margin:0 0 14px">${st(old ? [j === null ? 'Jamais téléchargée' : `Téléchargée il y a ${j} jours`, 'bad'] : [j ? `Téléchargée il y a ${j} jour${j > 1 ? 's' : ''}` : 'Téléchargée aujourd\'hui', 'ok'])} <span class="m">Fais-le une fois par semaine, et garde le fichier pour toi : il contient les noms et les e-mails.</span></p><button class="btn" data-backup>Télécharger la sauvegarde</button>` : ''}</div>`; };
+async function backup(b) {
+  b.disabled = true;
+  try { const j = await NET.call('vd_backup'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(j)], {type:'application/json'})); a.download = `hopdurab-sauvegarde-${day()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Sauvegarde téléchargée.'); await NET.sync(true); settings(); }
+  catch (e) { toast(e.message); b.disabled = false; }
+}
 function settings() {
   if ($('#setF') && $('#setF').contains(document.activeElement) || $('#msgF') && ($('#msgT').value || $('#msgF').contains(document.activeElement))) return;
   const s = D.settings, a = can('settings') ? '' : 'disabled', m = can('message') ? '' : 'disabled', n = r => D.users.filter(u => u.role === r && u.status !== 'suspended').length;
@@ -273,7 +280,7 @@ function settings() {
     <label for="sm">Places Boost en même temps<input id="sm" type="number" min="0" max="20" step="1" value="${s.maxBoost}" ${a}></label><label for="sp">Prix de Hopdurab Pro (€ par mois)<input id="sp" type="number" min="0" max="200" step="0.01" value="${s.proPrice ?? 14.99}" ${a}></label><p class="m w" style="margin:0">La nouvelle commission s'applique aux prochaines réservations. Les clients ne paient aucun frais.</p><div class="w"><button class="btn" ${a}>Enregistrer</button></div></form></div>
     <div class="card"><h2>Écrire à tout le monde</h2><form class="f" id="msgF"><label class="w" for="msgA">Destinataires<select id="msgA" ${m}><option value="all">Tout le monde (${n('client') + n('merchant')})</option><option value="client">Clients (${n('client')})</option><option value="merchant">Commerçants (${n('merchant')})</option></select></label>
     <label class="w" for="msgT">Message<textarea id="msgT" maxlength="500" placeholder="Il arrive dans la cloche de l'app." ${m}></textarea></label><div class="w"><button class="btn" ${m}>Envoyer</button></div></form></div></div>
-    <h2>Derniers messages envoyés</h2>${logHtml(D.log.filter(l => l.ref === 'message').slice(0, 10))}`;
+    ${can('team') ? saveCard(s) : ''}<h2 style="margin-top:26px">Derniers messages envoyés</h2>${logHtml(D.log.filter(l => l.ref === 'message').slice(0, 10))}`;
 }
 const logHtml = l => l.length ? `<div class="tw"><table><thead><tr><th>Quand</th><th>Qui</th><th>Action</th></tr></thead><tbody>${l.map(x => `<tr><td>${at(x.at)}</td><td>${esc(x.who)}</td><td style="white-space:normal;max-width:none">${esc(x.what)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Rien pour l\'instant.</div>';
 const logList = () => { const q = ui.logq.toLowerCase(); return D.log.filter(l => !q || (l.what + ' ' + l.who).toLowerCase().includes(q)); };
@@ -315,7 +322,7 @@ const DR = {
   offer(o) {
     const rs = D.res.filter(r => r.offerId === o.id), ph = o.photo && D.photos[o.photo];
     return head(o.title) + `<div class="row" style="margin-bottom:14px"><button class="btn r" data-offdel ${can('shops') ? '' : 'disabled'}>Retirer l'offre</button><button class="btn s" data-open="shop" data-id="${esc(o.shopId)}">Voir le commerce</button></div>${ph ? `<img src="${esc(ph)}" alt="Photo de l'offre" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-bottom:12px">` : ''}
-      <div class="card"><dl><dt>Commerce</dt><dd>${esc(shopN(o.shopId))}</dd><dt>Détails</dt><dd>${esc(o.desc || '–')}</dd><dt>Prix</dt><dd>${eur(o.price)} au lieu de ${eur(o.old)}</dd><dt>Stock</dt><dd>${o.qty} sur ${o.qty0}</dd><dt>Retrait</dt><dd>${dfr(o.date)}, ${esc(o.from)}–${esc(o.to)}</dd><dt>Allergènes</dt><dd>${esc((o.allerg || []).join(', ') || 'Aucun déclaré')}</dd></dl></div><h3>Réservations</h3>${mini(rs)}`;
+      <div class="card"><dl><dt>Commerce</dt><dd>${esc(shopN(o.shopId))}</dd><dt>Détails</dt><dd>${esc(o.desc || '–')}</dd><dt>Prix</dt><dd>${eur(o.price)} au lieu de ${eur(o.old)}</dd><dt>Stock</dt><dd>${o.qty} sur ${o.qty0}</dd><dt>Retrait</dt><dd>${dfr(o.date)}, ${esc(o.from)}–${esc(o.to)}</dd><dt>À consommer</dt><dd>${VDFRAIS.html(o, 'fr-FR', day())}</dd><dt>Allergènes</dt><dd>${esc((o.allerg || []).join(', ') || 'Aucun déclaré')}</dd></dl></div><h3>Réservations</h3>${mini(rs)}`;
   },
   res(r) {
     const p = r.pay || {}, pend = r.status === 'pending', ok = pend || p.status === 'captured', i = D.issues.find(x => x.resId === r.id);
@@ -385,6 +392,7 @@ document.addEventListener('click', async e => {
   if (d.dsp) { ui.dsp = d.dsp; return disputes(); }
   if (d.sort !== undefined) { const s = tst(ui.tab), i = +d.sort; s.sort = s.sort[0] === i ? [i, -s.sort[1]] : [i, 1]; s.page = 0; return tableView(ui.tab); }
   if (d.page) { tst(ui.tab).page += +d.page; tableView(ui.tab); return scrollTo(0, 0); }
+  if ('backup' in d) return backup(b);
   if (d.export === 'payouts') return exportCsv('virements-' + ui.pm, ['Commerce', 'Fin de l\'IBAN', 'Paniers', 'Ventes (€)', 'Commission (€)', 'À verser (€)', 'Date du virement'], payouts(ui.pm).l.map(x => [shopN(x.id), (D.shops.find(s => s.id === x.id) || {}).ibanEnd || '', x.n, num(x.vol), num(x.com), num(x.net), payDay(ui.pm)]));
   if (d.export === 'log') return exportCsv('journal', ['Quand', 'Qui', 'Action'], logList().map(l => [at(l.at), l.who, l.what]));
   if (d.export) { const c = T[d.export]; return exportCsv({shops:'commerces', users:'comptes', offers:'offres', res:'reservations'}[d.export], c.cols.map(h => h[0]), list(d.export).map(r => c.cols.map(([h, v]) => { const y = v(r); return /^(Inscrit|Réservé) le$/.test(h) ? at(y) : typeof y === 'number' ? String(y).replace('.', ',') : y; }))); }

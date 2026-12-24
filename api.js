@@ -21,7 +21,7 @@ window.VDNET = (() => {
   const MSG = {
     invalid_credentials: 'E-mail ou mot de passe incorrect.', email_not_confirmed: 'Confirme d\'abord ton e-mail.',
     user_already_exists: 'Un compte existe déjà avec cet e-mail.', email_exists: 'Un compte existe déjà avec cet e-mail.',
-    weak_password: 'Choisis un mot de passe plus solide.', otp_expired: 'Code incorrect ou expiré.', over_email_send_rate_limit: 'Trop d\'e-mails envoyés. Réessaie plus tard.',
+    captcha_failed: 'Le contrôle anti-robot n\'est pas passé. Réessaie.', weak_password: 'Choisis un mot de passe plus solide.', otp_expired: 'Code incorrect ou expiré.', over_email_send_rate_limit: 'Trop d\'e-mails envoyés. Réessaie plus tard.',
     over_request_rate_limit: 'Trop d\'essais. Réessaie dans quelques minutes.', email_address_not_authorized: 'L\'envoi d\'e-mails n\'est pas encore activé.',
     signup_disabled: 'Les inscriptions sont fermées pour le moment.', same_password: 'Choisis un mot de passe différent de l\'ancien.', email_address_invalid: 'Entre une adresse e-mail valide.'
   };
@@ -54,12 +54,24 @@ window.VDNET = (() => {
     });
   }
   function signedOut() { auth = null; put(AK, null); put(BK, null); base = null; }
-  const signIn = async (email, password) => keep(await http('/auth/v1/token?grant_type=password', {email, password}));
+  /* Contrôle « pas un robot » (Cloudflare Turnstile), seulement si une clé publique est dans config.js. Invisible pour presque tout le monde. */
+  let tsLoad = null;
+  async function human() {
+    if (!C.robot) return {};
+    const lost = () => new Err('Le contrôle anti-robot n\'a pas pu se charger. Vérifie ta connexion, puis réessaie.', 'robot');
+    tsLoad = tsLoad || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.onload = ok; s.onerror = () => { tsLoad = null; s.remove(); no(lost()); }; document.head.append(s); });
+    await tsLoad;
+    const box = document.createElement('div'), top = document.querySelector('dialog[open]') || document.body; box.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999'; top.append(box);
+    try {
+      return {gotrue_meta_security:{captcha_token:await new Promise((ok, no) => { const t = setTimeout(() => no(lost()), 60000), end = f => v => { clearTimeout(t); f(v); }; window.turnstile.render(box, {sitekey:C.robot, appearance:'interaction-only', callback:end(ok), 'error-callback':() => end(no)(lost())}); })}};
+    } finally { box.remove(); }
+  }
+  const signIn = async (email, password) => keep(await http('/auth/v1/token?grant_type=password', {email, password, ...await human()}));
   /* Renvoie la session, ou null si un code doit être confirmé par e-mail */
-  const signUp = async (email, password, name, role) => keep(await http('/auth/v1/signup', {email, password, data:{name, role, cgu:new Date().toISOString()}}));
+  const signUp = async (email, password, name, role) => keep(await http('/auth/v1/signup', {email, password, data:{name, role, cgu:new Date().toISOString()}, ...await human()}));
   const verify = async (email, code, type) => keep(await http('/auth/v1/verify', {email, token:code, type}));
-  const recover = email => http('/auth/v1/recover', {email});
-  const resend = email => http('/auth/v1/resend', {email, type:'signup'});
+  const recover = async email => http('/auth/v1/recover', {email, ...await human()});
+  const resend = async email => http('/auth/v1/resend', {email, type:'signup', ...await human()});
   const setPw = async password => http('/auth/v1/user', {password}, {method:'PUT', token:await token()});
   /* Changement d'adresse : effectif après le clic sur le lien reçu par e-mail */
   const setEmail = async email => http('/auth/v1/user', {email}, {method:'PUT', token:await token()});
@@ -122,7 +134,7 @@ window.VDNET = (() => {
       const so = idx(S.offers); B.offers.forEach(o => { if (own.has(o.shopId) && !so.has(o.id)) out.push({o:'offer_del', id:o.id}); });
       S.offers.forEach(o => {
         if (!own.has(o.shopId)) return; const a = b.offers.get(o.id);
-        if (!a) out.push({o:'offer_new', id:o.id, p:pick({}, o, ['id', 'shopId', 'cat', 'title', 'desc', 'old', 'price', 'qty', 'from', 'to', 'tags', 'allerg', 'photo']), photo:ph(o.photo)});
+        if (!a) out.push({o:'offer_new', id:o.id, p:pick({}, o, ['id', 'shopId', 'cat', 'title', 'desc', 'old', 'price', 'qty', 'from', 'to', 'tags', 'allerg', 'fresh', 'photo']), photo:ph(o.photo)});
         else if (a.qty !== o.qty) out.push({o:'offer_qty', id:o.id, dq:o.qty - a.qty});
       });
       S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && a.status === 'open' && i.status === 'refunded') out.push({o:'issue_ok', id:i.id}); });
@@ -268,7 +280,7 @@ window.VDNET = (() => {
 window.VDFIND = (() => {
   const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ');
   const SYN = {pain:'baguette tradition miche boule campagne', viennoiserie:'croissant brioche chocolatine pain au chocolat chausson', patisserie:'gateau tarte eclair cookie muffin flan tartelette', gateau:'tarte eclair patisserie cookie muffin flan', dessert:'gateau tarte eclair patisserie cookie muffin flan',
-    pizza:'calzone margherita pizzeria', legume:'salade tomate carotte courgette poireau pomme de terre crudite', fruit:'pomme poire banane orange fraise raisin', plat:'lasagne quiche gratin couscous curry traiteur', salade:'crudite taboule', sandwich:'panini wrap burger'};
+    pizza:'calzone margherita pizzeria', legume:'salade tomate carotte courgette poireau pomme de terre crudite', fruit:'pomme poire banane orange fraise raisin', plat:'lasagne quiche gratin couscous curry traiteur', salade:'crudite taboule', sandwich:'panini wrap burger', viande:'steak roti saucisse poulet cotelette merguez jambon boeuf porc agneau veau', charcuterie:'jambon saucisson pate terrine rillettes boudin', epicerie:'conserve pates riz yaourt fromage lait'};
   const SKIP = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'et', 'ou', 'au', 'aux', 'en', 'd', 'l', 'a']);
   return (q, ...parts) => {
     const hay = ' ' + fold(parts.join(' ')), has = w => hay.includes(' ' + w), all = fold(q).split(' ').filter(Boolean), ws = all.filter(w => !SKIP.has(w));
@@ -283,5 +295,26 @@ window.VDSIRET = async n => {
   const nice = s => String(s || '').toLowerCase().replace(/(^|[\s'(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|Et|Au|Aux|En|Sur)(?= )/g, m => m.toLowerCase());
   const ape = String(e.activite_principale || c.activite_principale || ''), lat = parseFloat(e.latitude), lng = parseFloat(e.longitude);
   return {name:nice((e.liste_enseignes || [])[0] || e.nom_commercial || c.nom_complet).slice(0, 50), firm:c.nom_complet || '', addr:nice(e.adresse).slice(0, 120), pos:isFinite(lat) && isFinite(lng) ? [lat, lng] : null, open:e.etat_administratif === 'A' && c.etat_administratif !== 'C',
-    cat:{'10.71C':'boul', '10.71B':'boul', '47.24Z':'boul', '10.71D':'patis', '56.21Z':'trait', '10.13B':'trait', '47.21Z':'fruit'}[ape] || (/pizz/i.test(c.nom_complet + (e.liste_enseignes || [])) ? 'pizza' : '')};
+    cat:{'10.71C':'boul', '10.71B':'boul', '47.24Z':'boul', '10.71D':'patis', '56.21Z':'trait', '10.13B':'bouch', '47.22Z':'bouch', '47.21Z':'fruit', '47.11A':'epic', '47.11B':'epic', '47.11C':'epic', '47.11D':'epic', '47.29Z':'epic'}[ape] || (/pizz/i.test(c.nom_complet + (e.liste_enseignes || [])) ? 'pizza' : '')};
 };
+/* Fraîcheur : la date d'un produit, la même règle dans l'app, sur le site et dans la base (vd.fresh).
+   k : dlc « à consommer jusqu'au », ddm « de préférence avant », jour « le jour même », sans « pas de date ». n : jours après le retrait, pour un panier qui revient. */
+window.VDFRAIS = (() => {
+  const K = {sans:'Pas de date', jour:'À manger le jour même', dlc:'Date limite', ddm:'De préférence avant'}, p2 = n => String(n).padStart(2, '0');
+  const kinds = cat => cat === 'bouch' ? ['jour', 'dlc'] : ['sans', 'jour', 'dlc', 'ddm'], dated = k => k === 'dlc' || k === 'ddm';
+  /* Le pain et les légumes n'ont pas de date : c'est déjà coché. Pour le reste, le commerçant choisit. */
+  const start = cat => ({k:cat === 'boul' || cat === 'fruit' ? 'sans' : '', d:'', n:'', cold:['bouch', 'trait'].includes(cat)});
+  const from = (o, cat) => o && o.fresh && o.fresh.k && kinds(cat).includes(o.fresh.k) ? {k:o.fresh.k, d:'', n:o.fresh.n ?? '', cold:!!o.fresh.cold} : start(cat);
+  const plus = (day, n) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() + +n); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  const bad = (f, cat, day, week) => !f || !f.k || !kinds(cat).includes(f.k) ? 'Indique la date du produit.'
+    : dated(f.k) && week ? (f.n === '' || !(+f.n >= 0 && +f.n <= 730) ? 'Indique combien de jours le produit se garde.' : '')
+    : dated(f.k) && !/^\d{4}-\d\d-\d\d$/.test(f.d) ? 'Indique la date écrite sur le produit.'
+    : f.k === 'dlc' && f.d < day ? 'La date limite est dépassée : ce produit ne peut pas être vendu.' : '';
+  const out = (f, cat, week) => ({k:f.k, ...(dated(f.k) ? week ? {n:Math.round(+f.n)} : {d:f.d} : {}), ...(f.cold || cat === 'bouch' ? {cold:true} : {})});
+  const settle = (f, day) => f && f.n != null && dated(f.k) ? {k:f.k, d:plus(day, f.n), ...(f.cold ? {cold:true} : {})} : f;
+  /* Ce que lit le client : des morceaux séparés, pour que chaque langue les traduise */
+  const say = (o, loc, today) => { const f = o.fresh || {}, d = f.d ? new Date(f.d + 'T12:00').toLocaleDateString(loc, {day:'numeric', month:'long', ...(f.d.slice(0, 4) !== today.slice(0, 4) ? {year:'numeric'} : {})}) : '';
+    return [...(f.k === 'dlc' ? ['Jusqu\'au', d] : f.k === 'ddm' ? ['De préférence avant le', d, ...(f.d < today ? ['(date passée)'] : [])] : f.k === 'jour' ? ['Le jour même'] : f.k === 'sans' ? ['Pas de date limite'] : ['Non indiqué : demande au commerçant'])]; };
+  const html = (o, loc, today) => say(o, loc, today).map(x => `<span>${x}</span>`).join(' ') + ((o.fresh || {}).cold ? ' · <span>À garder au froid</span>' : '');
+  return {K, kinds, dated, start, from, bad, out, settle, html, plus};
+})();

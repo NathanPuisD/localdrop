@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://recherche-entreprises.api.gouv.fr https://data.geopf.fr https://routing.openstreetmap.de; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://recherche-entreprises.api.gouv.fr https://data.geopf.fr https://routing.openstreetmap.de; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hopdurab</title>
 <meta name="description" content="Les commerces de ton quartier vendent leurs invendus du soir à prix réduit. Regarde les offres, réserve, passe les chercher.">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
-<link rel="stylesheet" href="../carotte.css?v=4.9">
+<link rel="stylesheet" href="../carotte.css?v=5.0">
 <style>
 :root{color-scheme:light dark;--y:#ffb9c8;--k:#123a2a;
 --bg:light-dark(#e8f0d9,#0d211a);--surf:light-dark(#fbfdf6,#17342a);--fld:var(--surf);--ink:light-dark(#123a2a,#eaf3dc);--mute:light-dark(#4d6858,#a9c0ad);--sep:light-dark(#cbd9bd,#2c4d40);
@@ -175,7 +175,7 @@ label{font-size:15px}.tag{border-radius:999px;padding:4px 12px;background:var(--
 .ph,.o .ph{border-radius:32px}.ph{aspect-ratio:1/1}.o:hover .ph{outline:0}.ph img{transition:transform .5s cubic-bezier(.2,.8,.3,1)}.o:hover .ph img,.street a:hover img{transform:scale(1.04)}
 .o b.t{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:14px 6px 0}.o>.m,.o .pr{margin-inline:6px}.o>.m{display:block}.o .pr b{font-size:22px;font-weight:600}.ph i{border-radius:999px;left:14px;top:14px;padding:5px 13px;font-size:14px;font-weight:600}
 main{overflow-x:clip}.strip{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(236px,24vw,310px);gap:22px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:22px calc(50% - 50vw) 0;padding-inline:calc(50vw - 50%)}.strip{scroll-padding-inline:calc(max(0px,50vw - 640px) + max(16px,3vw))}.strip .o{scroll-snap-align:start}
-.street{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}.street a{text-decoration:none}.street .ph{aspect-ratio:4/5}.street .row{margin:12px 6px 0;gap:0 10px}.street b{font-weight:600;font-size:18px}
+.street{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px}.street a{text-decoration:none}.street .ph{aspect-ratio:4/5}.street .row{margin:12px 6px 0;gap:0 10px}.street b{font-weight:600;font-size:18px}
 .how{gap:20px}.how>div{background:var(--surf);border-radius:32px;padding:30px;display:block!important}.how h3{font-size:26px;font-weight:500;letter-spacing:-.03em}
 .app,.black{background:none}.app>.wrap,.black>.wrap{position:relative;isolation:isolate;max-width:1280px;width:calc(100% - 2*max(16px,3vw));border-radius:40px;padding:clamp(28px,4vw,56px)}.app>.wrap,.black>.wrap{max-width:calc(1280px - 2*max(16px,3vw))}.app>.wrap{background:var(--surf)}
 .black,.app{padding-block:0 clamp(20px,2.4vw,32px)}.black>.wrap{background:var(--y);color:#123a2a}.black .m{color:#123a2a}.black .b,.calc .b{background:#123a2a;color:#f3f9e8}
@@ -258,7 +258,7 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 .cd{font-size:16px;display:block}.cd b{font-variant-numeric:tabular-nums}.cd i{display:block;height:8px;border-radius:9px;background:var(--sep);margin-top:6px;overflow:hidden;max-width:300px}.cd u{display:block;height:100%;border-radius:9px;background:var(--bar)}.cd[data-k=open] u{background:var(--y)}.cd[data-k=end] i{display:none}
 .tka{margin-top:4px}.adl>div{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--sep)}.adl .ph,dialog .adl .ph{aspect-ratio:1;border-radius:18px}.adl .m{display:block}
 .isl{display:grid;gap:14px}.is1{display:flex;gap:20px;background:var(--surf);border-radius:32px;padding:22px 26px;align-items:flex-start;flex-wrap:wrap}.is1>div{flex:1 1 280px;display:grid;gap:8px}.isi{width:140px;height:140px;object-fit:cover;border-radius:22px}
-.redo{display:flex;justify-content:space-between;align-items:center;gap:14px 24px;flex-wrap:wrap;background:var(--surf);border-radius:32px;padding:20px 26px;margin-top:28px}.redo p{color:var(--mute);margin-top:4px}
+.redo{display:flex;justify-content:space-between;align-items:center;gap:14px 24px;flex-wrap:wrap;background:var(--surf);border-radius:32px;padding:20px 26px;margin-top:28px}.redo p{color:var(--mute);margin-top:4px}.rd2>div{flex:1 1 320px}.rdl{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 0;border-top:1px solid var(--sep)}.rd2 h3{margin-bottom:8px}.plus1{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;background:#ffb9c8;color:#123a2a;border-radius:24px;padding:12px 16px;margin:18px 0 4px}.plus1 .ph{aspect-ratio:1;border-radius:16px}.plus1 .m{display:block;color:inherit}
 .gde{background:var(--surf);border-radius:32px;padding:24px 26px;margin-top:28px}.desk .gde h2{margin:0}.gdb{height:12px;border-radius:9px;background:var(--sep);overflow:hidden;margin:14px 0}.gdb i{display:block;height:100%;border-radius:9px;background:var(--bar)}
 .gde ol,.stp{list-style:none;margin:0;padding:0}.gde li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:58px}.gde li.ok{color:var(--mute)}:is(.gde,.stp) .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sep);font-weight:700}.gde li.ok .n,.stp .n{background:var(--pri);color:var(--pri-ink)}
 .tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;padding-block:20px 60px;align-items:start}.tour .mapslot{position:sticky;top:104px;height:calc((100vh - 140px)/var(--z,1));min-height:340px}.tour .kp{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tour .kp>div{padding:18px}.tour .kp .num{font-size:clamp(24px,2.4vw,34px)}
@@ -271,11 +271,11 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 @media(max-width:1000px){.tour,.lv2{grid-template-columns:minmax(0,1fr)}.tour .mapslot{position:static;height:320px}}
 @media(max-width:560px){.lvl{gap:18px;padding:22px}.ring{width:104px;height:104px}.ring b{font-size:34px}.bdgs{grid-template-columns:repeat(3,minmax(0,1fr))}.bdgs svg{width:66px;height:66px}.gde li:not(.ok){padding-block:8px}.gde li .b{grid-column:2;justify-self:start}.is1,.redo,.gde{padding:20px}.kp .num{overflow-wrap:anywhere}}
 </style>
-<link rel="stylesheet" href="compte.css?v=4.9">
+<link rel="stylesheet" href="compte.css?v=5.0">
 <script>/* Apparence choisie dans Paramètres, avant le premier affichage */try{var t=(JSON.parse(localStorage.getItem('voisidrop.site.set'))||{}).theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<script src="../ouverture.js?v=4.9"></script>
+<script src="../ouverture.js?v=5.0"></script>
 <script>
 /* L'ouverture animée : une fois par visite, jamais sur un lien reçu par e-mail. Cliquer, défiler ou taper la passe. « ?ouverture » la rejoue. */
 (function () {
@@ -312,19 +312,19 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 <dialog id="dlg"></dialog>
 <div id="menu" popover></div>
 <div id="toast" role="status" popover="manual"></div>
-<script>window.VD_PAGE = 'site'; window.VD_VERSION = '4.9';</script>
-<script src="../config.js?v=4.9"></script>
-<script src="../api.js?v=4.9"></script>
-<script src="lang.js?v=4.9"></script>
-<script src="art.js?v=4.9"></script>
-<script src="../carotte.js?v=4.9"></script>
-<script src="demo.js?v=4.9"></script>
-<script src="site.js?v=4.9"></script>
-<script src="pro.js?v=4.9"></script>
-<script src="plus.js?v=4.9"></script>
-<script src="suite.js?v=4.9"></script>
-<script src="compte.js?v=4.9"></script>
-<script src="atout.js?v=4.9"></script>
+<script>window.VD_PAGE = 'site'; window.VD_VERSION = '5.0';</script>
+<script src="../config.js?v=5.0"></script>
+<script src="../api.js?v=5.0"></script>
+<script src="lang.js?v=5.0"></script>
+<script src="art.js?v=5.0"></script>
+<script src="../carotte.js?v=5.0"></script>
+<script src="demo.js?v=5.0"></script>
+<script src="site.js?v=5.0"></script>
+<script src="pro.js?v=5.0"></script>
+<script src="plus.js?v=5.0"></script>
+<script src="suite.js?v=5.0"></script>
+<script src="compte.js?v=5.0"></script>
+<script src="atout.js?v=5.0"></script>
 <script>VDL.ready.then(boot);</script>
 </body>
 </html>

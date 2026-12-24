@@ -75,6 +75,7 @@ Ce qui part tout seul : confirmation de réservation avec le ticket, rappel avan
 
 1. **SQL Editor** : colle `supabase/ajout-emails.sql`, **Run**. Résultat attendu : « Base à jour, version 4.7 ». Ce fichier passe aussi la commission à 15 % et active le paiement groupé. À coller en dernier, après les deux autres.
    Ensuite, colle `supabase/ajout-pro.sql`, **Run** : résultat attendu « Base à jour, version 4.8 ». Il ajoute Hopdurab Pro, les commandes pour un autre jour et le panier de la semaine. C'est toujours le dernier à coller.
+   Enfin, colle `supabase/ajout-fraicheur.sql`, **Run** : résultat attendu « Base à jour, version 5.0 ». Il ajoute la date limite des produits, les boucheries et épiceries, la question avant la fermeture, les sauvegardes et la limite des comptes tout neufs. C'est maintenant le dernier à coller.
 2. **Brevo** : crée un compte, valide l'adresse d'envoi, puis crée une clé API et une clé SMTP. L'offre gratuite s'arrête à 300 e-mails par jour.
 3. **Edge Functions > Secrets** : ajoute `BREVO_KEY` (la clé API) et `MAIL_FROM` (l'adresse validée). Jamais dans le code ni dans `config.js`.
 4. **Edge Functions > notif** : remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**.
@@ -85,6 +86,21 @@ Ce qui part tout seul : confirmation de réservation avec le ticket, rappel avan
 Avec une adresse Gmail comme expéditeur, beaucoup de messages finissent en indésirables. Il faut un nom de domaine, validé dans Brevo.
 
 À tester avec de faux comptes avant tout vrai client. Le paiement est simulé.
+
+## Sauvegardes (à partir de la version 5.0)
+
+- Chaque nuit, la base garde une copie d'elle-même, pendant 7 jours : tout sauf les photos et les clés d'envoi. Elle protège d'une erreur, pas de la perte de la base entière.
+- Dans l'admin, **Réglages > Sauvegarde > Télécharger la sauvegarde** : à faire une fois par semaine. Le fichier contient des noms et des e-mails : ne le mets jamais sur GitHub.
+- Pour remettre ce qui manque : `supabase/restaurer.sql`.
+
+## Protection contre les robots
+
+Toujours active : un compte de moins de 24 h ne peut pas réserver plus de 6 paniers, et les propriétaires sont prévenus si 40 comptes sont créés en une heure.
+
+En plus, un contrôle « pas un robot » à l'inscription et à la connexion, à activer dans cet ordre :
+1. Crée un compte sur Cloudflare, puis un widget **Turnstile** pour l'adresse du site. Il donne une clé du site (publique) et une clé secrète.
+2. Mets la clé du site dans `config.js`, à la ligne `robot`, et mets le site en ligne.
+3. Seulement après, dans Supabase, **Authentication > Attack Protection** : active le captcha, choisis Turnstile et colle la clé secrète. Jamais dans `config.js`.
 
 ## Mettre une nouvelle version en ligne
 
