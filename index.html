@@ -725,6 +725,24 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
 .sheet .prp{background:#fbfdf6}#hsub,.sheet h2,.shead h2{font-family:var(--t);font-weight:700!important}.potc{margin-top:14px;border-radius:28px;overflow:hidden;background:#a4c979;color:#123a2a;margin-bottom:14px}.potc .ptg{width:150%;margin-inline-start:-50%}.potc p{margin:0;padding:10px 20px 18px;font-weight:600}.potc b{font:700 22px/1.2 var(--t);display:block;margin-bottom:4px}
 #auth:has(.wel){padding:0}#auth:has(.wel) .authin{padding:0;max-width:520px}.wel{min-height:100dvh;display:flex;flex-direction:column}.wels{position:relative;flex:1 1 300px;min-height:280px;max-height:460px;background:#ffb9c8;border-radius:0 0 48px 48px;overflow:hidden;display:grid;place-items:end center}.wels>.crt{width:min(54vw,230px);height:auto;aspect-ratio:1;margin-bottom:26px;position:relative;z-index:1}.wels>.crt .cf{stroke:#123a2a}.wels::after{content:'';position:absolute;inset:auto -14% -96px;height:170px;border-radius:50%;background:#ff9db1}.wels .fd{position:absolute;width:clamp(74px,21vw,104px)}.wels .fd svg{width:100%;display:block}.welt{padding:26px 22px calc(18px + env(safe-area-inset-bottom,0px));text-align:center}.welt h1{font-size:40px;line-height:1.02;margin:0}.welt .sub{margin:10px auto 22px;max-width:30ch;font-size:17px}
 @media(prefers-reduced-motion:no-preference){.wels .fd{animation:fd 4s ease-in-out infinite}.wels .fd:nth-of-type(2n){animation-delay:-2s}@keyframes fd{50%{transform:translateY(-10px) rotate(5deg)}}}
+
+/* 5.4 : menu du bas avec un nom sous chaque icône, pages courtes */
+@media(max-width:999px){
+nav{left:0;transform:none;bottom:0;width:100%;max-width:none;border-radius:26px 26px 0 0;gap:0;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));justify-content:space-around}
+nav button,nav button[aria-current=page]{flex:1 1 auto;min-width:0;flex-direction:column;gap:3px;font-size:12.5px;font-weight:600;line-height:1.1;padding:7px 3px 6px;min-height:54px;border-radius:18px}
+nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 7px);inset-inline-end:auto}
+.gobar,.fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}
+.mapb{border:0;border-radius:99px;min-height:46px;padding:0 20px;background:var(--surf);color:var(--ink);font-weight:700;font-size:16px}
+.mrow{justify-content:space-between!important;min-height:58px!important;text-decoration:none;color:inherit;gap:12px}.mrow span{flex:1;text-align:start}.mrow b{font-weight:700}
+.pcard.slim{display:flex;align-items:center;gap:16px;padding:20px;margin-bottom:14px}.pcard.slim .avatar{margin:0}
+.fold{background:var(--surf);border-radius:24px;margin-top:10px;padding:0 18px}.fold summary{min-height:58px;display:flex;align-items:center;font-weight:600;font-size:17px;cursor:pointer;list-style:none}.fold summary::-webkit-details-marker,.tkmore summary::-webkit-details-marker{display:none}.fold summary::after{content:"";width:9px;height:9px;border:solid var(--mute);border-width:0 2.2px 2.2px 0;transform:rotate(45deg);margin-inline-start:auto;margin-top:-4px}.fold[open] summary::after{transform:rotate(-135deg);margin-top:4px}.fold[open]{padding-bottom:18px}.fold h2{font-size:17px;margin:14px 0 8px}.fold .group,.fold .seg{background:var(--fill)}.fold .group{margin-top:0}
+.tkmore{width:100%;text-align:center}.tkmore summary{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}.tkmore>div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding-top:8px}
+.sgn{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:var(--acc);color:var(--acc-ink);font-size:13px;margin-inline-start:7px;padding:0 6px}
+#toRate>.group,#history{margin-top:14px}#rseg,#gseg{margin:6px 0 14px}#gseg button{padding:0 4px}
+@media(max-width:999px){#pseg,.psub>#pmenu,.psub>#guide,.psub>#shopPick,.psub>#proBanner,.psub>#ptiles,.psub>#redo{display:none}#proMain>[data-pt]>h2:first-child{margin-top:8px}
+#proMain{display:flex;flex-direction:column}#proMain>*{flex:none}#proMain>#redo{order:2}#proMain>#pmenu{order:3;margin-top:16px}#proMain>#guide{order:4}.tk-qr{max-width:100%;white-space:normal}#proMain>[data-pt]{order:1}#proMain[hidden]{display:none}#scanBtn,#scanH{display:none}#codeBox{margin-top:12px}}
+@media(min-width:1000px){#pmenu{display:none}}
+#gnum .stat:first-child{grid-column:auto;display:block}
 </style>
 </head>
 <body>
@@ -740,7 +758,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
   <button class="lnk setback" id="setBack" type="button" data-x="setback" hidden>‹ Profil</button>
   <h1 id="h1">Offres</h1>
   <p class="sub" id="hsub"></p>
-  <div class="hbtns"><button class="bell" id="gear" type="button" data-x="gear" aria-label="Paramètres" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <div class="hbtns"><button class="mapb" id="mapBtn" type="button" hidden></button><button class="bell" id="gear" type="button" data-x="gear" aria-label="Paramètres" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <button class="bell" id="bell" type="button" data-x="inbox" aria-label="Messages" hidden></button></div>
 </header>
 <main>
@@ -769,7 +787,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
         </select>
       </div>
     </div>
-    <div class="z viewseg">
+    <div class="z viewseg" hidden>
       <div class="seg three" role="group" aria-label="Affichage">
         <button id="vList" data-view="list" aria-pressed="true">Liste</button>
         <button id="vBig" data-view="big" aria-pressed="false">Photos</button>
@@ -794,42 +812,44 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
   </section>
 
   <section id="v-res" class="z" hidden>
-    <div id="toRate"></div>
-    <h2>En cours</h2>
+    <div class="seg" id="rseg" role="group" aria-label="Réservations"></div>
     <div id="myres"></div>
-    <h2>Historique</h2>
-    <div id="history"></div>
-    <h2>Mes économies</h2>
-    <div class="group"><div class="it saved"><strong id="savedAmt">0 €</strong><span class="meta">économisés grâce aux invendus</span></div></div>
+    <div id="toRate" hidden></div>
+    <div id="history" hidden></div>
   </section>
 
-  <section id="v-me" class="z" hidden>
-    <div id="meMain">
-    <div id="account"></div>
-    <div id="meClient">
-    <div class="level" id="level"></div>
+  <section id="v-jardin" class="z" hidden>
+    <div class="seg four" id="gseg" role="group" aria-label="Jardin"></div>
+    <div id="gdn"></div>
+    <div id="gnum" hidden>
     <div class="stats" id="mestats"></div>
     <div id="goal"></div>
     <h2>Badges</h2>
     <div class="badges" id="badges"></div>
     </div>
-    <h2>Mon profil</h2>
-    <form id="acctForm" class="group"></form>
-    <div id="refBox"></div>
-    <div class="group" style="margin-top:16px"><button class="it lnk rowbtn" type="button" data-x="gear" style="justify-content:space-between"><span>Paramètres</span><svg class="i flip" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  </section>
+
+  <section id="v-me" class="z" hidden>
+    <div id="meMain">
+    <div id="account"></div>
+    <div class="group" id="meMenu"></div>
     </div>
+    <div id="infoPage" hidden><form id="acctForm" class="group"></form></div>
+    <div id="refPage" hidden><div id="refBox"></div></div>
     <div id="setPage" hidden>
-    <h2 style="margin-top:8px"><label for="langSel" style="all:unset">Langue</label></h2>
-    <div class="group" data-nt><select id="langSel"></select></div>
-    <p class="foot" style="margin-top:6px">Les textes écrits par les commerces restent dans leur langue.</p>
-    <div id="setSegs"></div>
+    <details class="fold" name="fold"><summary>Langue</summary>
+    <div class="group" data-nt><select id="langSel" aria-label="Langue"></select></div>
+    <p class="foot" style="margin-top:6px">Les textes écrits par les commerces restent dans leur langue.</p></details>
+    <details class="fold" name="fold"><summary>Affichage</summary>
     <h2>Taille du texte</h2>
     <div class="seg three" role="group" aria-label="Taille du texte" id="zoomSeg" style="margin-top:0">
       <button data-zoom="1" aria-pressed="true">Normal</button>
       <button data-zoom="1.12" aria-pressed="false">Grand</button>
       <button data-zoom="1.25" aria-pressed="false">Très grand</button>
-    </div>
-    <h2 class="dm">Sauvegarde</h2>
+    </div><div id="setLook"></div></details>
+    <details class="fold" name="fold"><summary>Trajets</summary><div id="setGo"></div></details>
+    <details class="fold" name="fold" id="foldN"><summary>Notifications</summary><div id="setSegs"></div></details>
+    <details class="fold dm" name="fold"><summary>Sauvegarde</summary>
     <div class="group dm">
       <div class="it"><p style="margin:0 0 10px">Copie ce code et garde-le dans tes Notes : il permet de retrouver toutes tes données de test après une réinstallation.</p>
       <button class="btn dark full" id="bkCopy" type="button">Copier ma sauvegarde</button>
@@ -838,10 +858,9 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
       <p class="err" id="bkErr"></p>
       <button class="btn sec full" id="bkRestore" type="button">Restaurer</button></div>
     </div>
-    <h2>Aide</h2>
-    <div class="group"><button class="it lnk" id="onbAgain" type="button" style="width:100%;justify-content:space-between;font-weight:400;font-size:16px;min-height:44px">Revoir le guide de démarrage<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <h2>Compte</h2>
-    <div class="group" id="acctActions"></div>
+    </details>
+    <details class="fold" name="fold"><summary>Compte</summary><div class="group" id="acctActions"></div></details>
+    <div class="group" style="margin-top:14px"><button class="it lnk" id="onbAgain" type="button" style="width:100%;justify-content:space-between;font-weight:400;font-size:16px;min-height:44px">Revoir le guide de démarrage<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <p class="demo"><span class="dm">Mode test : comptes, e-mails et paiements simulés, aucun argent réel.</span><span class="nt">Paiement simulé pour le moment : aucun argent réel.</span> <button id="reset" class="dm" type="button">Réinitialiser la démo</button><br>Version <span id="ver"></span></p>
     </div>
   </section>
@@ -849,11 +868,12 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
   <section id="v-pro" class="z" hidden>
     <div id="proNew" hidden></div>
     <div id="proMain">
-    <label for="shop">Commerce</label>
-    <div class="group"><select id="shop"></select></div>
+    <div id="shopPick"><label for="shop">Commerce</label>
+    <div class="group"><select id="shop"></select></div></div>
     <div id="proBanner"></div>
     <div class="ptiles" id="ptiles"></div>
  <div id="redo"></div>
+    <div class="group" id="pmenu"></div>
     <div id="guide"></div>
     <div class="seg four" id="pseg" role="group" aria-label="Rubriques">
       <button type="button" data-x="ptab" data-v="retraits">Retraits</button>
@@ -875,7 +895,6 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
       </div>
       <div id="pending"></div>
     </div>
-
     </div>
     <div data-pt="offres" hidden>
 
@@ -977,6 +996,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
 <nav class="z">
   <button data-tab="client" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Offres</button>
   <button data-tab="res"><svg viewBox="0 0 24 24"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg>Réservations<span class="badge" id="nb" hidden></span></button>
+  <button data-tab="jardin"><svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12C12 7 8 5 4 5c0 5 3 7 8 7zM12 15c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Jardin</button>
   <button data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
   <button data-tab="pro"><svg viewBox="0 0 24 24"><path d="M3 10l2-6h14l2 6M4 10h16M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Commerce</button>
   <button data-tab="admin"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</button>
@@ -1027,7 +1047,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.3';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.4';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1266,6 +1286,19 @@ const EN = {
   "Fidélité, messages à tes clients, équipe, conseils : en option, sur le site.":"Loyalty card, messages to your customers, team, advice: optional, on the website.",
   "Découvrir sur le site":"See it on the website",
   "Ton potager":"Your garden",
+  "Jardin":"Garden",
+  "Amis":"Friends",
+  "Ville":"Town",
+  "Passées":"Past",
+  "Plus d'options":"More options",
+  "Mes informations":"My details",
+  "Messages et alertes":"Messages and alerts",
+  "Trajets":"Getting there",
+  "Mes offres":"My offers",
+  "Mes ventes":"My sales",
+  "Ma fiche":"My shop page",
+  "Économisés":"Saved",
+  "Il pousse à chaque panier sauvé.":"It grows with every bag you save.",
   "Tu ne peux pas acheter dans ton propre commerce.":"You can't buy from your own shop.",
   "Tu ne peux pas noter ton propre commerce.":"You can't review your own shop.",
   "Entrer dans l'administration":"Enter administration",
@@ -2619,6 +2652,8 @@ const emptyBox = (icon, txt, btn) => `<div class="empty">${emptyArt(typeof icon 
 const favBtn = (s, fav) => `<button class="fav" data-fav="${esc(s.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Retirer' : 'Ajouter'} ${esc(s.name)} ${fav ? 'des' : 'aux'} favoris">${ICON.heart}</button>`;
 function cardHtml(o, b, i, big) {
   const s = shopOf(o.shopId), fav = isFav(o.shopId), bd = badgeList(o, b);
+  /* Dans la liste, seulement ce qu'il faut savoir avant de toucher : un allergène à éviter, une mise en avant payée. Le reste est dans la fiche. */
+  const one = bd.filter(x => /Contient : |pill spon/.test(x));
   const qtyTxt = o.qty > 0 ? (o.qty === 1 ? '1 restant' : o.qty + ' restants') : 'Épuisé';
   const sid = s.id || o.shopId, sh = {...s, id:sid};
   const open = `<div class="card${big ? ' bigc' : ''}${o.qty > 0 ? '' : ' out'}" data-o="${esc(o.id)}" data-shop="${esc(sid)}" role="button" tabindex="0" aria-label="${esc(o.title)}, ${esc(s.name)}, ${eur(o.price)}">`;
@@ -2633,8 +2668,8 @@ function cardHtml(o, b, i, big) {
       <div>
         <div class="shop">${esc(s.name)} · ${fmtDist(s.dist)}${rateHtml(o.shopId)}</div>
         <div class="title">${esc(o.title)}</div>
-        <div class="meta">${timerHtml(o)} · ${qtyTxt}</div>
-        ${bd.length ? `<div class="bdgs">${bd.join('')}</div>` : ''}${tagsHtml(o)}
+        <div class="meta">${timerHtml(o)}${o.qty > 2 ? '' : ' · ' + qtyTxt}</div>
+        ${one.length ? `<div class="bdgs">${one.join('')}</div>` : ''}
       </div>
       <div class="price"><strong>${eur(o.price)}</strong><s>${eur(o.old)}</s><span class="off">−${pct(o)} %</span></div>`);
 }
@@ -2644,14 +2679,6 @@ function renderClient(anim) {
   const live = S.offers.filter(o => onSale(o) && o.qty > 0 && nearMe(o)).length;
   if (ui.tab === 'client') $('#hsub').textContent = live + ' offre' + (live > 1 ? 's' : '') + ' près de toi ce soir';
   $('#shopbarWrap').innerHTML = ui.shopF ? `<div class="shopbar"><span>${esc(shopOf(ui.shopF).name)}</span><button class="btn sec sm" data-shopf="">Tout voir</button></div>` : '';
-  /* Carrousel « Ce soir près de toi » : les meilleures réductions encore disponibles */
-  const feat = ui.cat === 'all' && !ui.q.trim() && !ui.shopF && !ui.diet && !ui.qf.length ? list.filter(x => x.o.qty > 0).slice().sort((a, b) => pct(b.o) - pct(a.o)).slice(0, 5) : [];
-  $('#feat').innerHTML = feat.length >= 3 ? `<h2>Ce soir près de toi</h2><div class="fscroll">${feat.map(({o, b}) => {
-    const s = shopOf(o.shopId), bd = badgeList(o, b);
-    return `<div class="fcard" data-o="${esc(o.id)}" role="button" tabindex="0" aria-label="${esc(o.title)}, ${esc(s.name)}, ${eur(o.price)}">
-      <div class="fph" style="--c:${CATS[o.cat].c}">${pic(o, 640)}${bd[0] || ''}</div>
-      <div class="fbody"><div class="fline"><div class="title">${esc(o.title)}</div><b>${eur(o.price)}</b></div><div class="shop">${esc(s.name)} · ${fmtDist(s.dist)}</div><div class="meta">${timerHtml(o)}</div></div></div>`;
-  }).join('')}</div><h2>Toutes les offres</h2>` : '';
   const box = $('#offers'), big = ui.view === 'big';
   box.classList.toggle('anim', !!anim && !reduced);
   box.classList.toggle('bigv', big && !!list.length);
@@ -2730,24 +2757,21 @@ async function ticketImg(r, w, h) {
 const LAB = {pending:'À retirer', done:'Récupéré', cancelled:'Annulé', noshow:'Non récupéré'};
 function renderRes() {
   const mine = S.res.filter(isMine).sort((a, b) => b.created - a.created);
-  const saved = mine.filter(r => r.status === 'done' || r.status === 'noshow' || r.status === 'pending').reduce((t, r) => t + (r.old - r.price) * r.qty, 0);
-  $('#savedAmt').textContent = eur(saved);
   const cur = mine.filter((r, i) => r.status === 'pending' && (!r.grp || mine.findIndex(x => x.grp === r.grp && x.status === 'pending') === i));
   const past = mine.filter(r => r.status !== 'pending');
 
   const toRate = mine.filter(r => r.status === 'done' && !S.reviews.some(v => v.resId === r.id) && Date.now() - (r.doneAt || r.created) < REVIEW_WINDOW)
     .filter((r, i, a) => !r.grp || (a.findIndex(x => x.grp === r.grp) === i && !groupOf(r).some(x => S.reviews.some(v => v.resId === x.id))));
-  $('#toRate').innerHTML = toRate.length ? '<h2>À noter</h2>' + toRate.map(r => {
+  $('#toRate').innerHTML = toRate.length ? toRate.slice(0, 1).map(r => {
     const st = ui.rv[r.id] || (ui.rv[r.id] = {stars:0, tags:[], text:''});
     return `<div class="group" style="margin-bottom:10px"><div class="it" style="text-align:center">
       <div class="shop">${esc(shopOf(r.shopId).name)}</div>
       <h3>Comment était ton panier ?</h3>
       <div class="meta">${groupOf(r).filter(x => x.status === 'done').map(x => `<span>${x.qty} × ${esc(x.title)}</span>`).join(' · ')}</div>
       <div class="starpick" role="group" aria-label="Note">${[1,2,3,4,5].map(i => `<button type="button" class="${i <= st.stars ? 'on' : ''}" data-star="${esc(r.id)}" data-n="${i}" aria-label="${i} étoile${i > 1 ? 's' : ''}" aria-pressed="${i <= st.stars}">${ICON.star}</button>`).join('')}</div>
-      <div class="rvtags">${RV_TAGS.map(t => `<button type="button" class="chip" data-rvtag="${esc(r.id)}" data-t="${esc(t)}" aria-pressed="${st.tags.includes(t)}">${esc(t)}</button>`).join('')}</div>
+      ${st.stars ? `<div class="rvtags">${RV_TAGS.map(t => `<button type="button" class="chip" data-rvtag="${esc(r.id)}" data-t="${esc(t)}" aria-pressed="${st.tags.includes(t)}">${esc(t)}</button>`).join('')}</div>
       <textarea data-rvtext="${esc(r.id)}" placeholder="Un commentaire ? (facultatif)" maxlength="300" style="background:var(--fill);margin-top:12px" aria-label="Commentaire">${esc(st.text)}</textarea>
-      <div class="row" style="justify-content:center"><button class="btn sm" data-rvsend="${esc(r.id)}" ${st.stars ? '' : 'disabled'} style="min-height:44px">Publier l'avis</button></div>
-      <p class="meta" style="margin:8px 0 0">Avis vérifié : seuls les clients qui ont récupéré leur panier peuvent noter.</p>
+      <div class="row" style="justify-content:center"><button class="btn sm" data-rvsend="${esc(r.id)}" ${st.stars ? '' : 'disabled'} style="min-height:44px">Publier l'avis</button></div>` : ''}
     </div></div>`;
   }).join('') : '';
 
@@ -2770,17 +2794,17 @@ function renderRes() {
       <div class="tk-bot">
         <button class="tk-qr" data-qr="${esc(r.id)}" aria-label="Afficher le QR code de ${esc(r.code)} en grand"><div class="qr" id="tq-${esc(r.id)}"></div></button>
         <div class="tk-code" aria-label="Code ${esc(r.code.split('').join(' '))}">${esc(r.code)}</div>
-        <div class="meta">Touche le QR code pour l'agrandir au comptoir</div>
       </div>
       <div class="tk-act">
         ${goBtn1(r)}
+        <details class="tkmore" ${ui.tkm === r.id ? 'open' : ''} data-tkm="${esc(r.id)}"><summary>Plus d'options</summary><div>
         ${r.coming ? `<button class="btn sec sm" data-coming="${esc(r.id)}">Je ne viens plus tout de suite</button>` : ''}
         ${cc ? `<button class="btn danger sm" data-cancel="${esc(r.id)}">Annuler</button>` : ''}
         ${r.from ? `<button class="btn sec sm" data-x="ics" data-v="${esc(r.id)}">${CAL}Calendrier</button>` : ''}
         ${r.from && r.date === today() ? `<button class="btn sec sm" data-x="lock" data-v="${esc(r.id)}">${QRI}Écran verrouillé</button>` : ''}
         ${G.map(x => issueBtn(x) ? `<span>${G.length > 1 ? `<span class="meta">${esc(x.title)}</span> ` : ''}${issueBtn(x)}</span>` : issueTxt(x)).join('')}
+      ${cc ? '' : `<p class="meta" style="margin:0">Le créneau a commencé : la réservation ne peut plus être annulée.</p>`}</div></details>
       </div>
-      ${cc ? '' : `<p class="meta" style="text-align:center;margin:-4px 16px 14px">Le créneau a commencé : la réservation ne peut plus être annulée.</p>`}
     </div>`;
   }).join('') : emptyBox('ticket', 'Aucune réservation en cours.<br>Choisis un panier près de chez toi.', '<button class="btn sm" data-go="client">Voir les offres</button>'));
   cur.forEach(r => renderQR($('#tq-' + r.id), r.code, 4));
@@ -2796,6 +2820,9 @@ function renderRes() {
       <div style="text-align:right"><div class="st ${r.status}">${lab}</div></div></div>`;
   }).join('') + '</div>').join('') : emptyBox('ticket', 'Tes réservations passées apparaîtront ici, mois par mois.');
 
+  const rt = ui.rt || (!cur.length && toRate.length ? 'old' : 'now');
+  $('#rseg').innerHTML = [['now', 'En cours', cur.length], ['old', 'Passées', toRate.length]].map(([k, l, n]) => `<button type="button" data-x="rtab" data-v="${k}" aria-pressed="${rt === k}"><span>${l}</span>${n ? `<b class="sgn" data-nt>${n}</b>` : ''}</button>`).join('');
+  $('#myres').hidden = rt !== 'now'; $('#toRate').hidden = $('#history').hidden = rt !== 'old';
   renderGo(); fete();
   $('#nb').hidden = !(cur.length + toRate.length); $('#nb').textContent = cur.length + toRate.length;
 }
@@ -2823,10 +2850,8 @@ function renderMe() {
   let li = 0; LEVELS.forEach(([min], i) => { if (n >= min) li = i; });
   const next = LEVELS[li + 1];
   const prog = next ? (n - LEVELS[li][0]) / (next[0] - LEVELS[li][0]) * 100 : 100;
-  ui.lvl = {li, prog, n, next, saved};
-  $('#level').hidden = true;
   $('#mestats').innerHTML = [
-    ['Paniers sauvés', n],
+    ['Économisés', eur(saved)], ['Paniers sauvés', n],
     ['Nourriture sauvée', '≈ ' + kg.toFixed(1).replace('.', DEC) + ' kg'], ['CO₂ évité', '≈ ' + co2.toFixed(1).replace('.', DEC) + ' kg']
   ].map(([l, v]) => `<div class="stat"><span>${l}</span><strong>${v}</strong></div>`).join('');
   const per = {}; mine.forEach(r => per[r.shopId] = (per[r.shopId] || 0) + 1);
@@ -2983,11 +3008,12 @@ function updPreview() {
 const HEADS = {
   client:['Offres'],
   res:['Réservations', 'Montre ton QR code au comptoir.'],
-  me:['Profil', 'Ton compte et tes réglages.'],
+  jardin:['Jardin', 'Il pousse à chaque panier sauvé.'],
+  me:['Profil', ''],
   pro:['Mon commerce', 'Publie, valide les retraits, encaisse.'],
   admin:['Administration', 'Vue d\'ensemble de Hopdurab.']
 };
-const ROLE_TABS = {client:['client', 'res', 'me'], merchant:['client', 'res', 'pro', 'me'], admin:['client', 'res', 'admin', 'me']};
+const ROLE_TABS = {client:['client', 'res', 'jardin', 'me'], merchant:['client', 'res', 'jardin', 'pro', 'me'], admin:['client', 'res', 'jardin', 'admin', 'me']};
 const HOME = {client:'client', merchant:'client', admin:'client'};
 function applyRole() {
   const u = me(), role = u ? u.role : 'client', tabs = ROLE_TABS[role];
@@ -3001,11 +3027,12 @@ function applyRole() {
 }
 function render(anim) {
   applyRole(); document.body.dataset.page = ui.tab;
-  for (const t of ['client', 'res', 'me', 'pro', 'admin']) $('#v-' + t).hidden = ui.tab !== t;
+  for (const t of ['client', 'res', 'jardin', 'me', 'pro', 'admin']) $('#v-' + t).hidden = ui.tab !== t;
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#h1').textContent = HEADS[ui.tab][0]; $('#barTitle').textContent = HEADS[ui.tab][0];
-  if (HEADS[ui.tab][1]) $('#hsub').textContent = HEADS[ui.tab][1];
-  renderChips(); renderClient(anim); renderRes(); renderMe(); renderPro(); renderAdmin(); renderBell(); renderSet();
+  $('#hsub').textContent = HEADS[ui.tab][1] || '';
+  renderChips(); renderClient(anim); renderRes(); renderMe(); renderPro(); renderAdmin(); renderBell(); renderSet(); renderJardin();
+  { const b = $('#mapBtn'), m = ui.view === 'map'; b.hidden = ui.tab !== 'client' || WIDE.matches; b.textContent = m ? 'Liste' : 'Carte'; }
   if (ui.tab !== 'pro') $('#fab').hidden = true;
   wideMap();
 }
@@ -3416,7 +3443,7 @@ document.addEventListener('click', e => {
   if (d.qr) return openQrBig(d.qr);
   if (d.share) { const o = S.offers.find(x => x.id === d.share); if (o) share(o); return; }
   if (d.tab) {
-    ui.set = false;
+    ui.set = false; if (d.tab === 'pro' && !WIDE.matches) ui.pt = 'retraits';
     const tabs = [...document.querySelectorAll('nav button')].filter(b => !b.hidden).map(b => b.dataset.tab);
     const dir = tabs.indexOf(d.tab) >= tabs.indexOf(ui.tab) ? 'r' : 'l', same = d.tab === ui.tab;
     ui.tab = d.tab; closeSheet(); render(d.tab === 'client'); scrollTo(0, 0); if (d.tab === 'client' && ui.view === 'map') showMap();
@@ -4026,14 +4053,7 @@ setInterval(() => {
 /* ---------- Profil et compte ---------- */
 function renderAccount() {
   const u = me(); if (!u) return;
-  $('#meClient').hidden = false;
-  /* Carte d'en-tête : avatar, niveau et jauge circulaire (clients) */
-  const L = ui.lvl, C = +(2 * Math.PI * 29).toFixed(2);
-  $('#account').innerHTML = `<div class="pcard${L ? '' : ' dark'}" style="margin-bottom:${L ? 12 : 6}px"><div class="avatar" aria-hidden="true">${esc((u.name || '?').charAt(0).toUpperCase())}</div>
-    <div style="min-width:0"><div class="pname">${esc(u.name)}</div><div class="psub">${L ? esc(LEVELS[L.li][1]) : esc(u.email)}</div>
-    <div class="tags"><span class="tag">${ROLE_L[u.role]}</span>${u.providers.map(p => `<span class="tag">via ${PROV[p]}</span>`).join('')}${u.demo ? '<span class="tag">Exemple</span>' : ''}</div></div>
-    ${L ? `<div class="lvring" role="img" aria-label="Niveau ${L.li + 1}, ${Math.round(L.prog)} % vers le suivant"><svg viewBox="0 0 68 68"><circle class="bg" cx="34" cy="34" r="29"/><circle class="fg" cx="34" cy="34" r="29" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - L.prog / 100)).toFixed(2)}" style="--c:${C}"/></svg><div><small>Niveau</small><b>${L.li + 1}</b></div></div>
-    <div class="psave"><strong>${eur(L.saved)}</strong><span>économisés grâce aux invendus</span></div><div class="pnext">${L.next ? `Encore ${L.next[0] - L.n} panier${L.next[0] - L.n > 1 ? 's' : ''} pour devenir «\u00a0${L.next[1]}\u00a0»` : 'Niveau maximum atteint, bravo !'}</div>` : ''}</div>${u.role === 'client' ? '' : `<button class="btn full" data-door="${u.role === 'admin' ? 'admin' : 'pro'}" style="margin:0 0 12px">${u.role === 'admin' ? 'Administration' : 'Mon commerce'}</button>`}`;
+  $('#account').innerHTML = `<div class="pcard slim"><div class="avatar" aria-hidden="true" data-nt>${esc((u.name || '?').charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="pname">${esc(u.name)}</div><div class="psub">${esc(u.email)}</div></div></div>${u.role === 'client' ? '' : `<button class="btn full" data-door="${u.role === 'admin' ? 'admin' : 'pro'}" style="margin:0 0 12px">${u.role === 'admin' ? 'Administration' : 'Mon commerce'}</button>`}`;
   if (!typing('#acctForm')) {
     const cl = true;
     $('#acctForm').innerHTML = gi(`<input id="p-name" placeholder="Prénom" aria-label="Prénom" value="${esc(u.name)}">`)
@@ -4043,7 +4063,6 @@ function renderAccount() {
       + `<div class="it"><button class="btn sm" type="submit">Enregistrer</button></div>`;
   }
   $('#acctActions').innerHTML = `<button class="it lnk rowbtn" data-acct="export">Copier mes données</button>
-    <button class="it lnk rowbtn" data-acct="logout">Se déconnecter</button>
     ${u.role === 'admin' ? '' : `<button class="it lnk rowbtn" data-acct="delete" style="color:var(--red)">${ui.delArm ? 'Confirmer : supprimer définitivement mon compte' : 'Supprimer mon compte'}</button>`}`;
 }
 $('#acctForm').addEventListener('submit', e => {
@@ -4335,7 +4354,7 @@ function stockWatch() {
   });
 }
 function renderBell() {
-  const b = $('#bell'), u = me(); b.hidden = !u; if (b.hidden) return;
+  const b = $('#bell'), u = me(); b.hidden = !u || !WIDE.matches && !['client', 'pro'].includes(ui.tab); if (b.hidden) return;
   const n = (u.inbox || []).filter(x => !x.read).length;
   b.innerHTML = BELL + (n ? `<span class="badge">${n}</span>` : '');
   b.setAttribute('aria-label', 'Messages' + (n ? ' : ' + n : ''));
@@ -4464,8 +4483,8 @@ const myBags = () => S.res.filter(r => isMine(r) && r.status !== 'cancelled').so
 JARDIN.init({
   get lang() { return LANG; }, id:() => S.session || '', list:() => myBags().map(catBag), prefs:() => ((me() || {}).g || {}).j,
   shops:() => { const m = new Map(); myBags().forEach(r => { const x = m.get(r.shopId) || {cat:catBag(r), name:shopOf(r.shopId).name, n:0}; x.n++; m.set(r.shopId, x); }); return [...m.values()].sort((a, b) => b.n - a.n); },
-  save:j => { const u = me(); if (!u) return; u.g = {...(u.g || {}), j}; save(); renderGoal(); },
-  net:async () => NET.on ? NET.call('vd_garden') : JARDIN.demo(), url:APP_URL, client:() => !!me(), share:shareText,
+  save:j => { const u = me(); if (!u) return; u.g = {...(u.g || {}), j}; save(); },
+  net:async () => NET.on ? NET.call('vd_garden') : JARDIN.demo(), url:APP_URL, client:() => !!me(), share:shareText, go:t => { ui.gt = t === 'cab' ? 'moi' : t; ui.tab = 'jardin'; closeSheet(); render(); scrollTo(0, 0); },
   alerts:() => !(((me() || {}).g || {}).no || []).includes('j'), setAlerts:on => { const u = me(), l = ((u.g || {}).no || []).filter(x => x !== 'j'); u.g = {...(u.g || {}), no:on ? l : [...l, 'j']}; if (!u.g.no.length) delete u.g.no; save(); },
   qr:async (e, x) => { try { await lib(LIB.qrgen); const q = window.qrcode(0, 'M'); q.addData(x); q.make(); e.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch (z) { e.textContent = T('QR code indisponible sans connexion.'); } },
   pal:async (act, v) => NET.on ? NET.call('vd_pal', {act, v}) : JARDIN.demoPal(act, v)
@@ -4475,12 +4494,19 @@ function refCode(u) {
   if (!u.code) { u.code = ((u.name || '').normalize('NFD').replace(/[^a-z]/gi, '').toUpperCase() + 'VOI').slice(0, 3) + mkCode(); save(); }
   return u.code;
 }
+/* La page Jardin : une page entière, plus une fenêtre */
+const GT = {moi:'Jardin', amis:'Amis', ville:'Ville', num:'Badges'};
+function renderJardin() {
+  if (ui.tab !== 'jardin' || !me()) return; const g = ui.gt || 'moi';
+  $('#gseg').innerHTML = Object.entries(GT).map(([k, l]) => `<button type="button" data-x="gtab" data-v="${k}" aria-pressed="${g === k}">${l}</button>`).join('');
+  $('#gnum').hidden = g !== 'num'; $('#gdn').hidden = g === 'num'; if (g !== 'num') JARDIN.embed($('#gdn'), g);
+}
 const refCount = u => NET.on ? u.refs || 0 : S.users.filter(x => x.refBy === u.id).length;
 function renderGoal() {
   const u = me(); if (!u) return;
   {
     const goal = u.goal || 4, k = myImpact().month;
-    $('#goal').innerHTML = `${JARDIN.card()}<h2>Objectif du mois</h2><div class="group"><div class="it goalc">${dropSvg(k / goal)}<div role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><strong class="rnd" style="font-size:34px;line-height:1">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div>
+    $('#goal').innerHTML = `<h2>Objectif du mois</h2><div class="group"><div class="it goalc">${dropSvg(k / goal)}<div role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><strong class="rnd" style="font-size:34px;line-height:1">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div>
       <div class="step"><button data-x="goal" data-v="-1" aria-label="Baisser l'objectif">−</button><b>${goal}</b><button data-x="goal" data-v="1" aria-label="Augmenter l'objectif">+</button></div></div></div>
       <button class="it lnk rowbtn" data-x="impact" style="gap:8px">${ICON.share}Partager mon impact</button></div>`;
   }
@@ -4874,7 +4900,9 @@ const hoursToday = s => { const h = s.hours && s.hours[new Date().getDay()]; ret
 function renderProHome(shop, cashed, count) {
   $('#ptiles').innerHTML = `<button class="ptile pub" data-x="quick">${CAM}<b>Publier</b><span>une photo, deux prix</span></button>
     <button class="ptile" data-x="scan">${SCAN}<b>Scanner</b><span>${count ? `${count} à remettre` : 'un QR code client'}</span></button>
-    <button class="ptile wide" data-x="ptab" data-v="ventes"><span>Ventes du jour</span><b>${eur(cashed)}</b>${ICON.chev}</button>`;
+    `;
+  $('#pmenu').innerHTML = mrow('data-x="ptab" data-v="offres"', 'Mes offres') + mrow('data-x="ptab" data-v="ventes"', 'Mes ventes', eur(cashed)) + mrow('data-x="ptab" data-v="commerce"', 'Ma fiche');
+  $('#shopPick').hidden = $('#shop').options.length < 2;
   document.querySelectorAll('#pseg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (WIDE.matches && ui.pt === 'retraits' ? 'offres' : ui.pt))));
   const wpt = WIDE.matches && ui.pt === 'retraits' ? 'offres' : ui.pt;
   document.querySelectorAll('#proMain [data-pt]').forEach(e => { e.hidden = e.dataset.pt !== wpt && !(WIDE.matches && e.dataset.pt === 'retraits'); });
@@ -5008,7 +5036,7 @@ async function routeMap() {
 }
 /* Barre du bas : le prochain retrait reste à portée de pouce */
 function renderGo() {
-  const b = $('#gobar'), st = isClient() && ui.tab === 'client' ? myStops() : [];
+  const b = $('#gobar'), st = isClient() && ui.tab === 'client' ? myStops().filter(x => countOf(x.res[0]).k === 'open') : [];
   b.hidden = !st.length; if (!st.length) { b.innerHTML = ''; delete b.dataset.cd; return; }
   const r = st[0].res[0], c = countOf(r);
   b.dataset.cd = r.id; b.dataset.k = c.k;
@@ -5036,24 +5064,31 @@ darkMq.addEventListener('change', applyTheme);
 const segHtml = (k, cur, opts) => `<div class="seg${opts.length === 3 ? ' three' : ''}" role="group" style="margin-top:0">${opts.map(([v, l]) => `<button type="button" data-x="set" data-v="${k}:${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
 /* Notifications app fermée : selon l'appareil, on propose ou on explique */
 const PUSH = {on:'Activées sur cet appareil.', off:'Reçois tes messages même quand l\'app est fermée.', denied:'Bloquées. Autorise Hopdurab dans les réglages de ton téléphone.', home:'Ajoute d\'abord l\'app à ton écran d\'accueil, puis ouvre-la depuis son icône.', no:'Cet appareil ne gère pas les notifications.'};
-const pushHtml = () => PUSH[ui.push] ? `<h2>Notifications</h2><div class="group"><div class="it mine"><div class="meta">${PUSH[ui.push]}</div>${ui.push === 'on' || ui.push === 'off' ? `<button class="btn sec sm" data-x="push" data-v="${ui.push === 'on' ? '' : 1}">${ui.push === 'on' ? 'Désactiver' : 'Activer'}</button>` : ''}</div>${LANG === 'fr' ? '' : '<div class="it meta">Le texte des notifications est en français.</div>'}</div>` : '';
+const pushHtml = () => PUSH[ui.push] ? `<div class="group"><div class="it mine"><div class="meta">${PUSH[ui.push]}</div>${ui.push === 'on' || ui.push === 'off' ? `<button class="btn sec sm" data-x="push" data-v="${ui.push === 'on' ? '' : 1}">${ui.push === 'on' ? 'Désactiver' : 'Activer'}</button>` : ''}</div>${LANG === 'fr' ? '' : '<div class="it meta">Le texte des notifications est en français.</div>'}</div>` : '';
 async function pushLook() { const s = await NET.pushState().catch(() => 'no'); if (s === ui.push) return; ui.push = s; renderSet(); }
 async function pushSet(yes) { try { await (yes ? NET.pushOn() : NET.pushOff()); toast(yes ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (e) { toast(e.message); } await pushLook(); if (ui.sm === 'inbox') drawSheet(); }
+/* Une page = un sujet. Le profil et le commerce sont de courtes listes ; chaque ligne ouvre sa page, avec un seul bouton de retour. */
+const SUBS = {info:'Mes informations', ref:'Parrainage', set:'Paramètres'}, PSUBS = {offres:'Mes offres', ventes:'Mes ventes', commerce:'Ma fiche'};
+const mrow = (at, l, x) => `<button class="it lnk rowbtn mrow" type="button" ${at}><span>${l}</span>${x ? `<b data-nt>${x}</b>` : ''}${ICON.chev}</button>`;
+function subHead(t, back) { $('#h1').textContent = t; $('#barTitle').textContent = t; $('#hsub').textContent = ''; $('#setBack').textContent = '‹ ' + T(back); $('#setBack').hidden = false; }
+$('#mapBtn').addEventListener('click', () => { setView(ui.view === 'map' ? 'list' : 'map'); render(); scrollTo(0, 0); });
 function renderSet() {
-  const on = ui.tab === 'me' && ui.set;
-  $('#meMain').hidden = on; $('#setPage').hidden = !on; $('#gear').hidden = ui.tab !== 'me' || on || !me(); $('#setBack').hidden = !on;
+  const sub = ui.tab === 'me' && ui.set, on = sub === 'set', ps = ui.tab === 'pro' && !WIDE.matches && !$('#proMain').hidden && ui.pt !== 'retraits' ? ui.pt : '';
+  $('#gear').hidden = true; $('#setBack').hidden = true; $('#meMain').hidden = !!sub; $('#infoPage').hidden = sub !== 'info'; $('#refPage').hidden = sub !== 'ref'; $('#setPage').hidden = !on;
+  $('#proMain').classList.toggle('psub', !!ps);
+  if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(SUBS[sub], 'Profil');
+  if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;
+    $('#meMenu').innerHTML = mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="inbox"', 'Messages et alertes', n || '') + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (u.role === 'client' ? `<a class="it lnk rowbtn mrow" href="site/#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
   if (!on) return;
-  $('#h1').textContent = 'Paramètres'; $('#barTitle').textContent = 'Paramètres'; $('#hsub').textContent = 'Langue, affichage, GPS et compte.';
   const cur = LANGS[S.lang] ? S.lang : 'auto', sel = $('#langSel');
   if (document.activeElement !== sel) sel.innerHTML = `<option value="auto">${T('Langue du téléphone')} (${LANGS[phoneLang()][0]})</option>` + Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
   sel.value = cur;
-  $('#setSegs').innerHTML = `<h2>Apparence</h2>${segHtml('theme', S.theme || 'auto', [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']])}
+  $('#setLook').innerHTML = `<h2>Apparence</h2>${segHtml('theme', S.theme || 'auto', [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']])}
     <h2>Distances</h2>${segHtml('unit', S.unit || 'auto', [['auto', 'Auto'], ['km', 'Kilomètres'], ['mi', 'Miles']])}
-    <h2>Heures</h2>${segHtml('clock', S.clock || 'auto', [['auto', 'Auto'], ['24', '18:30'], ['12', '6:30 pm']])}
-    <h2>GPS</h2>${segHtml('gps', S.gps || 'auto', [['auto', 'Auto'], ['apple', 'Plans'], ['google', 'Google Maps']])}
-    <div style="height:8px"></div>${segHtml('move', S.move || 'foot', Object.entries(MODES).map(([k, m]) => [k, m.l]))}
-    ${pushHtml()}
-    ${isClient() ? `<h2>Alertes</h2><div class="group"><button class="it lnk rowbtn" data-x="inbox" style="justify-content:space-between"><span>Mes alertes et messages</span>${ICON.chev}</button></div>${me().role === 'client' ? `<div class="group"><a class="it lnk rowbtn" href="site/#/pro" style="justify-content:space-between;text-decoration:none;color:inherit"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a></div>` : ''}` : ''}`;
+    <h2>Heures</h2>${segHtml('clock', S.clock || 'auto', [['auto', 'Auto'], ['24', '18:30'], ['12', '6:30 pm']])}`;
+  $('#setGo').innerHTML = `<h2>GPS</h2>${segHtml('gps', S.gps || 'auto', [['auto', 'Auto'], ['apple', 'Plans'], ['google', 'Google Maps']])}
+    <div style="height:8px"></div>${segHtml('move', S.move || 'foot', Object.entries(MODES).map(([k, m]) => [k, m.l]))}`;
+  $('#setSegs').innerHTML = pushHtml(); $('#foldN').hidden = !$('#setSegs').innerHTML;
 }
 
 /* Feuilles v2.1 */
@@ -5143,8 +5178,11 @@ function extra21(a, v, el) {
   if (a === 'more') { ui.more = !ui.more; if (!ui.more) { S.sort = 'reco'; ui.diet = ''; save(); renderChips(); renderClient(true); } renderQf(); return true; }
   if (!u) return false;
   if (a === 'push') { pushSet(!!v); return true; }
-  if (a === 'gear') { ui.set = true; pushLook(); render(); scrollTo(0, 0); return true; }
-  if (a === 'setback') { ui.set = false; render(); scrollTo(0, 0); return true; }
+  if (a === 'rtab') { ui.rt = v; renderRes(); scrollTo(0, 0); return true; }
+  if (a === 'gtab') { ui.gt = v; renderJardin(); scrollTo(0, 0); return true; }
+  if (a === 'sub') { ui.set = v; if (v === 'set') pushLook(); render(); scrollTo(0, 0); return true; }
+  if (a === 'gear') { ui.set = 'set'; pushLook(); render(); scrollTo(0, 0); return true; }
+  if (a === 'setback') { if (ui.tab === 'pro') ui.pt = 'retraits'; ui.set = false; render(); scrollTo(0, 0); return true; }
   if (a === 'set') {
     const [k, x] = v.split(':'); S[k] = x;
     if (k === 'theme') applyTheme();
@@ -5166,7 +5204,7 @@ function extra21(a, v, el) {
   switch (a) {
     case 'quick': openQuick(); $('#qp-cam').click(); break; /* ouvre tout de suite l'appareil photo */
     case 'scan': openScan(); break;
-    case 'ptab': ui.pt = v; renderPro(); { const y = $('#pseg').getBoundingClientRect().top + scrollY - 60; if (scrollY > y || v === 'ventes') scrollTo({top:y, behavior:reduced ? 'auto' : 'smooth'}); } break;
+    case 'ptab': ui.pt = v; if (!WIDE.matches) { render(); scrollTo(0, 0); break; } renderPro(); { const y = $('#pseg').getBoundingClientRect().top + scrollY - 60; if (scrollY > y || v === 'ventes') scrollTo({top:y, behavior:reduced ? 'auto' : 'smooth'}); } break;
     case 'detail': { const c = {'f-title':$('#qp-title').value, 'f-old':$('#qp-old').value, 'f-price':$('#qp-price').value}; closeSheet(); ui.pt = 'offres'; Object.entries(c).forEach(([k, x]) => { $('#' + k).value = x; ui.draft[k] = x; }); if (ui.qp.photo) setPhoto(ui.qp.photo); renderPro(); updPreview(); pubLabel(); $('#pubBox').open = true; setTimeout(() => $('#pubH').scrollIntoView({block:'start'}), 60); break; }
     case 'qppct': ui.qp.pct = +v; quickCalc('pct'); break;
     case 'qpqty': ui.qp.qty = Math.max(1, Math.min(99, ui.qp.qty + +v)); $('#qpQty').textContent = ui.qp.qty; break;

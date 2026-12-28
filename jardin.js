@@ -162,24 +162,24 @@ window.JARDIN = (() => {
   function body() {
     const g = mine(), n = g.l.length, nx = STEPS.find(x => x[0] > n), pv = [...STEPS].reverse().find(x => x[0] <= n);
     if (V.ami) { const f = V.ami; return `<div class="jsc">${scene({l:f.l, id:f.id, j:f.j, w:f.w, b:f.b, m:f.m})}</div><div class="jp"><h3>${esc(t('Le jardin de {n}', f.name))}</h3><p>${pan(f.l.length)}</p>${graine(f)}<div class="jr" style="margin-top:12px"><button class="jb o" data-j="back">${t('Revenir à mon jardin')}</button></div></div>`; }
-    if (V.tab === 'cab') return n < 15 ? `<div class="jsc">${scene(g, {v:'440 150 560 358'})}</div><div class="jp"><h3>${t('Le cabanon ouvre à 15 paniers.')}</h3>${bar(n, 0, 15)}<p>${15 - n === 1 ? t('Encore 1 panier') : t('Encore {n} paniers', 15 - n)}</p></div>` : `<div class="jsc">${dedans(g, H.shops())}</div><div class="jp"><p>${t('Chaque commerce visité laisse un souvenir sur l\'étagère.')}</p><ul class="jsv">${H.shops().map(x => `<li><svg viewBox="-46 -62 92 66" aria-hidden="true">${SOUV[x.cat] || SOUV.epic}</svg><b>${esc(x.name)}</b><span>× ${x.n}</span></li>`).join('')}</ul></div>`;
+    if (V.tab === 'cab') return n < 15 ? `<div class="jsc">${scene(g, {v:'440 150 560 358'})}</div><div class="jp"><h3>${t('Le cabanon ouvre à 15 paniers.')}</h3>${bar(n, 0, 15)}<p>${15 - n === 1 ? t('Encore 1 panier') : t('Encore {n} paniers', 15 - n)}</p></div>` : `<div class="jsc">${dedans(g, H.shops())}</div><div class="jp"><p>${t('Chaque commerce visité laisse un souvenir sur l\'étagère.')}</p><ul class="jsv">${H.shops().map(x => `<li><svg viewBox="-46 -62 92 66" aria-hidden="true">${SOUV[x.cat] || SOUV.epic}</svg><b>${esc(x.name)}</b><span>× ${x.n}</span></li>`).join('')}</ul>${H.go ? `<button class="jb" style="margin-top:18px" data-j="tab" data-v="moi">${t('Revenir à mon jardin')}</button>` : ''}</div>`;
     if (V.tab === 'amis') return amis();
     if (V.tab === 'ville') { const c = V.net && V.net.city, m = c ? c.n : 0, i = PAL.findIndex(x => x > m), to = i < 0 ? m : PAL[i]; return c ? `<div class="jsc">${verger(m)}</div><div class="jp"><h3>${esc(c.name)} · ${pan(m)}</h3>${bar(m, i > 0 ? PAL[i - 1] : 0, to)}<p>${t('Prochain palier : {n}', to)}. ${t(m >= 500 ? 'Le kiosque est ouvert, merci à tous !' : 'Un kiosque pour toute la ville à 500 paniers.')}</p><p class="jm">${t('Chaque panier récupéré dans la ville compte ici.')}</p></div>` : `<div class="jp"><p><b>${t('Connecte-toi à internet pour voir cette page.')}</b></p></div>`; }
     const rr = rares(n, g.id);
     return `<div class="jsc${V.deco ? ' dec' : ''}">${scene(g, {deco:V.deco})}</div><div class="jp">${V.deco ? `<p>${t('Touche un objet, puis fais-le glisser. Au clavier : les flèches.')}</p><div class="jset"><label>${t('Nom du jardin')}<input data-jn maxlength="14" value="${esc(g.j.n || '')}" autocomplete="off"></label>${n >= 15 ? `<div role="group" aria-label="${t('Couleur du cabanon')}"><span>${t('Couleur du cabanon')}</span><div class="jcol">${COL.map((c, i) => `<button data-j="col" data-v="${i}" style="background:${c}" aria-label="${t('Couleur du cabanon')} ${i + 1}" aria-pressed="${(g.j.c || 0) === i}"></button>`).join('')}</div></div>` : ''}${n >= 40 ? `<div class="jr">${[['', 'Poules'], ['r', 'Ruches']].map(([v, l]) => `<button class="jb o" data-j="bete" data-v="${v}" aria-pressed="${(g.j.a || '') === v}">${t(l)}</button>`).join('')}</div>` : ''}</div><button class="jb" data-j="deco">${t('Terminé')}</button>`
-      : `<div class="jnx"><div><small>${nx ? t('Prochaine étape') : ''}</small><h3>${nx ? t(nx[1]) : t('Le jardin est complet, bravo !')}</h3>${nx ? bar(n, pv ? pv[0] : 0, nx[0]) + `<p>${nx[0] - n === 1 ? t('Encore 1 panier') : t('Encore {n} paniers', nx[0] - n)}</p>` : ''}</div>${n >= 3 ? `<button class="jb" data-j="deco">${t('Décorer')}</button>` : ''}</div>${rr.length ? `<p class="jm">${t('Surprises trouvées')} : <b>${rr.length} / ${RARE.length}</b></p>` : ''}<p class="jm">${n ? t('Rien ne meurt ici, même si tu fais une pause.') : t('Sauve un premier panier et le jardin commence.')}</p>`}</div>`;
+      : `<div class="jnx"><div><small>${nx ? t('Prochaine étape') : ''}</small><h3>${nx ? t(nx[1]) : t('Le jardin est complet, bravo !')}</h3>${nx ? bar(n, pv ? pv[0] : 0, nx[0]) + `<p>${nx[0] - n === 1 ? t('Encore 1 panier') : t('Encore {n} paniers', nx[0] - n)}</p>` : ''}</div>${n >= 3 ? `<div class="jr">${H.go && n >= 15 ? `<button class="jb o" data-j="tab" data-v="cab">${t('Le cabanon')}</button>` : ''}<button class="jb" data-j="deco">${t('Décorer')}</button></div>` : ''}</div>${rr.length ? `<p class="jm">${t('Surprises trouvées')} : <b>${rr.length} / ${RARE.length}</b></p>` : ''}<p class="jm">${n ? t('Rien ne meurt ici, même si tu fais une pause.') : t('Sauve un premier panier et le jardin commence.')}</p>`}</div>`;
   }
   function draw(calm) {
     D.dir = H.lang === 'ar' ? 'rtl' : 'ltr'; const sc = D.scrollTop, f = document.activeElement && D.contains(document.activeElement) ? document.activeElement.dataset : null;
-    D.innerHTML = `<div class="jh"><div class="jt" role="tablist">${Object.entries(TAB).map(([k, l]) => `<button role="tab" data-j="tab" data-v="${k}" aria-selected="${V.tab === k && !V.ami}">${t(l)}</button>`).join('')}</div><button class="jx" data-j="close" aria-label="${t('Fermer')}"><svg viewBox="0 0 24 24" width="22" height="22">${S('M6 6l12 12M18 6L6 18', 'currentColor', 2.6)}</svg></button></div><div class="jbody${calm ? ' calm' : ''}">${body()}</div>`; D.scrollTop = sc;
+    D.innerHTML = `${H.go ? '' : `<div class="jh"><div class="jt" role="tablist">${Object.entries(TAB).map(([k, l]) => `<button role="tab" data-j="tab" data-v="${k}" aria-selected="${V.tab === k && !V.ami}">${t(l)}</button>`).join('')}</div><button class="jx" data-j="close" aria-label="${t('Fermer')}"><svg viewBox="0 0 24 24" width="22" height="22">${S('M6 6l12 12M18 6L6 18', 'currentColor', 2.6)}</svg></button></div>`}<div class="jbody${calm ? ' calm' : ''}">${body()}</div>`; D.scrollTop = sc;
     if (H.qr && V.net) { const e = D.querySelector('[data-jqr]'); if (e) H.qr(e, lien(V.net.code)); } if (f && f.j) { const e = [...D.querySelectorAll('[data-j]')].find(x => x.dataset.j === f.j && x.dataset.v === f.v); if (e) e.focus({preventScroll:true}); }
   }
   const keep = p => { const j = {...prefs(), ...p}; Object.keys(j).forEach(k => { if (j[k] === '' || j[k] === 0 || j[k] == null) delete j[k]; }); LP = j; H.save(j); };
   const full = N => N && {asks:[], words:[], friends:[], code:'', ...N}; /* base pas encore mise à jour : rien ne casse */
-  async function net() { try { V.net = full(await H.net()); } catch (e) { V.net = null; } const a = D && D.contains(document.activeElement) && document.activeElement; if (D && D.open && !V.deco && !(a && a.matches('input,select'))) draw(true); }
+  async function net() { try { V.net = full(await H.net()); } catch (e) { V.net = null; } const a = D && D.contains(document.activeElement) && document.activeElement; if (D && (D.open || H.go) && !V.deco && !(a && a.matches('input,select'))) draw(true); }
   function place(k, x, y) { x = Math.round(Math.max(40, Math.min(960, x))); y = Math.round(Math.max(318, Math.min(626, y))); const p = {...(prefs().p || {})}; p[k] = [x, y]; keep({p}); return [x, y]; }
-  function mount() {
-    D = document.createElement('dialog'); D.className = 'jdn'; D.setAttribute('data-nt', ''); document.body.append(D);
+  function mount(page) {
+    D = document.createElement(page ? 'div' : 'dialog'); D.className = page ? 'jin' : 'jdn'; D.setAttribute('data-nt', ''); if (page) D.open = true; else document.body.append(D);
     D.addEventListener('click', async e => {
       const i = e.target.closest('.obj'); if (i && !V.deco && !V.ami && i.dataset.i === 'cab' && V.tab === 'moi' && H.list().length >= 15) { V.tab = 'cab'; return draw(); }
       const b = e.target.closest('[data-j]'); if (!b) return; const a = b.dataset.j, v = b.dataset.v; e.stopPropagation();
@@ -201,7 +201,14 @@ window.JARDIN = (() => {
     const up = () => { if (!dr) return; place(dr.k, dr.x, dr.y); dr = null; draw(true); }; D.addEventListener('pointerup', up); D.addEventListener('pointercancel', up);
     D.addEventListener('keydown', e => { const g = V.deco && e.target.closest && e.target.closest('.obj'), m = {ArrowLeft:[-14, 0], ArrowRight:[14, 0], ArrowUp:[0, -10], ArrowDown:[0, 10]}[e.key]; if (!g || !m) return; e.preventDefault(); const k = g.dataset.i, [x, y] = (prefs().p || {})[k] || POS[k]; move(g, ...place(k, x + m[0], y + m[1])); });
   }
-  function open(tab, code) { if (!D) mount(); LP = null; V = {tab:tab || 'moi', deco:false, ami:null, net:V.net, err:'', code:code || ''}; draw(); D.showModal(); D.scrollTop = 0; net(); }
+  /* Dans l'app, le jardin est une vraie page : pas de fenêtre, les onglets sont ceux de la page */
+  let EK = '';
+  function embed(el, tab) {
+    if (!D) { mount(1); el.append(D); }
+    const k = tab + H.list().length + H.lang + H.id(); if (k === EK && D.firstChild) return; const neuf = !EK || !EK.startsWith(tab);
+    EK = k; if (neuf) { LP = null; Object.assign(V, {tab, ami:null, deco:false, err:''}); } draw(!neuf); if (neuf) net();
+  }
+  function open(tab, code) { if (H.go) { if (code) V.code = code; EK = ''; return H.go(tab || 'moi'); } if (!D) mount(); LP = null; V = {tab:tab || 'moi', deco:false, ami:null, net:V.net, err:'', code:code || ''}; draw(); D.showModal(); D.scrollTop = 0; net(); }
   /* Lien d'un ami (?ami=CODE), gardé par la page d'entrée : le jardin s'ouvre avec le code déjà écrit, dès qu'un client est connecté */
   const AK = 'voisidrop.ami'; let ak = ''; try { ak = localStorage.getItem(AK) || ''; } catch (e) {}
   if (/^[A-Z0-9]{7}$/.test(ak)) { const iv = setInterval(() => { if (!H || !H.id() || !H.client() || document.querySelector('dialog[open]')) return; clearInterval(iv); try { localStorage.removeItem(AK); } catch (e) {} open('amis', ak); }, 1200); }
@@ -220,5 +227,5 @@ window.JARDIN = (() => {
     if (a === 'off') DM.friends = DM.friends.filter(x => x !== f); if (a === 'seed' && f) { f.gave = true; f.w++; } if (a === 'code') DM.code = 'JARD' + (100 + hash(Date.now()) % 900);
     if (a === 'quest') { const n = v.split(',').length + 1; DM.quest = {people:n, goal:n * 5, n:n * 2, won:false}; } if (a === 'leave') DM.quest = null; if (a === 'add') { if (v === DM.code) throw new Error('C\'est ton propre code.'); DM.sent++; } return demo();
   };
-  return {init, open, demoPal, card, scene, dedans, verger, demo, rares, STEPS, FR, TX, get dialog() { return D; }};
+  return {init, open, embed, demoPal, card, scene, dedans, verger, demo, rares, STEPS, FR, TX, get dialog() { return D; }};
 })();
