@@ -315,7 +315,7 @@ const DR = {
   user(u) {
     const x = ust(u.id), off = u.status === 'suspended', no = can('users') ? '' : 'disabled';
     return head(u.name, st(off ? SST.suspended : SST.active)) + `<div class="row" style="margin-bottom:14px"><button class="btn ${off ? '' : 'r'}" data-user="${off ? 'active' : 'suspended'}" ${no}>${off ? 'Réactiver le compte' : 'Suspendre le compte'}</button><button class="btn s" data-write="${esc(u.id)}" ${can('message') ? '' : 'disabled'}>Écrire</button></div>
-      <div class="card"><dl><dt>Type</dt><dd>${ROLE[u.role]}</dd><dt>E-mail</dt><dd>${esc(u.email || '–')}</dd><dt>Quartier</dt><dd>${esc(u.quarter || '–')}</dd><dt>Inscrit le</dt><dd>${u.created ? dfr(key(new Date(u.created))) : '–'}</dd>${u.seen ? `<dt>Dernière visite</dt><dd>${at(u.seen)}</dd>` : ''}<dt>Dépensé</dt><dd>${eur(x.sum)} en ${x.n} réservation${x.n > 1 ? 's' : ''}</dd><dt>Remboursé</dt><dd>${eur(x.back)}</dd><dt>Litiges</dt><dd>${D.issues.filter(i => i.userId === u.id).length}</dd></dl></div>
+      <div class="card"><dl><dt>Type</dt><dd>${ROLE[u.role]}</dd><dt>E-mail</dt><dd>${esc(u.email || '–')}</dd><dt>Quartier</dt><dd>${esc(u.quarter || '–')}</dd><dt>Inscrit le</dt><dd>${u.created ? dfr(key(new Date(u.created))) : '–'}</dd>${u.seen ? `<dt>Dernière visite</dt><dd>${at(u.seen)}</dd>` : ''}<dt>Charte acceptée</dt><dd id="accord">–</dd><dt>Dépensé</dt><dd>${eur(x.sum)} en ${x.n} réservation${x.n > 1 ? 's' : ''}</dd><dt>Remboursé</dt><dd>${eur(x.back)}</dd><dt>Litiges</dt><dd>${D.issues.filter(i => i.userId === u.id).length}</dd></dl></div>
       ${D.shops.filter(s => s.owner === u.id).length ? `<h3>Ses commerces</h3><div class="row">${D.shops.filter(s => s.owner === u.id).map(s => `<button class="btn s" data-open="shop" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>` : ''}
       ${u.role === 'client' ? `<h3>Réservations</h3>${mini(D.res.filter(r => r.userId === u.id).sort((a, b) => b.created - a.created).slice(0, 40))}` : ''}<h3>Historique</h3>${logHtml(hist([u.id], [u.email]))}`;
   },
@@ -352,11 +352,13 @@ async function regLook(s) {
 const LIST = {shop:'shops', user:'users', offer:'offers', res:'res'};
 let back0 = null;
 function openD(kind, id) { const x = by(LIST[kind], id); if (!x) { toast('Cette fiche n\'existe plus.'); return; } if (!ui.open) back0 = document.activeElement; ui.open = [kind, id]; drawD(); $('#drawer').scrollTop = 0; $('#drawer').focus({preventScroll:true}); }
+/* La preuve d'acceptation des conditions, gardée par la base */
+const accs = {}; async function accordLook(id) { const put = () => { const e = $('#accord'); if (e && ui.open && ui.open[1] === id && accs[id]) e.textContent = accs[id]; }; put(); if (accs[id] || !NET.on) return; try { const p = await NET.call('vd_accord', {who:id}); accs[id] = p ? `${at(Date.parse(p.at))}, version du ${dfr(p.version)}` : 'Compte créé avant la charte'; } catch (e) { accs[id] = ''; } put(); }
 function closeD() { ui.open = null; $('#drawer').hidden = $('#veil').hidden = true; if (dm) { dm.remove(); dm = null; } if (back0 && back0.isConnected) back0.focus(); }
 function drawD() {
   if (!ui.open) return; const [k, id] = ui.open, x = by(LIST[k], id); if (!x) return closeD();
   if (dm) { dm.remove(); dm = null; }
-  $('#drawer').innerHTML = DR[k](x); $('#drawer').hidden = $('#veil').hidden = false; if (k === 'shop') { mapD(); regLook(x); }
+  $('#drawer').innerHTML = DR[k](x); $('#drawer').hidden = $('#veil').hidden = false; if (k === 'shop') { mapD(); regLook(x); } if (k === 'user') accordLook(x.id);
 }
 let leaf; const leaflet = () => leaf = leaf || new Promise((ok, ko) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; c.integrity = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H'; c.crossOrigin = 'anonymous'; document.head.append(c); const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; s.integrity = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => { leaf = null; ko(); }; document.head.append(s); });
 async function mapD() {

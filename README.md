@@ -78,6 +78,7 @@ Ce qui part tout seul : confirmation de réservation avec le ticket, rappel avan
    Enfin, colle `supabase/ajout-fraicheur.sql`, **Run** : résultat attendu « Base à jour, version 5.0 ». Il ajoute la date limite des produits, les boucheries et épiceries, la question avant la fermeture, les sauvegardes et la limite des comptes tout neufs. 
    Ensuite `supabase/ajout-jardin.sql` (5.2), `supabase/ajout-roles.sql` (5.3), puis `supabase/ajout-commission.sql` : la commission passe à 20 % partout, résultat attendu « Base à jour, commission à 20 % ».
    En dernier `supabase/ajout-google.sql` : l'administration demande le mot de passe même après une connexion Google, résultat attendu « Base à jour, version 5.9 ».
+   Puis `supabase/ajout-charte.sql` : la base garde la preuve que chacun a accepté les conditions, résultat attendu « Base à jour, version 6.0 ».
 2. **Brevo** : crée un compte, valide l'adresse d'envoi, puis crée une clé API et une clé SMTP. L'offre gratuite s'arrête à 300 e-mails par jour.
 3. **Edge Functions > Secrets** : ajoute `BREVO_KEY` (la clé API) et `MAIL_FROM` (l'adresse validée). Jamais dans le code ni dans `config.js`.
 4. **Edge Functions > notif** : remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**.
@@ -102,6 +103,10 @@ Avec une adresse Gmail comme expéditeur, beaucoup de messages finissent en ind�
 3. **Supabase > Authentication > Sign In / Providers > Google** : activer, coller l'identifiant et le code secret. Le secret ne va nulle part ailleurs.
 
 Le bouton apparaît tout seul dans l'app et sur le site. Au changement de nom de domaine, refaire les points 1 et 2 avec la nouvelle adresse.
+
+## Changer les conditions d'utilisation
+
+La version acceptée est la date écrite en haut de `conditions.html`. Si le texte change : change cette date, et la même dans `CHARTE` au début de `entree.js` (les contrôles vérifient qu'elles vont ensemble). L'ancien texte reste dans l'historique du dépôt : c'est lui qui prouve ce que chacun a accepté. Les comptes existants ne sont pas réinterrogés : préviens-les par un message.
 
 ## Protection contre les robots
 

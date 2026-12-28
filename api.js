@@ -72,7 +72,7 @@ window.VDNET = (() => {
   /* Mot de passe redonné pour l'administration : une session toute neuve remplace l'ancienne */
   async function relog(password) { const old = auth && auth.at; await signIn(auth.email, password); if (old) try { await http('/auth/v1/logout?scope=local', {}, {token:old}); } catch (e) {} }
   /* Renvoie la session, ou null si un code doit être confirmé par e-mail */
-  const signUp = async (email, password, name, role) => keep(await http('/auth/v1/signup', {email, password, data:{name, role, cgu:new Date().toISOString()}, ...await human()}));
+  const signUp = async (email, password, name, role, charte) => keep(await http('/auth/v1/signup', {email, password, data:{name, role, charte, cgu:new Date().toISOString()}, ...await human()}));
   const verify = async (email, code, type) => keep(await http('/auth/v1/verify', {email, token:code, type}));
   const recover = async email => http('/auth/v1/recover', {email, ...await human()});
   const resend = async email => http('/auth/v1/resend', {email, type:'signup', ...await human()});
@@ -102,7 +102,7 @@ window.VDNET = (() => {
      Le bouton n'apparaît que si Google est activé dans Supabase. Le retour se fait avec un code à usage unique (PKCE) : aucun jeton dans l'adresse. */
   const GK = 'voisidrop.gg', GN = 'voisidrop.gg.note', b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const GBAD = 'La connexion avec Google n\'a pas marché. Réessaie.';
-  let gOn = on && !!get(GK + '.on'), gBack = null, gNote = '';
+  let gOn = on && !!get(GK + '.on'), gBack = null, gNote = '', gHold = null;
   try { gNote = sessionStorage.getItem(GN) || ''; sessionStorage.removeItem(GN); } catch (e) {}
   /* Répond « true » si la réponse a changé : la fenêtre de connexion se redessine alors */
   const gAsk = async () => { if (!on) return false; try { const j = await http('/auth/v1/settings', undefined, {method:'GET'}), v = !!((j || {}).external || {}).google, ch = v !== gOn; gOn = v; put(GK + '.on', v || null); return ch; } catch (e) { return false; } };
@@ -122,14 +122,18 @@ window.VDNET = (() => {
       else gBack = (async () => {
         try {
           const j = await http('/auth/v1/token?grant_type=pkce', {auth_code:code, code_verifier:k.v}); if (!j || !j.access_token) throw 0;
-          /* Premier passage : la base crée le compte avec le prénom seulement, jamais le nom de famille */
+          /* Premier passage : rien n'est créé tant que la charte n'est pas acceptée. Ensuite, on ne la redemande plus. */
           const m = (j.user || {}).user_metadata || {};
-          if (!m.cgu) await http('/auth/v1/user', {data:{name:String(m.name || m.full_name || '').trim().split(/\s+/)[0].slice(0, 40), role:k.role, cgu:new Date().toISOString()}}, {method:'PUT', token:j.access_token});
-          keep(j); end('');
+          if (m.cgu) { keep(j); return end(''); }
+          gHold = {j, role:k.role, back:k.back, name:String(m.name || m.full_name || '').trim().split(/\s+/)[0].slice(0, 40)}; return gHold;
         } catch (e) { end(e && e.code === 'net' ? e.message : GBAD); }
       })();
     }
   }
+
+  /* La charte vient d'être acceptée : la base crée le compte avec le prénom seulement, jamais le nom de famille */
+  async function gAccept(charte) { const g = gHold; if (!g) throw new Err(GBAD, 'google'); await http('/auth/v1/user', {data:{name:g.name, role:g.role, charte, cgu:new Date().toISOString()}}, {method:'PUT', token:g.j.access_token}); keep(g.j); gHold = null; }
+  const gDrop = () => { gHold = null; };
 
   /* ---------- Différences entre la base et l'app, traduites en actions ---------- */
   const LISTS = ['shops', 'offers', 'res', 'reviews', 'issues', 'scheds', 'users'];
@@ -311,7 +315,7 @@ window.VDNET = (() => {
   }
   const mode = m => { put(MK, m === 'demo' ? 'demo' : null); location.reload(); };
   const deleteMe = async () => { await rpc('vd_delete_me'); signedOut(); };
-  return {google, gAsk, get gOn() { return gOn; }, get gBack() { return gBack; }, get gNote() { const n = gNote; gNote = ''; return n; }, get nopw() { return !!(auth && auth.nopw); }, on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
+  return {google, gAccept, gDrop, gAsk, get gOn() { return gOn; }, get gBack() { return gBack; }, get gNote() { const n = gNote; gNote = ''; return n; }, get nopw() { return !!(auth && auth.nopw); }, on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
 
 /* Recherche par produit, la même dans l'app et sur le site : sans accents, début de mot, et « pain » trouve aussi les baguettes */

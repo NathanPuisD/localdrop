@@ -3,7 +3,7 @@ import {readFileSync, existsSync, readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 let n = 0; const bad = [], ok = (v, m) => { n++; if (!v) bad.push(m); }, rd = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'jardin.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
+const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'jardin.js', 'entree.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
 for (const f of JS) { try { execFileSync('node', ['--check', new URL('../' + f, import.meta.url).pathname], {stdio:'pipe'}); ok(1); } catch (e) { ok(0, `${f} : ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); } }
 
 /* Une seule version partout, sinon les téléphones ne se mettent pas à jour */
@@ -19,6 +19,11 @@ for (const f of [...JS, 'index.html', 'site/index.html', 'supabase/functions/not
 const D = {}; for (const l of ['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar']) vm.runInNewContext(rd(`site/lang/${l}.js`), {VOISI_SITE: d => { D[l] = d; }});
 for (const l in D) { const miss = Object.keys(D.en).filter(k => !(k in D[l])), more = Object.keys(D[l]).filter(k => !(k in D.en)); ok(!miss.length, `${l} : ${miss.length} textes manquants, ex. « ${miss[0]} »`); ok(!more.length, `${l} : ${more.length} textes en trop, ex. « ${more[0]} »`);
   const hole = Object.entries(D[l]).filter(([k, v]) => !v || (k.match(/\{\*?\}/g) || []).length < (v.match(/\{[t\d]?\}/g) || []).length); ok(!hole.length, `${l} : trous différents, ex. « ${hole[0]} »`); }
+
+/* L'entrée : dix langues, mêmes trous, et la version de la charte est celle écrite dans conditions.html */
+{ const w = {VDNET:{}, CAROTTE:{}}; w.window = w; vm.runInNewContext(rd('entree.js'), w); const {FR, TX, CHARTE} = w.ENTREE, H = s => (s.match(/\{\w\}|\[/g) || []).sort().join();
+  for (const l in TX) { ok(TX[l].length === FR.length, `entree.js, ${l} : ${TX[l].length} textes au lieu de ${FR.length}`); ok(!TX[l].some((x, i) => H(x) !== H(FR[i])), `entree.js, ${l} : trous différents`); }
+  const d = new Date(CHARTE + 'T12:00').toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'}); ok(rd('conditions.html').includes(`du ${d}`), `conditions.html ne porte pas la date de la charte (${d})`); }
 
 /* E-mails : chaque sorte se compose, sans « undefined » et sans laisser passer de code HTML */
 const src = rd('supabase/functions/notif/index.ts').replace('Deno.serve(', 'globalThis.serve = (') + '\nglobalThis.T = {MAIL, compose};', cx = vm.createContext({Deno:{env:{get:() => ''}}, TextEncoder, URL, crypto, console, AbortSignal, Response, btoa, atob}); vm.runInContext(src, cx);

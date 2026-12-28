@@ -278,66 +278,25 @@ const fld = (id, l, at, hint) => { const pw = at.includes('type="password"'); re
 function authDlg(want, role = 'client', next) {
   ui.auth = {want, role, next, step:want, mail:(ui.auth || {}).mail || ''};
   if (DEMO) return dlg(`<h2>Démo du site</h2><p style="margin:10px 0 18px">Choisis un compte d'exemple. Rien n'est envoyé, tout reste dans ce navigateur.</p><div class="row"><button class="b" data-as="d-cli">Camille, cliente</button><button class="b s" data-as="d-pro">Karim, boulanger</button><button class="b s" data-as="d-emp">Sofia, son employée</button></div>`);
-  authForm();
+  const u = NET.user; if (u && !me()) return;
+  entree(want === 'login' ? {step:'mail', mode:'login'} : role === 'merchant' ? {step:'mail', mode:'pro'} : {step:'home'});
 }
-const GG = '<svg width="20" height="20" style="margin-right:10px" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.4 9.1 5.4 12 5.4z"/></svg>';
-const ggBtn = () => NET.gOn ? `<button type="button" class="b s" data-google style="width:100%;margin-top:14px">${GG}Continuer avec Google</button><p class="m" style="font-size:14px;margin-top:8px"><span>Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.</span> <a href="../confidentialite.html" target="_blank">Lire la page confidentialité</a> · <a href="../conditions.html" target="_blank">Conditions d'utilisation</a></p>` : '';
-function authForm(note) {
-  const a = ui.auth, pro = a.role === 'merchant', mail = fld('a-mail', 'E-mail', `type="email" autocomplete="email" inputmode="email" value="${esc(a.mail)}"`), npw = l => fld('a-pw', l, 'type="password" autocomplete="new-password"', '8 caractères au moins.');
-  const V = {
-    login: () => ['Se connecter', 'Avec le même compte que dans l\'app.', mail + fld('a-pw', 'Mot de passe', 'type="password" autocomplete="current-password"') + '<button type="button" class="ln" data-forgot style="justify-self:start">Mot de passe oublié ?</button>', 'Se connecter', `<button class="ln" data-signup="${pro ? 'merchant' : 'client'}">Créer un compte</button>`],
-    signup: () => [pro ? 'Inscrire ton commerce' : 'Créer ton compte', pro ? 'D\'abord ton compte, puis le formulaire. Déjà client ? Connecte-toi, le même compte suffit.' : 'Il marchera aussi dans l\'app.', fld('a-name', pro ? 'Ton prénom' : 'Prénom', 'autocomplete="given-name" maxlength="40"') + mail + npw('Mot de passe') + `<div class="fld"><label class="ck" style="align-items:flex-start"><input type="checkbox" id="a-ok" aria-describedby="a-ok-e"><span>J'accepte que mes données servent à faire fonctionner Hopdurab.</span></label><p class="err" id="a-ok-e" role="alert"></p><a href="../confidentialite.html" target="_blank" style="font-size:14px">Lire la page confidentialité</a></div>`, 'Créer mon compte', '<button class="ln" data-login>J\'ai déjà un compte</button>'],
-    forgot: () => ['Mot de passe oublié', 'On t\'envoie un code pour en choisir un nouveau.', mail, 'Recevoir un code', '<button class="ln" data-login>Retour à la connexion</button>'],
-    code: () => ['Regarde tes e-mails', a.kind === 'recovery' ? 'Si un compte existe avec cette adresse, un code vient de partir.' : 'On t\'a envoyé un code pour confirmer ton adresse.', `<p data-nt><b>${esc(a.mail)}</b></p>` + fld('a-code', 'Code', 'inputmode="numeric" autocomplete="one-time-code" maxlength="12"', 'Rien reçu ? Regarde aussi dans les indésirables.'), 'Confirmer', '<button class="ln" data-resend>Renvoyer le code</button><button class="ln" data-mail>Changer d\'e-mail</button>'],
-    newpw: () => ['Choisis un nouveau mot de passe', 'Il servira sur le site et dans l\'app.', npw('Nouveau mot de passe'), 'Enregistrer', '']
-  }[a.step]();
-  dlg(`<h2>${V[0]}</h2><p class="m" style="margin:6px 0 18px">${V[1]}</p><form data-f="auth" class="stack" style="gap:16px" novalidate>${V[2]}<p class="err" id="aErr" role="alert">${esc(note || '')}</p><button class="b" data-go>${V[3]}</button></form>${a.step === 'login' || a.step === 'signup' ? `<div id="ggz">${ggBtn()}</div>` : ''}${V[4] ? `<div class="row sp" style="margin-top:16px">${V[4]}</div>` : ''}`);
-  const i = [...document.querySelectorAll('#dlg input:not([type=checkbox])')].find(x => !x.value); if (i) i.focus(); if (a.step === 'code') codeWait();
-}
-/* Un nouveau code au plus toutes les 60 secondes */
-function codeWait() { const b = $('[data-resend]'), n = Math.ceil(((ui.auth || {}).again - Date.now()) / 1000); if (!b) return; b.disabled = n > 0; b.textContent = n > 0 ? `Renvoyer le code dans ${n} s` : 'Renvoyer le code'; if (n > 0) setTimeout(codeWait, 1000); }
+/* En ligne : l'entrée commune avec l'app (entree.js), en plein écran */
+const entreeBox = () => { let d = $('#entree'); if (!d) { d = document.createElement('dialog'); d.id = 'entree'; d.setAttribute('aria-label', 'Connexion'); d.addEventListener('close', () => ENTREE.hide()); d.addEventListener('cancel', () => NET.gDrop()); document.body.append(d); } return d; };
+const enCfg = {lang:() => VDL.code, tr:m => VDL.t(m), base:'../', logo:MARK.replace('class="mark"', 'class="mark lg0"'), rate:() => Math.round(src().settings.commission * 1000) / 10, close:() => entreeBox().close(), done:() => afterAuth(),
+  back:role => { const a = ui.auth || {}; return a.next ? '#/offre/' + encodeURIComponent(a.next.id) : role === 'merchant' ? '#/pro' : location.hash; }};
+function entree(o) { const d = entreeBox(); closeDlg(); if (!d.open) d.showModal(); ENTREE.show(d, enCfg, {focus:true, ...o}); }
 const authBad = (id, m) => { const e = $(`#${id}-e`), i = $('#' + id); if (!e) return ($('#aErr') || {}).textContent = m; e.textContent = m; i.setAttribute('aria-invalid', 'true'); };
 const authOkay = t => { const e = $(`#${t.id}-e`); if (e) e.textContent = ''; t.removeAttribute('aria-invalid'); const g = $('#aErr'); if (g) g.textContent = ''; };
-const toCode = (kind, note, wait = 60000) => { Object.assign(ui.auth, {step:'code', kind, again:Date.now() + wait}); authForm(note); };
 function authClick(d, t) {
-  const a = ui.auth;
   if (d.eye) { const i = $('#' + d.eye), on = i.type === 'password'; i.type = on ? 'text' : 'password'; t.textContent = on ? 'Cacher' : 'Voir'; t.setAttribute('aria-pressed', on); t.setAttribute('aria-label', on ? 'Cacher le mot de passe' : 'Voir le mot de passe'); i.focus(); return true; }
-  if (!a) return false;
-  if ('google' in d) { t.disabled = true; NET.google(a.role, a.next ? '#/offre/' + encodeURIComponent(a.next.id) : a.role === 'merchant' ? '#/pro' : location.hash); return true; }
-  if ('forgot' in d) { a.mail = $('#a-mail').value.trim(); a.step = 'forgot'; authForm(); return true; }
-  if ('mail' in d) { a.step = a.kind === 'recovery' ? 'forgot' : a.want; authForm(); return true; }
-  if ('resend' in d) { t.disabled = true; (a.kind === 'recovery' ? NET.recover(a.mail) : NET.resend(a.mail)).then(() => { a.again = Date.now() + 60000; toast('Nouveau code envoyé.'); }, e => { const g = $('#aErr'); if (g) g.textContent = e.message; }).finally(codeWait); return true; }
   return false;
 }
 async function afterAuth() {
   const a = ui.auth || {}; await NET.sync(true); const u = me(); if (!u) throw new Error(netMsg || 'Ton compte ne se charge pas. Réessaie dans un instant.');
-  closeDlg(); toast('Bonjour ' + u.name);
+  closeDlg(); if (entreeBox().open) entreeBox().close(); toast('Bonjour ' + u.name);
   if (a.next && !myShops().some(x => x.id === (src().offers.find(o => o.id === a.next.id) || {}).shopId)) return offerDlg(a.next.id, a.next.n, a.next.more);
   if (a.role === 'merchant' || u.role === 'merchant' && !myShops().length) location.hash = '#/pro'; paint();
-}
-async function authSubmit(f) {
-  const a = ui.auth, btn = f.querySelector('[data-go]'), v = id => ($('#' + id) || {value:''}).value, bad = [], no = (id, m) => { bad.push(id); authBad(id, m); };
-  f.querySelectorAll('input').forEach(authOkay);
-  if ($('#a-name') && !v('a-name').trim()) no('a-name', 'Écris ton prénom.');
-  if ($('#a-mail')) { a.mail = v('a-mail').trim().toLowerCase(); if (!a.mail) no('a-mail', 'Écris ton e-mail.'); else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(a.mail)) no('a-mail', 'Cette adresse n\'est pas complète. Exemple : nom@mail.fr'); }
-  const pw = v('a-pw'), code = v('a-code').replace(/\s/g, '');
-  if ($('#a-pw') && (a.step === 'login' ? !pw : pw.length < 8)) no('a-pw', a.step === 'login' ? 'Écris ton mot de passe.' : 'Il faut au moins 8 caractères.');
-  if ($('#a-ok') && !$('#a-ok').checked) no('a-ok', 'Coche cette case pour créer ton compte.');
-  if ($('#a-code') && !code) no('a-code', 'Écris le code reçu par e-mail.');
-  if (bad.length) return $('#' + bad[0]).focus();
-  btn.disabled = true;
-  try {
-    if (a.step === 'login') await NET.signIn(a.mail, pw);
-    else if (a.step === 'signup') { if (!await NET.signUp(a.mail, pw, v('a-name').trim(), a.role)) return toCode('signup'); }
-    else if (a.step === 'forgot') { await NET.recover(a.mail); return toCode('recovery'); }
-    else if (a.step === 'code') { await NET.verify(a.mail, code, a.kind); if (a.kind === 'recovery') { a.step = 'newpw'; return authForm(); } }
-    else { await NET.setPw(pw); await afterAuth(); return toast('Mot de passe modifié.'); }
-    await afterAuth();
-  } catch (e) {
-    if (e.code === 'email_not_confirmed') return toCode('signup', e.message, 0);
-    const id = {invalid_credentials:'a-pw', weak_password:'a-pw', same_password:'a-pw', user_already_exists:'a-mail', email_exists:'a-mail', email_address_invalid:'a-mail', otp_expired:'a-code'}[e.code];
-    if (id && $('#' + id)) { authBad(id, e.message); $('#' + id).focus(); } else if ($('#aErr')) $('#aErr').textContent = e.message;
-  } finally { if (btn.isConnected) btn.disabled = false; }
 }
 function receipt(id) {
   const r = D.res.find(x => x.id === id), s = D.shops.find(x => x.id === r.shopId) || {name:'Commerce', addr:''};
@@ -424,8 +383,7 @@ document.addEventListener('submit', async e => {
     if (q && (q !== ui.posName || !ui.pos)) { b.disabled = true; try { const r = await geocode(q); setPos(r.pos, r.name); } catch (x) { $('#qErr').textContent = x.message; return; } finally { b.disabled = false; } }
     if (!q && ui.pos) { ui.pos = null; ui.posName = ''; keepPos(); if (maps.offres) maps.offres.fit = false; }
     document.activeElement.blur(); if (ui.page === 'offres') paint(true); else location.hash = '#/offres';
-  } else if (k === 'auth') authSubmit(f);
-  else if (k === 'prof') { document.activeElement.blur(); go(b, {o:'me', p:{name:$('#p-name').value.trim(), quarter:$('#p-quarter').value.trim()}}, 'Profil enregistré.'); }
+  } else if (k === 'prof') { document.activeElement.blur(); go(b, {o:'me', p:{name:$('#p-name').value.trim(), quarter:$('#p-quarter').value.trim()}}, 'Profil enregistré.'); }
   else if (k === 'rate') { const id = f.dataset.id; if (await go(b, {o:'review', id:uid(), p:{resId:id, stars:+$('#r-s').value, tags:[], text:$('#r-t').value.trim()}}, 'Merci, ton avis est publié.')) closeDlg(); }
   else if (window.compteSubmit && compteSubmit(k, f, b)) return;
   else if (window.suiteSubmit && suiteSubmit(k, f, b)) return;
@@ -445,7 +403,6 @@ document.addEventListener('input', e => {
   if (t.id === 'fat') { ui.f.at = t.value; return ui.page === 'offres' && drawList(); }
   if (t.id === 'sort') { ui.f.sort = t.value; return drawList(); }
   if (t.dataset.calc) { const c = ui.calc; c[t.dataset.calc] = +t.value; c.k = ''; $$('[data-pre]').forEach(x => x.setAttribute('aria-pressed', false)); $(`#c-${t.dataset.calc}L`).textContent = t.dataset.calc === 'p' ? eur(c.p) : c[t.dataset.calc]; $('#cNet').textContent = eur(calc().net); return; }
-  if (t.closest('[data-f=auth]')) return authOkay(t);
   if (window.compteInput && compteInput(t)) return;
   if (window.suiteInput && suiteInput(t)) return;
   if (window.plusInput && plusInput(t)) return;
@@ -477,7 +434,8 @@ function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vd === 'inbox') location.hash = '#/compte/msg'; });
   if (DEMO) { addEventListener('storage', e => { if (e.key === DEMO_KEY && e.newValue) { D = JSON.parse(e.newValue).D; paint(); } }); setInterval(() => paint(), 60000); return; }
   NET.start({state:() => D, applied:() => { netMsg = ''; const s = JSON.stringify([D.shops, D.offers, D.res, D.reviews, D.issues, D.scheds, D.users, D.settings, D.weekly, D.abos, D.losses, D.fid, Object.keys(D.photos || {}).length]); if (s !== dSig) { dSig = s; paint(); } }, refused:l => toast(l[0].msg), status:chrome, failed:e => { netMsg = e.code === 'net' ? '' : e.message; if (!me()) paint(); }, out:m => { D = blank(); dSig = ''; pull(); paint(true); if (m) toast(m); }});
-  if (!NET.gBack) { const n = NET.gNote; if (n) toast(n); if (!NET.user) NET.gAsk().then(ch => { if (ch && $('#ggz')) $('#ggz').innerHTML = ggBtn(); }); }
+  if (!NET.gBack) { const n = NET.gNote; if (n) toast(n); if (!NET.user) NET.gAsk().then(ch => { if (ch && ENTREE.step) ENTREE.draw(); }); if (NET.link === 'recovery') entree({step:'newpw', mode:'login', mail:(NET.user || {}).email}); }
+  else NET.gBack.then(g => { if (!g) return; ui.auth = {role:g.role}; if (g.back) location.hash = g.back; entree({step:'rules', mode:'google', role:g.role, name:g.name}); });
   pull(); setInterval(() => { if (!document.hidden) { pull(); paint(); } }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
   /* Connecté ou déconnecté dans l'app, dans un autre onglet */
   addEventListener('storage', e => { if (e.key === 'voisidrop.auth' && e.newValue && !NET.user) location.reload(); });

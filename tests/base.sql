@@ -249,4 +249,15 @@ do $$ declare f text; begin
   assert has_function_privilege('anon', 'public.vd_public()', 'execute'), 'le site ne peut pas lire les offres';
   assert not has_schema_privilege('anon', 'vd', 'usage') and not has_schema_privilege('authenticated', 'vd', 'usage'), 'schéma privé ouvert';
 end $$;
+-- 6.0 : la charte est acceptée une fois, à la création du compte. La base garde la preuve.
+do $$ declare r jsonb; z uuid := '00000000-0000-0000-0000-0000000000e1'; y uuid := '00000000-0000-0000-0000-0000000000e2'; begin
+  insert into auth.users (id, email, raw_user_meta_data) values (z, 'lou@x.fr', '{"name":"Lou","charte":"2026-12-28"}'), (y, 'max@x.fr', '{"name":"Max","charte":"n''importe quoi"}');
+  perform set_config('t.uid', z::text, false); perform vd.me(); r := public.vd_accord();
+  assert r ->> 'version' = '2026-12-28' and (r ->> 'at')::timestamptz > now() - interval '1 minute' and r ->> 'role' = 'client', 'preuve absente : ' || coalesce(r::text, 'rien');
+  perform vd.me(); assert (select count(*) from vd.accords where user_id = z) = 1, 'preuve en double';
+  perform set_config('t.uid', y::text, false); perform vd.me(); assert public.vd_accord() is null, 'fausse version gardée';
+  begin perform public.vd_accord(z); assert false, 'un client lit la preuve d''un autre'; exception when raise_exception then null; end;
+  assert vd.save_all() -> 'tables' -> 'accords' @> '[{"version":"2026-12-28"}]', 'preuve absente de la sauvegarde';
+  delete from vd.users where id = z; assert not exists (select 1 from vd.accords where user_id = z), 'preuve gardée après suppression';
+end $$;
 select 'BASE OK';

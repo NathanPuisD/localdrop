@@ -142,32 +142,45 @@ async def robot(b, errs):
         ck('anti-robot ' + ('activé' if cle else 'coupé'), x == ('jeton-ok' if cle else None), x); await g.context.close()
 
 async def google(b, errs):
-    """Connexion avec Google : bouton seulement si la base l'autorise, retour par code, prénom seul gardé"""
-    for page_, ouvre in (('index.html?app', None), ('site/index.html', "authDlg('signup','merchant')")):
-        for ouvert in (False, True):
-            g = await page(b, 390, 844, errs); W = g.wait_for_timeout; vu = {}
-            async def su(r):
-                u = r.request.url; h = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'}
-                if '/authorize?' in u: vu['go'] = u; return await r.fulfill(body='ok', content_type='text/html')
-                if '/settings' in u: return await r.fulfill(json={'external': {'google': ouvert}}, headers=h)
-                if 'grant_type=pkce' in u and r.request.method == 'POST': vu['code'] = r.request.post_data_json; return await r.fulfill(json={'access_token': 'at', 'refresh_token': 'rt', 'expires_in': 3600, 'user': {'id': 'u-g', 'email': 'zoe@gmail.com', 'app_metadata': {'providers': ['google']}, 'user_metadata': {'name': 'Zoé Martin'}}}, headers=h)
-                if u.endswith('/auth/v1/user') and r.request.method == 'PUT': vu['moi'] = r.request.post_data_json
-                await r.fulfill(json={}, headers=h)
-            async def conf(r): await r.fulfill(body="window.VD_CONFIG={url:'https://ihtflfmzudcapspaaisy.supabase.co',key:'sb_publishable_x',robot:''}", content_type='text/javascript')
-            await g.route('**/config.js*', conf); await g.route('https://ihtflfmzudcapspaaisy.supabase.co/**', su); await g.goto(BASE + page_); await W(5000 if not ouvre else 1200)
-            if ouvre: await g.evaluate(ouvre); await W(300)
-            else:
-                p = g.get_by_text('Passer', exact=True)
-                if await p.count() and await p.first.is_visible(): await p.first.click(); await W(500)
-            sel = '[data-google]' if ouvre else '[data-a=google]'; nom = ('site' if ouvre else 'app') + ' : Google '
-            if not ouvert: ck(nom + 'caché tant qu\'il est coupé', await g.locator(sel).count() == 0); await g.context.close(); continue
-            await g.locator(sel).scroll_into_view_if_needed(); await g.screenshot(path=f"/tmp/gg-{'site' if ouvre else 'app'}.png"); await g.click(sel); await W(600)
-            ck(nom + 'part avec un code protégé', 'code_challenge_method=s256' in vu.get('go', '') and 'provider=google' in vu['go'])
-            await g.goto(BASE + page_.split('?')[0] + '?code=abc'); await W(1800); a = await g.evaluate("JSON.parse(localStorage.getItem('voisidrop.auth'))")
-            ck(nom + 'connecté au retour', a and a['id'] == 'u-g' and a['nopw'] and 'code=' not in g.url and len(vu['code']['code_verifier']) >= 43, g.url)
-            ck(nom + 'garde le prénom seul', vu.get('moi', {}).get('data', {}).get('name') == 'Zoé' and vu['moi']['data']['role'] == ('merchant' if ouvre else 'client') and vu['moi']['data']['cgu'], vu.get('moi'))
-            await g.evaluate("localStorage.removeItem('voisidrop.auth');localStorage.setItem('voisidrop.gg',JSON.stringify({v:'x',role:'client',back:'',t:Date.now()}))"); await g.goto(BASE + page_.split('?')[0] + '?error=access_denied'); await W(5000 if not ouvre else 1200)
-            ck(nom + 'annulé : c\'est dit', 'Google annulée' in await g.evaluate('document.body.textContent')); await g.context.close()
+    """Entrée en ligne, app et site, téléphone et PC : compte par e-mail, charte une seule fois, retour sans charte, Google"""
+    for page_, w in (('index.html?app', 390), ('site/index.html', 390), ('site/index.html', 1366)):
+        app = 'app' in page_; nom = ('app' if app else 'site') + f' {w} : '; vu = {}; etat = {'google': False, 'cgu': False, 'pris': False}
+        c = await b.new_context(viewport={'width': w, 'height': 844}, locale='fr-FR', timezone_id='Europe/Paris'); await c.route('**/*', rt)
+        async def su(r):
+            u = r.request.url; h = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'}; post = r.request.method == 'POST'
+            ses = lambda m: {'access_token': 'at', 'refresh_token': 'rt', 'expires_in': 3600, 'user': {'id': 'u-g', 'email': 'zoe@mail.fr', 'app_metadata': {'providers': ['google']}, 'user_metadata': m}}
+            if '/authorize?' in u: vu['go'] = u; return await r.fulfill(body='ok', content_type='text/html')
+            if '/settings' in u: return await r.fulfill(json={'external': {'google': etat['google']}}, headers=h)
+            if '/signup' in u and post:
+                if etat['pris']: return await r.fulfill(status=422, json={'error_code': 'user_already_exists'}, headers=h)
+                vu['signup'] = r.request.post_data_json; return await r.fulfill(json=ses({}), headers=h)
+            if 'grant_type=password' in u and post: vu['login'] = r.request.post_data_json; return await r.fulfill(json=ses({'cgu': 'x'}), headers=h)
+            if 'grant_type=pkce' in u and post: vu['code'] = r.request.post_data_json; return await r.fulfill(json=ses({'name': 'Zoé Martin', **({'cgu': 'x'} if etat['cgu'] else {})}), headers=h)
+            if u.endswith('/auth/v1/user') and r.request.method == 'PUT': vu['moi'] = r.request.post_data_json
+            if 'vd_public' in u: return await r.fulfill(json=None, headers=h)
+            await r.fulfill(json={}, headers=h)
+        async def conf(r): await r.fulfill(body="window.VD_CONFIG={url:'https://ihtflfmzudcapspaaisy.supabase.co',key:'sb_publishable_x',robot:''}", content_type='text/javascript')
+        await c.route('**/config.js*', conf); await c.route('https://ihtflfmzudcapspaaisy.supabase.co/**', su); g = await c.new_page(); g.on('pageerror', lambda e: errs.append(str(e))); W = g.wait_for_timeout; E = g.evaluate
+        titre = lambda: g.inner_text('.en h1')
+        async def ouvre(q='signup'):
+            await E("localStorage.removeItem('voisidrop.auth')"); await g.goto('about:blank'); await g.goto(BASE + page_); await W(6000 if app else 1200); p = g.get_by_text('Passer', exact=True)
+            if app and await p.count() and await p.first.is_visible(): await p.first.click(); await W(500)
+            if not app: await E(f"authDlg('{q}','client')"); await W(300)
+        await g.goto(BASE + page_); await W(500); await ouvre()
+        ck(nom + 'Google caché tant qu\'il est coupé', await g.locator('.en [data-en=google]').count() == 0 and 'du rab' in await titre()); await g.screenshot(path=f"/tmp/en-{'app' if app else 'site'}{w}-0.png")
+        await g.click('.en [data-en=new]'); await g.keyboard.press('Enter'); await W(100); ck(nom + 'case vide', 'Écris ton e-mail' in await g.inner_text('.en-o')); await g.fill('#en-m', 'zoe.mail.fr'); await g.keyboard.press('Enter'); await W(100); ck(nom + 'il manque le @', '@' in await g.inner_text('.en-o'))
+        await g.fill('#en-m', 'Zoe@mail.fr'); await g.keyboard.press('Enter'); await g.fill('#en-n', 'Zoé'); await g.keyboard.press('Enter'); ck(nom + 'le prénom revient', 'Zoé' in await titre()); await g.fill('#en-p', 'court'); await W(700); ck(nom + 'compte les caractères', '3' in await g.inner_text('.en-o')); await g.screenshot(path=f"/tmp/en-{'app' if app else 'site'}{w}-1.png")
+        await g.keyboard.press('Enter'); await W(100); ck(nom + 'mot de passe trop court', await g.locator('#en-p').count() == 1); await g.fill('#en-p', 'motdepasse'); await g.click('.en-g .bt'); await W(700)
+        ck(nom + 'bouton centré', await E("(()=>{const r=document.querySelector('.en-g .bt').getBoundingClientRect();return Math.abs(r.left-(innerWidth-r.right))<3})()")); ck(nom + 'rien ne dépasse', await E("(()=>{const x=document.querySelector('.en'),b=x.querySelector('.en-b');return x.scrollWidth<=innerWidth&&b.scrollWidth<=b.clientWidth&&b.scrollHeight<=b.clientHeight+1})()")); await g.screenshot(path=f"/tmp/en-{'app' if app else 'site'}{w}-2.png")
+        await g.click('.en-g .bt', force=True); await W(200); ck(nom + 'charte obligatoire', 'signup' not in vu and 'Coche' in await g.inner_text('.en-g')); await g.check('#en-ok'); await g.click('.en-g .bt'); await W(900)
+        d = vu.get('signup', {}).get('data', {}); ck(nom + 'compte créé avec la preuve', d.get('charte') == await E('ENTREE.CHARTE') and d.get('name') == 'Zoé' and d.get('role') == 'client' and vu['signup']['email'] == 'zoe@mail.fr' and 'Zoé' in await titre(), vu.get('signup')); await g.screenshot(path=f"/tmp/en-{'app' if app else 'site'}{w}-3.png")
+        etat['pris'] = True; await ouvre(); await g.click('.en [data-en=new]'); await g.fill('#en-m', 'zoe@mail.fr'); await g.keyboard.press('Enter'); await g.fill('#en-n', 'Zoé'); await g.keyboard.press('Enter'); await g.fill('#en-p', 'motdepasse'); await g.keyboard.press('Enter'); await g.check('#en-ok'); await g.click('.en-g .bt'); await W(400)
+        ck(nom + 'e-mail déjà pris : on se connecte', 'déjà un compte' in await g.inner_text('.en-o')); await g.fill('#en-p', 'motdepasse'); await g.keyboard.press('Enter'); await W(600); ck(nom + 'se reconnecter sans la charte', vu.get('login', {}).get('email') == 'zoe@mail.fr' and await g.locator('#en-ok').count() == 0)
+        etat['google'] = True; await ouvre(); await W(400); await g.click('.en [data-en=google]'); await W(600); ck(nom + 'Google part avec un code protégé', 'code_challenge_method=s256' in vu.get('go', '') and 'provider=google' in vu['go'])
+        await g.goto(BASE + page_.split('?')[0] + '?code=abc'); await W(6000 if app else 1800); a = await E("localStorage.getItem('voisidrop.auth')"); ck(nom + 'Google, première fois : la charte d\'abord', not a and 'Zoé' in await titre() and 'Martin' not in await titre() and 'code=' not in g.url and 'moi' not in vu)
+        await g.check('#en-ok'); await g.click('.en-g .bt'); await W(700); d = vu.get('moi', {}).get('data', {}); ck(nom + 'Google : prénom seul et preuve', d.get('name') == 'Zoé' and d.get('charte') and d.get('cgu') and await E("!!localStorage.getItem('voisidrop.auth')"), d)
+        etat['cgu'] = True; vu.pop('moi'); await E("localStorage.removeItem('voisidrop.auth');localStorage.setItem('voisidrop.gg',JSON.stringify({v:'x',role:'client',back:'',t:Date.now()}))"); await g.goto(BASE + page_.split('?')[0] + '?code=abd'); await W(6000 if app else 1800); ck(nom + 'Google, fois suivantes : pas de charte', await E("!!localStorage.getItem('voisidrop.auth')") and 'moi' not in vu and await g.locator('#en-ok').count() == 0)
+        await E("localStorage.removeItem('voisidrop.auth');localStorage.setItem('voisidrop.gg',JSON.stringify({v:'x',role:'client',back:'',t:Date.now()}))"); await g.goto(BASE + page_.split('?')[0] + '?error=access_denied'); await W(6000 if app else 1200); ck(nom + 'Google annulé : c\'est dit', 'Google annulée' in await E('document.body.textContent')); await c.close()
 
 async def pages(b, errs):
     """Toutes les pages, sur téléphone et ordinateur : rien ne dépasse, rien ne plante"""

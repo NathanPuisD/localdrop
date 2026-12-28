@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
 <link rel="stylesheet" href="carotte.css">
 <link rel="stylesheet" href="jardin.css">
+<link rel="stylesheet" href="entree.css">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -836,7 +837,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
     <div id="account"></div>
     <div class="group" id="meMenu"></div>
     </div>
-    <div id="infoPage" hidden><form id="acctForm" class="group"></form></div>
+    <div id="infoPage" hidden><form id="acctForm" class="group"></form><p class="foot" id="charte" data-nt></p></div>
     <div id="refPage" hidden><div id="refBox"></div></div>
     <div id="setPage" hidden>
     <details class="fold" name="fold"><summary>Langue</summary>
@@ -1045,11 +1046,12 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 <script src="api.js"></script>
 <script src="carotte.js"></script>
 <script src="jardin.js"></script>
+<script src="entree.js"></script>
 <script>
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.9';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '6.0';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -3774,8 +3776,12 @@ const pwInput = (id, auto, ph, val) => `<div class="pwrow"><input id="${id}" typ
 
 function showAuth() { ui.auth = {step:'home', mode:'client'}; $('#auth').hidden = false; drawAuth(); }
 /* Google vient d'être activé ou coupé dans la base : l'accueil suit */
-const gLook = () => { if (NET.on && !NET.user) NET.gAsk().then(ch => { if (ch && !me() && ui.auth && ui.auth.step === 'home' && !NET.gBack) drawAuth(); }); };
+const gLook = () => { if (NET.on && !NET.user) NET.gAsk().then(ch => { if (ch && !me() && ENTREE.step === 'home' && !NET.gBack) drawAuth(); }); };
+/* En ligne, l'entrée est commune avec le site (entree.js). Les écrans ci-dessous servent à la démo. */
+const enCfg = {lang:() => LANG, tr:m => T(m), base:'', logo:MARK.replace('class="mark"', 'class="mark lg0"'), rate:() => Math.round(COMMISSION * 1000) / 10, back:() => '', done:o => netEnter(o.isNew),
+  extra:() => `<select id="authLang" aria-label="Langue">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === wantLang() ? 'selected' : ''}>${v[0]}</option>`).join('')}</select><button class="tx" data-a="demo2" type="button">${esc(T('Essayer la démo'))}</button>`};
 function drawAuth() {
+  if (NET.on) { const A = ui.auth, o = A.go || (A.note ? {step:'home', note:A.note} : {}); A.go = null; A.note = ''; return ENTREE.show($('#authBody'), enCfg, o); }
   const A = ui.auth, B = $('#authBody');
   const back = `<div class="shead" style="margin:0"><button class="lnk" data-a="back" type="button">‹ Retour</button></div>`;
   const err = `<p class="err" id="aErr" role="alert">${esc(A.err || '')}</p>`;
@@ -3788,19 +3794,18 @@ function drawAuth() {
       <div class="welt"><h1>${t}</h1>
       <p class="sub">${sub}</p>
       <div style="display:grid;gap:10px">
-      ${NET.on && A.mode !== 'admin' ? `<button class="btn full" data-a="want" data-v="signup" type="button">Créer un compte</button>
-      <button class="btn sec full" data-a="want" data-v="login" type="button">Se connecter</button>${NET.gOn ? `<button class="btn google full" data-a="google" type="button">${GOOGLE_SVG}Continuer avec Google</button><p class="meta" style="text-align:center;font-size:13px;margin:0"><span>Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.</span> <a style="color:inherit" href="confidentialite.html" target="_blank" rel="noopener">Lire la page confidentialité</a> · <a style="color:inherit" href="conditions.html" target="_blank" rel="noopener">Conditions d'utilisation</a></p>` : ''}` : `${A.mode !== 'admin' ? `<button class="btn apple full" data-a="oauth" data-v="apple" type="button">${APPLE_SVG}Continuer avec Apple</button>
+      ${A.mode !== 'admin' ? `<button class="btn apple full" data-a="oauth" data-v="apple" type="button">${APPLE_SVG}Continuer avec Apple</button>
       <button class="btn google full" data-a="oauth" data-v="google" type="button">${GOOGLE_SVG}Continuer avec Google</button>` : ''}
-      <button class="btn ${A.mode === 'admin' ? 'dark' : 'sec'} full" data-a="go" data-v="email" type="button">${A.mode === 'admin' ? 'Se connecter' : 'Continuer avec un e-mail'}</button>`}
+      <button class="btn ${A.mode === 'admin' ? 'dark' : 'sec'} full" data-a="go" data-v="email" type="button">${A.mode === 'admin' ? 'Se connecter' : 'Continuer avec un e-mail'}</button>
       </div>
       ${A.note ? `<p class="err" role="alert" style="text-align:center">${esc(A.note)}</p>` : ''}
       <div class="authlinks">${A.mode === 'client'
-        ? `<button class="lnk" data-a="mode" data-v="merchant" type="button">Tu es commerçant ? Inscris ton commerce</button>${NET.on ? '' : '<button class="lnk" style="color:var(--mute);font-weight:500" data-a="mode" data-v="admin" type="button">Administration</button>'}`
+        ? `<button class="lnk" data-a="mode" data-v="merchant" type="button">Tu es commerçant ? Inscris ton commerce</button>${'<button class="lnk" style="color:var(--mute);font-weight:500" data-a="mode" data-v="admin" type="button">Administration</button>'}`
         : `<button class="lnk" data-a="mode" data-v="client" type="button">‹ Espace client</button>`}</div>
       ${S.users.some(u => u.demo) ? `<p class="month" style="margin:22px 4px 6px">Comptes d'exemple pour tester</p>
       <div class="group">${S.users.filter(u => u.demo).map(u => `<button class="it lnk kv rowbtn" data-a="demo" data-v="${esc(u.id)}" type="button"><span style="color:var(--ink)">${ROLE_L[u.role]}</span><span class="meta" style="display:inline-flex;align-items:center">${esc(u.name)}${ICON.chev}</span></button>`).join('')}</div>` : ''}
       <p class="dm test">Mode test : Apple et Google sont simulés, aucun e-mail n'est envoyé.</p>
-      ${NET.configured ? `<div class="authlinks"><button class="lnk" data-a="demo2" type="button">${NET.on ? 'Essayer la démo' : 'Quitter la démo'}</button></div>` : ''}
+      ${NET.configured ? `<div class="authlinks"><button class="lnk" data-a="demo2" type="button">Quitter la démo</button></div>` : ''}
       <div class="authlinks" data-nt><select id="authLang" class="langsel" aria-label="Langue">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === wantLang() ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div></div></div>`;
   } else if (A.step === 'oauth') {
     const ap = A.provider === 'apple';
@@ -3814,7 +3819,7 @@ function drawAuth() {
       ${err}<button class="btn ${ap ? 'apple' : 'google'} full">${ap ? APPLE_SVG : GOOGLE_SVG}Continuer</button></form>`;
   } else if (A.step === 'email') {
     h = back + `<h2>${A.mode === 'admin' ? 'Connexion administrateur' : 'Ton adresse e-mail'}</h2>
-      <p class="meta">${NET.on ? (A.want === 'signup' ? 'Elle te servira à te connecter, sur le téléphone et sur l\'ordinateur.' : 'Celle de ton compte Hopdurab.') : A.mode === 'admin' ? 'Un code de sécurité te sera demandé à chaque connexion.' : 'On regarde si tu as déjà un compte.'}</p>
+      <p class="meta">${A.mode === 'admin' ? 'Un code de sécurité te sera demandé à chaque connexion.' : 'On regarde si tu as déjà un compte.'}</p>
       <form data-f="email"><div class="group" style="margin-top:14px">${gi(`<input id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="nom@exemple.fr" aria-label="E-mail" value="${esc(A.email || '')}">`)}</div>
       ${err}<button class="btn full">Continuer</button></form>`;
   } else if (A.step === 'login') {
@@ -3824,7 +3829,7 @@ function drawAuth() {
       <form data-f="login"><input type="email" autocomplete="username" value="${esc(A.email)}" hidden>
       <div class="group" style="margin-top:14px">${gi(pwInput('a-pw', 'current-password', 'Mot de passe', A.prefill))}</div>
       ${err}<button class="btn full">Se connecter</button></form>
-      <div class="authlinks"><button class="lnk" data-a="forgot" type="button">Mot de passe oublié ?</button>${NET.on && A.mode !== 'admin' ? '<button class="lnk" data-a="want" data-v="signup" type="button">Créer un compte</button>' : ''}</div>`;
+      <div class="authlinks"><button class="lnk" data-a="forgot" type="button">Mot de passe oublié ?</button></div>`;
   } else if (A.step === 'signup') {
     h = back + `<h2>Créer ton compte${A.mode === 'merchant' ? ' commerçant' : ''}</h2>
       <p class="meta">${esc(A.email)}</p>
@@ -3832,7 +3837,7 @@ function drawAuth() {
         ${gi(`<input id="a-name" placeholder="Prénom" autocomplete="given-name" aria-label="Prénom" value="${esc(A.name || '')}">`)}
         ${gi(pwInput('a-pw', 'new-password', 'Mot de passe'))}
       </div><div id="pwm">${pwMeter('')}</div>
-      <div class="group checks" style="grid-template-columns:1fr;margin-top:12px"><label style="font-size:14px"><input type="checkbox" id="a-cgu">${NET.on ? `<span>J'accepte que mes données servent à faire fonctionner Hopdurab.</span> <a href="confidentialite.html" target="_blank" rel="noopener">Lire la page confidentialité</a> · <a href="conditions.html" target="_blank" rel="noopener">Conditions d'utilisation</a>` : 'J\'accepte les conditions d\'utilisation et la politique de confidentialité (exemples)'}</label></div>
+      <div class="group checks" style="grid-template-columns:1fr;margin-top:12px"><label style="font-size:14px"><input type="checkbox" id="a-cgu">J'accepte les conditions d'utilisation et la politique de confidentialité (exemples)</label></div>
       ${err}<button class="btn full">Créer mon compte</button></form>`;
   } else if (A.step === 'verify') {
     const left = Math.max(0, Math.ceil((A.resendAt - Date.now()) / 1000));
@@ -3841,7 +3846,7 @@ function drawAuth() {
       <p class="meta">Entre le code à 6 chiffres envoyé à <b style="color:var(--ink)">${esc(A.email)}</b>. Il est valable 10 minutes.</p>
       <form data-f="verify"><div class="group" style="margin-top:14px">${gi(`<input id="a-code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Code à 6 chiffres">`)}</div>
       ${err}<button class="btn full">Valider</button></form>
-      <div class="note">${ICON.info}${NET.on ? '<span>Rien reçu ? Regarde aussi dans les courriers indésirables.</span>' : ''}<span class="dm">Mode test : aucun e-mail n'est envoyé. Ton code est <b style="color:var(--ink);letter-spacing:.08em">${A.code}</b>.</span></div>
+      <div class="note">${ICON.info}<span class="dm">Mode test : aucun e-mail n'est envoyé. Ton code est <b style="color:var(--ink);letter-spacing:.08em">${A.code}</b>.</span></div>
       <div class="authlinks"><button class="lnk" data-a="resend" type="button" id="aResend" ${left ? 'disabled style="color:var(--mute)"' : ''}>${left ? `Renvoyer le code dans ${left} s` : 'Renvoyer le code'}</button></div>`;
   } else if (A.step === 'newpw') {
     h = `<h2 style="margin-top:20px">Nouveau mot de passe</h2><p class="meta">${esc(A.email)}</p>
@@ -3898,49 +3903,11 @@ function setSession(u) {
   if (u) toast(`Bonjour ${u.name} !`);
 }
 /* ---------- Comptes en ligne ---------- */
-async function netCode(purpose) {
-  const A = ui.auth;
-  try { await (purpose === 'reset' ? NET.recover(A.email) : NET.resend(A.email)); } catch (e) { const el = $('#aErr'); if (el) el.textContent = e.message; return; }
-  A.purpose = purpose; A.resendAt = Date.now() + 60000; A.step = 'verify'; drawAuth(); toast('Code envoyé. Regarde tes e-mails.');
-}
 async function netEnter(isNew) {
   await NET.sync(true);
-  const u = me(), A = ui.auth; if (!u) return;
-  if (isNew && u.role === 'client') { A.user = u.id; A.step = 'profile'; drawAuth(); return; }
-  setSession(u);
-}
-async function netAuth(f, val, fail, btn) {
-  const A = ui.auth, lab = btn && btn.innerHTML;
-  const wait = v => { if (btn && btn.isConnected) { btn.disabled = v; btn.innerHTML = v ? '<span class="bspin"></span>' : lab; } };
-  const pw = val('a-pw'), short = 'Le mot de passe doit faire au moins 8 caractères.';
-  if (f === 'email') {
-    A.email = val('a-email').trim().toLowerCase(); if (!reEmail.test(A.email)) return fail('Entre une adresse e-mail valide, ex. nom@exemple.fr.');
-    A.step = A.want === 'signup' && A.mode !== 'admin' ? 'signup' : 'login'; return drawAuth();
-  }
-  if (f === 'signup') {
-    A.name = val('a-name').trim();
-    if (!A.name) return fail('Indique ton prénom.');
-    if (pw.length < 8) return fail(short);
-    if (!$('#a-cgu').checked) return fail('Coche la case pour créer ton compte.');
-  }
-  if (f === 'newpw' && pw.length < 8) return fail(short);
-  wait(true);
-  try {
-    if (f === 'login') { await NET.signIn(A.email, pw); return await netEnter(false); }
-    if (f === 'signup') {
-      if (await NET.signUp(A.email, pw, A.name, A.mode === 'merchant' ? 'merchant' : 'client')) return await netEnter(true);
-      A.purpose = 'signup'; A.resendAt = Date.now() + 60000; A.step = 'verify'; return drawAuth();
-    }
-    if (f === 'verify') {
-      await NET.verify(A.email, val('a-code'), A.purpose === 'reset' ? 'recovery' : 'signup');
-      if (A.purpose === 'reset') { A.step = 'newpw'; return drawAuth(); }
-      return await netEnter(true);
-    }
-    if (f === 'newpw') { await NET.setPw(pw); toast('Mot de passe modifié.'); return await netEnter(false); }
-  } catch (e) {
-    if (e.code === 'email_not_confirmed') { A.purpose = 'signup'; A.resendAt = 0; A.step = 'verify'; return drawAuth(); }
-    wait(false); fail(e.message);
-  }
+  const u = me(); if (!u) throw new Error('Ton compte ne se charge pas. Réessaie dans un instant.');
+  setSession(u); ENTREE.hide();
+  if (isNew && u.role === 'merchant') { const d = $('nav [data-tab=pro]'); if (d && !d.hidden) d.click(); }
 }
 /* Fin de session en ligne : on vide la copie locale, sauf les préférences de l'appareil */
 function offline2(note) {
@@ -3979,15 +3946,13 @@ $('#auth').addEventListener('click', e => {
   const A = ui.auth, v = b.dataset.v;
   switch (b.dataset.a) {
     case 'mode': ui.auth = {step:'home', mode:v}; break;
-    case 'want': A.want = v; A.note = ''; A.step = 'email'; A.prefill = ''; break;
     case 'demo2': NET.mode(NET.on ? 'demo' : 'real'); return;
-    case 'google': b.disabled = true; NET.google(A.mode); return;
     case 'oauth': A.provider = v; A.step = 'oauth'; break;
     case 'go': A.step = v; A.prefill = ''; break;
     case 'back': A.step = {oauth:'home', email:'home', login:'email', signup:'email', newpw:'login', verify: A.purpose === 'signup' ? 'signup' : 'login'}[A.step] || 'home'; A.prefill = ''; break;
     case 'peek': { const i = $('#' + v); if (!i) return; i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Afficher' : 'Masquer'; return; }
-    case 'forgot': if (NET.on) { netCode('reset'); return; } if (!findUser(A.email)) { A.err = 'Aucun compte avec cet e-mail.'; break; } sendCode('reset'); return;
-    case 'resend': if (Date.now() >= A.resendAt) (NET.on ? netCode : sendCode)(A.purpose); return;
+    case 'forgot': if (!findUser(A.email)) { A.err = 'Aucun compte avec cet e-mail.'; break; } sendCode('reset'); return;
+    case 'resend': if (Date.now() >= A.resendAt) sendCode(A.purpose); return;
     case 'demo': {
       const u = S.users.find(x => x.id === v); if (!u) return;
       if (u.role === 'admin') { const d = DEMO.find(x => x.id === u.id); ui.auth = {step:'login', mode:'admin', email:u.email, prefill: d ? d.pw : ''}; break; }
@@ -4006,7 +3971,6 @@ $('#auth').addEventListener('submit', e => {
   e.preventDefault();
   const A = ui.auth, f = e.target.dataset.f, val = id => ($('#' + id) || {}).value || '';
   const fail = m => { const el = $('#aErr'); if (el) el.textContent = m; buzz(); };
-  if (NET.on && f !== 'profile') return void netAuth(f, val, fail, e.target.querySelector('button.btn'));
   if (f === 'email') {
     const em = val('a-email').trim().toLowerCase();
     if (!reEmail.test(em)) return fail('Entre une adresse e-mail valide, ex. nom@exemple.fr.');
@@ -5113,7 +5077,7 @@ function subHead(t, back) { $('#h1').textContent = t; $('#barTitle').textContent
 $('#mapBtn').addEventListener('click', () => { setView(ui.view === 'map' ? 'list' : 'map'); render(); scrollTo(0, 0); });
 function renderSet() {
   const sub = ui.tab === 'me' && ui.set, on = sub === 'set', ps = ui.tab === 'pro' && !WIDE.matches && !$('#proMain').hidden && ui.pt !== 'retraits' ? ui.pt : '';
-  $('#gear').hidden = true; $('#setBack').hidden = true; $('#meMain').hidden = !!sub; $('#infoPage').hidden = sub !== 'info'; $('#refPage').hidden = sub !== 'ref'; $('#setPage').hidden = !on;
+  $('#gear').hidden = true; $('#setBack').hidden = true; $('#meMain').hidden = !!sub; $('#infoPage').hidden = sub !== 'info'; if (sub === 'info' && NET.on && !$('#charte').textContent) ENTREE.proof(LANG, LOC).then(x => { $('#charte').textContent = x; }); $('#refPage').hidden = sub !== 'ref'; $('#setPage').hidden = !on;
   $('#proMain').classList.toggle('psub', !!ps);
   if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(SUBS[sub], 'Profil');
   if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;
@@ -5361,9 +5325,9 @@ function start(data) {
   $('#auth').hidden = !!me();
   if (!me()) drawAuth();
   if (NET.on) {
-    if (NET.link === 'recovery') { ui.auth = {step:'newpw', mode:'client', email:(NET.user || {}).email}; $('#auth').hidden = false; drawAuth(); }
+    if (NET.link === 'recovery') { ui.auth = {go:{step:'newpw', mode:'login', mail:(NET.user || {}).email}}; $('#auth').hidden = false; drawAuth(); }
     else if (NET.user && !me()) $('#authBody').innerHTML = `<div class="alogo" style="margin-top:30vh">${LOGO}</div><p class="sub" style="text-align:center">Chargement de ton compte…</p>`;
-    if (NET.gBack) $('#authBody').innerHTML = `<div class="alogo" style="margin-top:30vh">${LOGO}</div><p class="sub" style="text-align:center">Chargement de ton compte…</p>`;
+    if (NET.gBack) { ENTREE.show($('#authBody'), enCfg, {step:'wait'}); NET.gBack.then(g => { if (g) ENTREE.show($('#authBody'), enCfg, {step:'rules', mode:'google', role:g.role, name:g.name}); }); }
     else { const n = NET.gNote; if (n && !me()) { ui.auth.note = n; drawAuth(); } gLook(); }
     let first = !me() && !!NET.user;
     NET.start({
