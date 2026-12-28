@@ -50,7 +50,7 @@ Côté client : aucun XSS (tout passe par `esc()`), jeton d'auth jamais envoyé 
 5. **Écrire le rapport de sécurité final en français** (ce que j'ai testé, trouvé, corrigé) — l'utilisateur l'attend à la fin.
 
 ## Règles métier (déjà décidées, NE PAS re-proposer)
-Pas de frais client ; commission 15% (décidé le 23/12/2026), frais de carte compris ; pas de panier minimum ; un seul paiement pour plusieurs paniers du même commerce ; un virement par mois le 5 ; Boost optionnel 4,99 €/mois (max 3 commerces). Hopdurab Pro optionnel 14,99 €/mois (un seul prix pour toutes les boutiques, premier mois offert) : tout le reste reste gratuit, pas de commission réduite, pas de baisse de prix automatique. Commandes pour un autre jour : gratuites pour tous, commission 10 %. Panier de la semaine : 4 semaines payées d'avance.
+Pas de frais client ; commission 20 % (décidé le 28/12/2026, avant : 15 %), frais de carte compris ; pas de panier minimum ; un seul paiement pour plusieurs paniers du même commerce ; un virement par mois le 5 ; Boost optionnel 4,99 €/mois (max 3 commerces). Hopdurab Pro optionnel 14,99 €/mois (un seul prix pour toutes les boutiques, premier mois offert) : tout le reste reste gratuit, pas de commission réduite, pas de baisse de prix automatique. Commandes pour un autre jour : gratuites pour tous, même commission de 20 %. Panier de la semaine : 4 semaines payées d'avance.
 DA depuis la 4.9 (24/12/2026) : titres en Baloo 2 (fichiers dans fonts/), mascotte carotte et potager dans carotte.js + carotte.css (communs site et app), menu du bas sur téléphone, Pro en vert profond et orange. Non retenus par Nathan : nouvelle famille de dessins, couleur par métier, ambiance selon l'heure, tampons animés. Paiement simulé.
 
 ## Infos utiles

@@ -22,7 +22,7 @@ do $$ declare r jsonb; j text := vd.today(); begin
   assert jsonb_array_length(public.vd_mail_take()) = 0, 'un e-mail part deux fois';
 
   -- Un panier ajouté plus tard rejoint la réservation : même code, un seul paiement, un nouvel e-mail complet
-  assert (select commission from vd.settings) = 0.15 and (select min(com) from vd.bookings) = 0.15, 'la commission n''est pas à 15 %';
+  assert (select commission = 0.20 and com_cmd = 0.20 from vd.settings) and (select min(com) from vd.bookings) = 0.20, 'la commission n''est pas à 20 %';
   insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, created) values ('o3', 's1', 'boul', 'Tarte', '', 9, 0.5, 2, 2, j, '00:00', '23:59', '[]', '[]', 1), ('o4', 's1', 'boul', 'Pain', '', 2, 1, 2, 2, j, '00:00', '23:58', '[]', '[]', 1);
   r := pg_temp.fait('{"o":"book","id":"resa0003","code":"WXYZ","method":"card","lines":[{"id":"resa0003","offer":"o3","qty":1}]}');
   assert r = '[]' and (select code || grp from vd.bookings where id = 'resa0003') = 'ABCDresa0001', 'le panier ajouté ne rejoint pas la réservation : ' || r::text;
@@ -106,12 +106,12 @@ do $$ declare r jsonb; v jsonb; j text := vd.today(); j2 text := to_char(vd.loc(
   update vd.shops set x = jsonb_set(x, '{fid,at}', '1') where id = 's1'; r := pg_temp.fait('{"o":"done","id":"resb0001"}'); assert r = '[]', 'l''employé ne peut pas remettre : ' || r::text;
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert r = '[]', 'cadeau refusé : ' || r::text;
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert jsonb_array_length(r) = 1, 'cadeau remis deux fois';
-  -- Commande pour un autre jour : prix normal, commission de 10 %, annulable avant la veille au soir
+  -- Commande pour un autre jour : prix normal, même commission, annulable avant la veille au soir
   r := pg_temp.fait(jsonb_build_object('o', 'offer_new', 'id', 'cmd00001', 'p', jsonb_build_object('id', 'cmd00001', 'shopId', 's1', 'kind', 'cmd', 'day', j2, 'cat', 'boul', 'title', 'Pain de campagne', 'old', 4, 'price', 4, 'qty', 5, 'from', '08:00', 'to', '12:00'))); assert r = '[]', 'commande refusée : ' || r::text;
   assert (select day = j2 and old = 4 from vd.offers where id = 'cmd00001'), 'commande au mauvais jour';
   assert exists (select 1 from jsonb_array_elements(public.vd_public() -> 'offers') q where q ->> 'id' = 'cmd00001'), 'commande invisible';
   perform pg_temp.moi(3); r := pg_temp.fait('{"o":"book","id":"rescmd01","code":"CMDA","method":"card","lines":[{"id":"rescmd01","offer":"cmd00001","qty":2}]}');
-  assert r = '[]' and (select com = 0.10 and day = j2 and kind = 'cmd' from vd.bookings where id = 'rescmd01'), 'commande mal enregistrée : ' || r::text;
+  assert r = '[]' and (select com = 0.20 and day = j2 and kind = 'cmd' from vd.bookings where id = 'rescmd01'), 'commande mal enregistrée : ' || r::text;
   r := pg_temp.fait('{"o":"cancel","id":"rescmd01"}'); assert r = '[]' and (select qty from vd.offers where id = 'cmd00001') = 5, 'commande non annulable : ' || r::text;
   -- Panier de la semaine : un paiement, quatre livraisons, semaine reportée si annulée
   perform pg_temp.moi(2); perform pg_temp.fait(jsonb_build_object('o', 'sched_new', 'id', 'prog0001', 'p', jsonb_build_object('shopId', 's1', 'at', '00:00', 'on', true, 'days', '[0,1,2,3,4,5,6]'::jsonb, 'tpl', '{"cat":"boul","title":"Panier du soir","old":9,"price":4,"qty":2,"from":"23:58","to":"23:59","tags":[],"allerg":[]}'::jsonb)));

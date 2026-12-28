@@ -12,7 +12,7 @@ revoke all on schema vd from public;
 -- ---------- Tables ----------
 create table if not exists vd.settings (
   id int primary key default 1 check (id = 1),
-  commission numeric not null default 0.15,
+  commission numeric not null default 0.20,
   boost_price numeric not null default 4.99,
   max_boost int not null default 3,
   tz text not null default 'Europe/Paris',
@@ -157,7 +157,13 @@ end $$;
 
 -- 4.8 : Hopdurab Pro (option du commerçant), commandes pour demain et panier de la semaine
 alter table vd.settings add column if not exists pro_price numeric not null default 14.99;
-alter table vd.settings add column if not exists com_cmd numeric not null default 0.10;
+alter table vd.settings add column if not exists com_cmd numeric not null default 0.20;
+-- 5.7 : un seul taux, 20 %, pour toutes les ventes. Les commandes pour un autre jour suivent toujours le taux général.
+alter table vd.settings alter column commission set default 0.20;
+alter table vd.settings alter column com_cmd set default 0.20;
+create or replace function vd.one_rate() returns trigger language plpgsql set search_path = vd, pg_temp as $$ begin new.com_cmd := new.commission; return new; end $$;
+drop trigger if exists one_rate on vd.settings;
+create trigger one_rate before insert or update of commission, com_cmd on vd.settings for each row execute function vd.one_rate();
 alter table vd.users add column if not exists pro_on boolean not null default false;
 alter table vd.users add column if not exists pro_until bigint;
 alter table vd.users add column if not exists pro_since bigint;

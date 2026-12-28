@@ -26,7 +26,7 @@ const TABS = {
 };
 
 /* ---------- Données ---------- */
-const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], photos:{}, settings:{commission:.15, boostPrice:4.99, maxBoost:3, proPrice:14.99}, session:null});
+const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], photos:{}, settings:{commission:.2, boostPrice:4.99, maxBoost:3, proPrice:14.99}, session:null});
 const DK = 'voisidrop.admin.demo';
 const read = k => { try { return JSON.parse((localStorage.getItem(k) || 'null').replace(/VoisiDrop|Yadurab/g, 'Hopdurab')); } catch (e) { return null; } };
 let src = read('voisidrop.admin.src') === 'app' && read('localdrop.v1') ? 'app' : 'ex', D = blank();
@@ -49,7 +49,7 @@ function example() {
         if (rnd() < .35) return; const q = 2 + Math.floor(rnd() * 5), o = {id:`o${s.id}${n}${j}`, shopId:s.id, cat:s.cat, title:p[0], desc:'', old:p[1], price:p[2], qty:q, qty0:q, from:'18:30', to:n ? '19:30' : '23:59', date:k, created:now - n * 864e5 - 3e6, tags:[], allerg:[]}; d.offers.push(o);
         while (o.qty > 0 && rnd() < .28 + (90 - n) / 90 * .42 + (wd > 4 ? .1 : 0)) {
           o.qty--; const c = d.users[12 + Math.floor(rnd() * rnd() * 64)], z = rnd(), st = !n && z < .6 ? 'pending' : z < .05 ? 'cancelled' : z < .09 ? 'noshow' : 'done', cr = n ? new Date(k + 'T17:00').getTime() + Math.floor(rnd() * 5e6) : now - 6e6 - Math.floor(rnd() * 5e6), id = 'r' + d.res.length;
-          d.res.push({id, userId:c.id, shopId:s.id, offerId:o.id, title:o.title, price:o.price, old:o.old, qty:1, code:Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(rnd() * 32)]).join(''), date:k, from:o.from, to:o.to, status:st, cancelledBy:st === 'cancelled' ? 'me' : null, created:cr, doneAt:st === 'done' ? cr + 54e5 : null, com:.15, pay:{status:{pending:'authorized', cancelled:'released'}[st] || 'captured', method:'card', amount:o.price, at:cr}});
+          d.res.push({id, userId:c.id, shopId:s.id, offerId:o.id, title:o.title, price:o.price, old:o.old, qty:1, code:Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(rnd() * 32)]).join(''), date:k, from:o.from, to:o.to, status:st, cancelledBy:st === 'cancelled' ? 'me' : null, created:cr, doneAt:st === 'done' ? cr + 54e5 : null, com:.2, pay:{status:{pending:'authorized', cancelled:'released'}[st] || 'captured', method:'card', amount:o.price, at:cr}});
           if (st === 'done' && rnd() < .16) { const stars = pick([5, 5, 5, 4, 4, 3, 2]); d.reviews.push({id:'v' + id, shopId:s.id, resId:id, userId:c.id, name:c.name, stars, tags:[], text:pick(['Très bon et généreux.', 'Parfait pour le petit-déjeuner.', 'Un peu sec mais bon prix.', 'Accueil sympa !', '']), at:cr + 6e6, reply:null}); }
         }
       });

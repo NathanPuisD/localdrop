@@ -15,7 +15,7 @@ const I = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="$
 const IC = {aim:I('M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2v3M12 19v3M2 12h3M19 12h3'), bell:I('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'), x:I('M6 6l12 12M18 6L6 18'), heart:I('M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'), share:I('M12 3v12M7 8l5-5 5 5M5 14v6h14v-6'), pin:I('M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'), dl:I('M12 4v11M7 11l5 5 5-5M5 20h14'), plus:I('M12 5v14M5 12h14')};
 
 /* ---------- Données ---------- */
-const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], weekly:[], abos:[], losses:[], fid:[], photos:{}, settings:{commission:.15, boostPrice:4.99, maxBoost:3, proPrice:14.99, comCmd:.1}, session:null});
+const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], weekly:[], abos:[], losses:[], fid:[], photos:{}, settings:{commission:.2, boostPrice:4.99, maxBoost:3, proPrice:14.99, comCmd:.2}, session:null});
 let D = blank(), P = blank(), pubState = DEMO ? 'ok' : 'wait', netMsg = '';
 const ui = {page:'', q:{}, pos:null, posName:'', f:{}, push:'', acc:'vue', pro:{}};
 const KM = [1, 2, 5, 10, 20, 50], ALL = 999, freeF = () => ({q:'', cat:'', tag:'', max:15, at:'', km:ui.km || 5, sort:'near'});

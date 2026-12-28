@@ -40,7 +40,7 @@ async def client(b, errs):
     await g.click('.rs [data-rate]'); await W(200); await g.fill('#r-t','Parfait'); await g.click('[data-f=rate] button'); await W(400); ck('avis', await E("D.reviews.some(v=>v.text==='Parfait')"))
     await g.click('.rs [data-fiche] >> nth=0'); await W(500); ck('avis dans la fiche','Parfait' in await g.inner_text('#dlg')); await g.keyboard.press('Escape')
     await g.click('.rs [data-offer] >> nth=0'); await W(500); ck('reserver a nouveau', await g.locator('[data-book]').count()); await g.click('[data-book]'); await W(700); await g.click('#dlg a[href="#/reservations"]'); await W(500)
-    ck('paiement groupe', await E("(()=>{const l=D.res.filter(r=>r.userId==='d-cli'&&r.status==='pending'&&r.shopId==='s1');return D.res.filter(r=>r.userId==='d-cli').every(r=>r.com===.15)&&l.every(r=>r.code===l[0].code)})()"))
+    ck('paiement groupe', await E("(()=>{const l=D.res.filter(r=>r.userId==='d-cli'&&r.status==='pending'&&r.shopId==='s1');return D.res.filter(r=>r.userId==='d-cli').every(r=>r.com===.2)&&l.every(r=>r.code===l[0].code)})()"))
     ck('deux retraits', '(2)' in await g.inner_text('[data-rtab=next]')); await g.click('[data-rtab=next]'); await W(300); ck('second dans la liste', await g.locator('.rs').count()==1); ck('tournee', await g.locator('a[href="#/tournee"]').count())
     await E("D.res.filter(r=>r.userId==='d-cli'&&r.status==='pending').forEach(r=>{r.from='23:58';r.to='23:59'});keepDemo();paint(true)")
     await g.click('.nxi [data-fiche]'); await W(500); await g.click('#dlg [data-cancel]'); await g.click('#dlg [data-cancel]'); await W(500); ck('annulation', '(1)' in await g.inner_text('[data-rtab=off]') and not await E("$('#dlg').open"))
@@ -70,7 +70,7 @@ async def pro(b, errs):
     """Commande, panier de la semaine, puis les outils Hopdurab Pro et le compte employé"""
     g = await page(b, 1366, 900, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await g.keyboard.press('a'); await W(1500)
     await E("D.session='d-cli';keepDemo();location.hash='#/offres?cmd=1'"); await W(500); ck('commandes affichées', await g.locator('.o').count() >= 3)
-    await g.click('[data-offer=dk1]'); await W(300); await g.click('[data-book]'); await W(500); ck('commande à 10 %', await E("D.res.some(r=>r.userId==='d-cli'&&r.kind==='cmd'&&r.com===.1&&r.date>today()&&canCancel(r))")); await g.click('#dlg a[href="#/reservations"]'); await W(500)
+    await g.click('[data-offer=dk1]'); await W(300); await g.click('[data-book]'); await W(500); ck('commande à 20 %', await E("D.res.some(r=>r.userId==='d-cli'&&r.kind==='cmd'&&r.com===.2&&r.date>today()&&canCancel(r))")); await g.click('#dlg a[href="#/reservations"]'); await W(500)
     await E("location.hash='#/commerce/s1'"); await W(500); ck('page du commerce', await g.locator('.sty').count() and await g.locator('.fidc').count()); await g.click('button.b[data-abo=dc1]'); await W(300); await g.click('.days label:has([value="4"][name=abd])'); await g.click('[data-f=abo] button.b'); await W(600)
     ck('panier de la semaine', await g.locator('.abm > div').count() == 2); x = g.locator('[data-aboend]').last; await x.click(); await x.click(); await W(400); ck('arrêt du panier', await g.locator('.abm > div').count() == 1)
     await E("D.session='d-pro';keepDemo();location.hash='#/pro'"); await W(500); await g.click('[data-sec=demain]'); await W(200); ck('à préparer', '5' in await g.inner_text('.prep'))
