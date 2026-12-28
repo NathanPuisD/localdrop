@@ -235,7 +235,10 @@ create or replace function vd.closed(s vd.shops, d text) returns boolean languag
   select coalesce(s.close1 = d, false) or coalesce(d >= s.vac ->> 0 and d <= s.vac ->> 1, false) $$;
 -- 5.3 : l'administration s'ouvre avec le mot de passe redonné depuis moins de deux heures, pas avec une vieille connexion
 create or replace function vd.sure() returns boolean language sql stable security definer set search_path = vd, pg_temp as $$
-  select coalesce(auth.jwt() ->> 'session_id', '') = '' or exists (select 1 from auth.sessions s where s.id::text = auth.jwt() ->> 'session_id' and s.created_at > now() - interval '2 hours') $$;
+  select coalesce(auth.jwt() ->> 'session_id', '') = '' or (
+    -- 5.9 : une connexion Google ne suffit pas, il faut le mot de passe Hopdurab
+    (auth.jwt() -> 'amr' is null or auth.jwt() -> 'amr' @> '[{"method":"password"}]' or auth.jwt() -> 'amr' @> '["password"]')
+    and exists (select 1 from auth.sessions s where s.id::text = auth.jwt() ->> 'session_id' and s.created_at > now() - interval '2 hours')) $$;
 -- Le commerce de cette personne, ou celui où elle travaille : elle n'y achète pas et ne le note pas
 create or replace function vd.inshop(uid uuid, sid text) returns boolean language sql stable as $$
   select exists (select 1 from vd.shops where id = sid and owner = uid) or exists (select 1 from vd.staff where shop_id = sid and user_id = uid) $$;

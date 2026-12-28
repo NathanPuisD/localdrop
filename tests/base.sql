@@ -232,6 +232,9 @@ do $$ declare r jsonb; a uuid := '00000000-0000-0000-0000-0000000000d1'; m uuid 
   r := pg_temp.fait('{"o":"adm_void","id":"unique04"}'); assert r #>> '{0,msg}' like 'Tu ne peux pas rembourser ta propre commande%', 'remboursement à soi-même : ' || r::text;
   r := pg_temp.fait('{"o":"issue","id":"unpb0001","p":{"resId":"unique04","reason":"bad","text":"x"}}'); if r = '[]' then r := pg_temp.fait('{"o":"adm_issue","id":"unpb0001","ok":true}'); assert r #>> '{0,msg}' like 'Tu ne peux pas décider%', r::text; end if;
   r := pg_temp.fait('{"o":"adm_void","id":"unique02"}'); assert r = '[]', 'l''équipe ne peut plus rembourser : ' || r::text;
+  -- Connexion Google toute neuve : l'administration reste fermée, avec le mot de passe elle s'ouvre
+  perform set_config('t.amr', 'oauth', false); assert not (public.vd_pull() ->> 'sure')::boolean, 'Google ouvre l''administration';
+  perform set_config('t.amr', 'password', false); assert (public.vd_pull() ->> 'sure')::boolean, 'le mot de passe n''ouvre plus l''administration'; perform set_config('t.amr', '', false);
   -- Vieille connexion : l'administration reste fermée tant que le mot de passe n'est pas redonné, le reste marche
   r := public.vd_pull(); assert (r ->> 'sure')::boolean and jsonb_array_length(r -> 'users') > 2, 'administration fermée : ' || (r ->> 'sure') || ' ' || jsonb_array_length(r -> 'users');
   perform set_config('t.sid', '20000000-0000-0000-0000-0000000000d9', false); r := public.vd_pull(); assert not (r ->> 'sure')::boolean and jsonb_array_length(r -> 'users') = 1 and jsonb_array_length(r -> 'log') = 0 and jsonb_array_length(r -> 'res') = 1, 'une vieille connexion voit l''administration';

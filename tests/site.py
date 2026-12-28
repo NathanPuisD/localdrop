@@ -210,6 +210,10 @@ async def roles(b, errs):
     await qui('u-merch'); ck('app commerçant : pages', await E(vis) == 'client,res,jardin,pro,me', await E(vis)); await g.click('[data-tab=jardin]'); await W(400); ck('app commerçant : jardin', await g.locator('.jin .jds').first.is_visible()); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=pro]'); await W(400); ck('app : porte du commerce', await g.locator('#v-pro').is_visible())
     await qui('u-admin'); ck('app admin : pages', await E(vis) == 'client,res,jardin,admin,me', await E(vis)); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=admin]'); await W(400); ck('app admin : fermé', await g.locator('#admF').is_visible() and 'Journal' not in await g.inner_text('#v-admin'))
     await g.fill('#admP', 'faux'); await g.click('#admF button'); await W(300); ck('app admin : mauvais mot de passe', 'incorrect' in await g.inner_text('#admErr')); await g.fill('#admP', 'admin1234'); await g.click('#admF button'); await W(500); ck('app admin : ouvert', 'Journal' in await g.inner_text('#v-admin')); await g.context.close()
+    for w in (1366, 390):
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await W(1200); await E("D.users.find(u=>u.id==='d-cli').role='admin';D.session='d-cli';keepDemo();location.hash='#/offres';paint(true)"); await W(500)
+        ck(f'site admin en {w} : lien visible', await g.locator(('#nav' if w > 900 else '#tabs') + ' a[href="../admin.html"]').is_visible()); await E("offerDlg(tonight()[0].id)"); await W(400); n = await E("D.res.filter(r=>r.userId==='d-cli').length"); await g.click('[data-book]'); await W(700)
+        ck(f'site admin en {w} : achète', await E("D.res.filter(r=>r.userId==='d-cli').length") == n + 1); await g.context.close()
 
 async def simple(b, errs):
     """L'app en pages courtes : chaque page tient, chaque ligne ouvre sa page et le retour ramène au bon endroit, dans toutes les langues"""
