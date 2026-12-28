@@ -743,8 +743,8 @@ nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-star
 #proMain{display:flex;flex-direction:column}#proMain>*{flex:none}#proMain>#redo{order:2}#proMain>#pmenu{order:3;margin-top:16px}#proMain>#guide{order:4}.tk-qr{max-width:100%}.tk-qr p{width:230px;max-width:100%;white-space:normal;line-height:1.35}#proMain>[data-pt]{order:1}#proMain[hidden]{display:none}#scanBtn,#scanH{display:none}#codeBox{margin-top:12px}}
 @media(min-width:1000px){#pmenu{display:none}}
 #gnum .stat:first-child{grid-column:auto;display:block}
-main,.sheet{touch-action:pan-y pinch-zoom}
-body{overflow-x:clip}
+html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:999px){.sheet .shead{position:sticky;top:-10px;z-index:3;background:var(--bg);padding:8px 0;margin-bottom:6px}.sheet .xbtn{width:44px;height:44px}}
 </style>
 </head>
 <body>
@@ -1049,7 +1049,7 @@ body{overflow-x:clip}
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.5';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.6';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -3110,29 +3110,26 @@ $('#locate').addEventListener('click', () => {
 });
 
 /* ---------- Feuille (détail, paiement, avis d'un commerce) ---------- */
+/* Fiche ouverte : la page derrière ne bouge plus, et on la retrouve au même endroit en fermant */
+let lockY = null;
+function lockPage(on) {
+  if (WIDE.matches && on || on === (lockY !== null)) return; const b = document.body;
+  if (on) { lockY = scrollY; b.style.position = 'fixed'; b.style.top = -lockY + 'px'; b.style.width = '100%'; }
+  else { const y = lockY; lockY = null; b.style.position = b.style.top = b.style.width = ''; scrollTo(0, y); }
+}
 function openSheet(mode, id, from) {
   const go = () => {
     ui.sm = mode; ui.sid = id; ui.sheetQty = 1; ui.cart = {}; ui.booked = null;
     drawSheet();
     $('#sheet').scrollTop = 0;
-    $('#veil').classList.add('on'); $('#sheet').classList.add('on');
+    lockPage(true); $('#veil').classList.add('on'); $('#sheet').classList.add('on');
   };
-  /* La photo de la carte touchée s'agrandit jusqu'à la fiche (View Transitions, si l'appareil le permet) */
-  const src = from && from.querySelector('.art, .bph, .fph');
-  if (!src || reduced || !document.startViewTransition || ui.sm) return go();
-  const sh = $('#sheet');
-  src.style.viewTransitionName = 'hero';
-  sh.classList.add('drag');
-  const vt = document.startViewTransition(() => {
-    src.style.viewTransitionName = '';
-    go();
-    const h = sh.querySelector('.hero'); if (h) h.style.viewTransitionName = 'hero';
-  });
-  vt.finished.finally(() => { sh.classList.remove('drag'); const h = sh.querySelector('.hero'); if (h) h.style.viewTransitionName = ''; });
+  go();
 }
+function closeAll() { if (ui.sm === 'paying') ui.sm = 'offer'; closeSheet(); }
 function closeSheet() {
   if (ui.sm === 'paying') return;
-  ui.sm = null; ui.sid = null; ui.booked = null; $('#veil').classList.remove('on'); $('#sheet').classList.remove('on');
+  ui.sm = null; ui.sid = null; ui.booked = null; $('#veil').classList.remove('on'); $('#sheet').classList.remove('on'); lockPage(false);
 }
 const head = (t, back) => `<div class="shead">${back ? `<button class="lnk" data-back="${back}">‹ Retour</button>` : ''}<h2 style="flex:1">${t}</h2><button class="xbtn" data-close aria-label="Fermer">${ICON.x}</button></div>`;
 function drawSheet() {
@@ -3374,7 +3371,7 @@ function toggleFav(id, el) {
   S.favs = on ? [...S.favs, id] : S.favs.filter(x => x !== id);
   const u = me(); if (u) u.favs = S.favs;
   save(); buzz(el);
-  renderClient(false); renderMe(); if (ui.sm === 'offer' || ui.sm === 'shop') drawSheet();
+  renderClient(false); renderMe(); if (ui.sm === 'offer' || ui.sm === 'shop') softSheet();
   if ((ui.view === 'map' || WIDE.matches) && $('#mapcard .it')) showShopCard(id);
   if (on && !reduced) document.querySelectorAll('[data-fav]').forEach(b => { if (b.dataset.fav === id) b.classList.add('pop'); });
   toast(on ? `${shopOf(id).name} ajouté aux favoris.` : `${shopOf(id).name} retiré des favoris.`);
@@ -3558,7 +3555,7 @@ const beside = d => { const l = pages(), i = l.findIndex(b => b.dataset.tab === 
   let sx = 0, sy = 0, t0 = 0, mode = '', pull = 0, dy = 0, dx = 0, el = null, no = false;
   const ptr = $('#ptr'), sheet = $('#sheet'), back = () => document.documentElement.dir === 'rtl' ? -1 : 1;
   /* Ce qui glisse déjà tout seul (catégories, carte, réglette, décoration du jardin) garde son geste */
-  const busy = e => { for (let n = e; n && n !== document.body; n = n.parentElement) { if (n.matches('input,textarea,select,#map,.leaflet-container,.dec,video')) return true; if (n.scrollWidth > n.clientWidth + 6 && /auto|scroll/.test(getComputedStyle(n).overflowX) && n !== sheet) return true; } return false; };
+  const busy = e => { for (let n = e; n && n !== document.body; n = n.parentElement) { if (n.matches('input,textarea,select,#map,.leaflet-container,.dec .obj,video')) return true; if (n.scrollWidth > n.clientWidth + 6 && /auto|scroll/.test(getComputedStyle(n).overflowX) && n !== sheet) return true; } return false; };
   const rest = () => { if (el) { el.style.transition = reduced ? '' : 'transform .2s cubic-bezier(.2,.8,.3,1)'; el.style.transform = ''; const x = el; setTimeout(() => { x.style.transition = ''; }, 220); } el = null; };
   document.addEventListener('touchstart', e => {
     if (e.touches.length > 1) { mode = 'none'; rest(); return; }
@@ -3583,6 +3580,9 @@ const beside = d => { const l = pages(), i = l.findIndex(b => b.dataset.tab === 
       ptr.querySelector('svg').style.transform = `rotate(${pull * 4}deg)`;
     }
   }, {passive:true});
+  /* Tout en haut de la fiche, tirer vers le bas la ferme : le téléphone ne doit pas défiler en même temps */
+  sheet.addEventListener('touchmove', e => { const t = e.touches[0], x = t.clientX - sx, y = t.clientY - sy; if (e.cancelable && (mode === 'sheet' || mode === 'side' || mode === 'sheet?' && sheet.scrollTop <= 0 && y > 0 && y > Math.abs(x))) e.preventDefault(); }, {passive:false});
+  $('#veil').addEventListener('touchmove', e => e.preventDefault(), {passive:false});
   const end = ok => {
     const far = ok && (Math.abs(dx) > 80 || Math.abs(dx) > 36 && Date.now() - t0 < 260), d = dx * back();
     if (mode === 'sheet' || mode === 'side') { sheet.classList.remove('drag'); sheet.style.transform = ''; if (mode === 'side' ? far && d > 0 : ok && dy > 120) mode === 'side' ? stepBack() : closeSheet(); }
@@ -3943,7 +3943,16 @@ function offline2(note) {
   setSession(null); ui.auth.note = note; drawAuth();
 }
 /* Après chaque échange avec la base : on réaffiche, sans déranger quelqu'un qui écrit */
-function netFresh() {
+/* Le doigt est posé, ou la page glisse encore : les nouveautés attendent la fin du mouvement */
+let finger = false, moved = 0;
+document.addEventListener('touchstart', () => { finger = true; }, {passive:true, capture:true});
+['touchend', 'touchcancel'].forEach(k => document.addEventListener(k, e => { finger = !!(e.touches && e.touches.length); moved = Date.now(); }, {passive:true, capture:true}));
+document.addEventListener('scroll', () => { moved = Date.now(); }, {passive:true, capture:true});
+const calmly = f => { let t = 0; const go = () => { clearTimeout(t); if (finger || Date.now() - moved < 500) t = setTimeout(go, 300); else f(); }; return go; };
+/* Redessine la fiche ouverte seulement si son contenu a changé, sans perdre l'endroit où on en est */
+function softSheet() { const B = $('#sheetBody'), S0 = $('#sheet'), y = S0.scrollTop, old = B.innerHTML; const keep = [...B.childNodes]; drawSheet(); if (B.innerHTML === old) B.replaceChildren(...keep); S0.scrollTop = y; }
+const netFresh = calmly(netFresh1);
+function netFresh1() {
   const u = me(); if (!u) return;
   S.favs = u.favs = u.favs || []; if (!u.allergies && (S.al || {})[u.id]) u.allergies = S.al[u.id];
   if (!S.me && S.shops.length) { const a = S.shops.find(s => s.fixed && s.status === 'active'); if (a) S.center = [a.lat, a.lng]; }
@@ -3956,7 +3965,7 @@ function netFresh() {
   if (!typing('#v-me')) renderMe();
   if (!typing('#v-pro')) renderPro();
   if (!typing('#v-admin')) renderAdmin();
-  if (['offer', 'inbox', 'shop'].includes(ui.sm)) drawSheet();
+  renderJardin(); if (['offer', 'inbox', 'shop'].includes(ui.sm)) softSheet();
 }
 $('#auth').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
@@ -5267,9 +5276,9 @@ function tick() {
   if (!typing('#v-res')) renderRes();
   if (!typing('#v-pro')) renderPro();
   if (!typing('#v-admin')) renderAdmin();
-  if (ui.sm === 'offer') drawSheet();
+  if (ui.sm === 'offer') softSheet();
 }
-setInterval(tick, 30000);
+setInterval(calmly(tick), 30000);
 document.addEventListener('visibilitychange', tick);
 
 addEventListener('claude:export', e => e.detail.setRows('#offers', visibleOffers().map(({o}) => ({
@@ -5350,7 +5359,7 @@ function start(data) {
     NET.start({
       state: () => S,
       applied: k => { if (first && NET.link !== 'recovery' && me()) { first = false; setSession(me()); pushLook(); if (/[?&]msg\b/.test(location.search)) { history.replaceState(null, '', location.pathname + '?app'); openSheet('inbox', 'inbox'); } } netFresh(); },
-      refused: e => { if (ui.sm === 'booked' || ui.sm === 'paying') { ui.sm = null; } render(); toast(e[0].msg); },
+      refused: e => { if (ui.sm === 'booked' || ui.sm === 'paying') closeAll(); render(); toast(e[0].msg); },
       status: () => netState(),
       /* Le compte ne se charge pas : on dit pourquoi et on laisse une sortie. L'app réessaie toutes les 8 secondes. */
       failed: e => {
