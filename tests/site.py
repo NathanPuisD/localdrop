@@ -83,6 +83,31 @@ async def pro(b, errs):
     await g.click('[data-pt=formule]'); await W(200); x = g.locator('[data-pro]'); await x.click(); await x.click(); await W(300); ck('arrêt du Pro', await E("me().pro.on===false&&isPro()")); await E("me().pro.until=1;paint(true)"); ck('page de vente du Pro', await g.locator('.proc').count())
     await E("D.session='d-emp';keepDemo();ui.pro.sec='jour';paint(true)"); await W(300); ck('employé : rien sur les comptes', await g.locator('.desk aside [data-sec]').count() == 3 and 'Encaissé' not in await g.inner_text('#main') and not await g.locator('[data-mcancel]').count())
 
+async def jardin(b, errs):
+    """Le jardin, sur le site puis dans l'app : décorer, entrer dans le cabanon, offrir une graine, le verger de la ville"""
+    for nom, url, vue in [('site', B, "location.hash='#/compte/eco'"), ('app', BASE + 'index.html?app', None)]:
+        g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout
+        await g.goto(url); await W(1500)
+        plus = "(L,k)=>{const r=L.find(x=>x.status!=='cancelled'&&k(x));for(let i=0;i<101;i++)L.push({...r,id:'jr'+i,code:'J'+i,status:'done',created:r.created-1e6+i,shopId:'s'+(1+i%5),offerId:'zz'})}"
+        if vue: await E("D.session='d-cli';(" + plus + ")(D.res,x=>x.userId==='d-cli');keepDemo();" + vue)
+        else:
+            await E("localStorage.setItem('voisidrop.mode','\\\"demo\\\"')"); await g.reload(); await W(6000)
+            await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]),o=S.offers[0],u=S.users.find(x=>x.id==='u-client');S.session=u.id;S.onboarded=1;S.res=[{id:'jr',offerId:o.id,shopId:o.shopId,userId:u.id,title:o.title,qty:1,price:o.price,old:o.old,code:'JR',date:o.date,from:o.from,to:o.to,status:'done',created:Date.now(),pay:{}}];(" + plus + ")(S.res,()=>true);localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(6000)
+            if await g.get_by_text('Passer', exact=True).first.is_visible(): await g.get_by_text('Passer', exact=True).first.click(); await W(500)
+            await g.click('[data-tab=me]')
+        await W(700); ck(nom + ' : carte du jardin', await g.locator('.jcard .obj').count() >= 9)
+        await E("JARDIN.open()"); await W(900); n = await g.locator('.jdn .obj').count(); ck(nom + ' : tout est construit', n == 13, n)
+        await g.click('[data-j=deco]'); await W(300); o = g.locator('.jdn [data-i=cab]'); await E("JARDIN.dialog.scrollTop=0"); q = await g.locator('.jdn .jds').bounding_box(); x, y = q['x'] + q['width'] * .70, q['y'] + q['height'] * .54
+        await g.mouse.move(x, y); await g.mouse.down(); await g.mouse.move(x - 60, y + 10, steps=5); await g.mouse.up(); await W(300)
+        lire = "(me().g||{}).j" if vue else "(JSON.parse(localStorage['localdrop.v1']).users.find(x=>x.id==='u-client').g||{}).j"; ck(nom + ' : cabanon déplacé', await E(lire + ".p.cab[0]<600"), await E("JSON.stringify(" + lire + ")"))
+        await g.click('[data-j=col][data-v="3"]'); await g.fill('[data-jn]', 'Le nid <b>'); await g.keyboard.press('Tab'); await W(300); ck(nom + ' : nom et couleur', await E(lire + ".c===3&&" + lire + ".n==='Le nid <b>'") and '<b>' in await g.locator('.jdn [data-i=cab] text').inner_html() or '&lt;b&gt;' in await g.locator('.jdn [data-i=cab] text').inner_html())
+        await o.focus(); a = await E(lire + ".p.cab[0]"); await g.keyboard.press('ArrowRight'); ck(nom + ' : au clavier', await E(lire + ".p.cab[0]") > a)
+        ck(nom + ' : réglages assez courts', await E("JSON.stringify(" + lire + ").length<330"))
+        await g.click('[data-j=tab][data-v=cab]'); await W(900); ck(nom + ' : souvenirs', await g.locator('.jdn .pg').count() == 5, await g.locator('.jdn .pg').count())
+        await g.click('[data-j=tab][data-v=amis]'); await W(400); await g.click('[data-j=seed][data-v=lea]'); await W(300); ck(nom + ' : graine offerte', await g.locator('[data-j=seed][data-v=lea]').is_disabled()); await g.click('[data-j=ami][data-v=zoe]'); await W(300); ck(nom + ' : visite', 'Zoé' in await g.inner_text('.jp h3'))
+        await g.click('[data-j=tab][data-v=ville]'); await W(400); ck(nom + ' : verger', 'Cuers' in await g.inner_text('.jp h3')); ck(nom + ' : rien ne dépasse', await E("JARDIN.dialog.scrollWidth<=innerWidth"))
+        await g.click('[data-j=close]'); await W(200); ck(nom + ' : fermé', not await E("JARDIN.dialog.open")); await g.context.close()
+
 async def frais(b, errs):
     """Dates limites, « Comme hier », deuxième panier"""
     g = await page(b, 1366, 900, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await g.keyboard.press('a'); await W(1500)
@@ -127,9 +152,9 @@ async def tel(b, errs):
     await g.click('.fpf'); await W(400); ck('volet ouvert', await E("$('#fsh').matches(':popover-open')")); await g.fill('#fq', 'pizza'); await W(200); ck('compte dans le volet', "l'offre" in await g.inner_text('#fsn')); await g.click('#fsn'); await W(300)
     ck('filtre gardé', await g.locator('.o').count() == 1 and 'pizza' in await g.inner_text('#fpl')); await g.click('[data-map1]'); await W(300); ck('carte', await g.locator('#omap').is_visible() and not await g.locator('#list').is_visible()); await g.click('[data-map1]'); await W(300)
     await g.click('.o [data-offer]'); await W(300); await g.click('[data-book]'); await W(700); ck('ticket imprimé', await g.locator('.prt .code').count()); await g.keyboard.press('Escape')
-    await g.click('#tabs a[href="#/compte/eco"]'); await W(600); ck('potager', await g.locator('.pot .pg').count() == await E('impact().n'))
+    await g.click('#tabs a[href="#/compte/eco"]'); await W(600); ck('potager', await g.locator('.jcard .pg').count() == await E('impact().n'))
     await g.click('[data-impact]')
-    await W(900); ck('image du potager', await g.locator('#dlg img.imp').count()); await g.keyboard.press('Escape')
+    await g.wait_for_selector('#dlg img.imp'); await W(300); ck('image du potager', await g.locator('#dlg img.imp').count()); await g.keyboard.press('Escape')
     await E("D.session='d-pro';keepDemo();location.hash='#/aide'"); await W(500); await g.click('#tabs [data-sec=publier]'); await W(600); ck('publier depuis le menu du bas', await g.locator('.lot').count())
     await g.context.close()
 
@@ -143,7 +168,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, frais, robot, pages, tel, app):
+        for f in (client, pro, frais, robot, pages, tel, jardin, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

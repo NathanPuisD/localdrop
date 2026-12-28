@@ -175,9 +175,28 @@ do $$ declare r jsonb; j text := vd.today(); dem text := vd.next_day(); hier tex
   perform vd.say((select u from vd.users u limit 1), 'après restauration');
 end $$;
 
+-- 5.1 : le jardin
+do $$ declare r jsonb; a uuid; b uuid; c text; begin
+  select id into a from vd.users where role = 'client' order by id limit 1;
+  insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b1', 'lea@x.fr') on conflict do nothing; b := '00000000-0000-0000-0000-0000000000b1';
+  perform set_config('t.uid', b::text, false);
+  perform vd.me(); update vd.users set code = 'LEATEST', name = 'Léa Martin' where id = b;
+  update vd.shops set addr = '1 rue Haute, 83390 Cuers'; assert vd.town('1 rue Haute, 83390 Cuers') = 'Cuers' and vd.town('12 place du Marché') is null, 'ville mal lue';
+  r := public.vd_garden(); assert r #>> '{city,name}' = 'Cuers' and jsonb_array_length(r -> 'friends') = 0, r::text;
+  begin perform public.vd_pal('add', 'LEATEST'); raise 'oui'; exception when others then assert sqlerrm like 'C''est ton propre%', sqlerrm; end;
+  begin perform public.vd_pal('seed', a::text); raise 'oui'; exception when others then assert sqlerrm = 'Code introuvable.', 'graine à un inconnu : ' || sqlerrm; end;
+  update vd.users set code = 'AMITEST', name = 'Karim Secret' where id = a;
+  r := public.vd_pal('add', 'amitest'); assert r #>> '{friends,0,name}' = 'Karim' and r::text not like '%Secret%' and r::text not like '%@%', 'trop de détails sur un ami : ' || r::text;
+  r := public.vd_pal('seed', a::text); r := public.vd_pal('seed', a::text); assert (r #>> '{friends,0,w}')::int = 1 and (r #>> '{friends,0,gave}')::boolean, 'une graine par jour';
+  perform set_config('t.uid', a::text, false);
+  r := public.vd_garden(); assert r #>> '{friends,0,name}' = 'Léa' and (r ->> 'seeds')::int = 1, r::text; r := public.vd_pal('off', b::text); assert jsonb_array_length(r -> 'friends') = 0, 'ami encore là';
+  perform set_config('t.uid', b::text, false);
+  begin perform public.vd_pal('add', 'AMITEST'); raise 'oui'; exception when others then assert sqlerrm = 'Code introuvable.', 'on peut revenir après avoir été retiré'; end;
+end $$;
+
 -- Un visiteur ne peut appeler que ce qui est public, et ne voit aucune table
 do $$ declare f text; begin
-  foreach f in array array['vd_pull()', 'vd_push(text, jsonb)', 'vd_sessions()', 'vd_mail_take()', 'vd_push_take()', 'vd_delete_me()', 'vd_backup()'] loop assert not has_function_privilege('anon', 'public.' || f, 'execute'), 'ouvert à tous : ' || f; end loop;
+  foreach f in array array['vd_pull()', 'vd_push(text, jsonb)', 'vd_sessions()', 'vd_mail_take()', 'vd_push_take()', 'vd_delete_me()', 'vd_backup()', 'vd_garden()', 'vd_pal(text, text)'] loop assert not has_function_privilege('anon', 'public.' || f, 'execute'), 'ouvert à tous : ' || f; end loop;
   foreach f in array array['vd_mail_take()', 'vd_push_take()'] loop assert not has_function_privilege('authenticated', 'public.' || f, 'execute'), 'ouvert aux comptes : ' || f; end loop;
   assert has_function_privilege('anon', 'public.vd_public()', 'execute'), 'le site ne peut pas lire les offres';
   assert not has_schema_privilege('anon', 'vd', 'usage') and not has_schema_privilege('authenticated', 'vd', 'usage'), 'schéma privé ouvert';

@@ -22,6 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
 <link rel="stylesheet" href="carotte.css">
+<link rel="stylesheet" href="jardin.css">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1020,11 +1021,12 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script src="carotte.js"></script>
+<script src="jardin.js"></script>
 <script>
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.0';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.1';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -4436,6 +4438,15 @@ async function impactImg() {
   return c;
 }
 
+/* Le jardin (jardin.js) : ce que l'app lui prête */
+const myBags = () => S.res.filter(r => isMine(r) && r.status !== 'cancelled').sort((a, b) => a.created - b.created), catBag = r => (S.offers.find(o => o.id === r.offerId) || shopOf(r.shopId) || {}).cat || 'fruit';
+JARDIN.init({
+  get lang() { return LANG; }, id:() => S.session || '', list:() => myBags().map(catBag), code:() => refCode(me()), prefs:() => ((me() || {}).g || {}).j,
+  shops:() => { const m = new Map(); myBags().forEach(r => { const x = m.get(r.shopId) || {cat:catBag(r), name:shopOf(r.shopId).name, n:0}; x.n++; m.set(r.shopId, x); }); return [...m.values()].sort((a, b) => b.n - a.n); },
+  save:j => { const u = me(); if (!u) return; u.g = {...(u.g || {}), j}; save(); renderGoal(); },
+  net:async () => NET.on ? NET.call('vd_garden') : JARDIN.demo(),
+  pal:async (act, v) => { if (NET.on) return NET.call('vd_pal', {act, v}); if (act === 'add') throw new Error(T('Code introuvable. En mode test, le parrain doit être sur ce téléphone.')); }
+});
 /* Objectif du mois et parrainage (profil) */
 function refCode(u) {
   if (!u.code) { u.code = ((u.name || '').normalize('NFD').replace(/[^a-z]/gi, '').toUpperCase() + 'VOI').slice(0, 3) + mkCode(); save(); }
@@ -4446,8 +4457,7 @@ function renderGoal() {
   const u = me(); if (!u) return;
   if (u.role === 'client') {
     const goal = u.goal || 4, k = myImpact().month;
-    const pot = S.res.filter(r => isMine(r) && r.status !== 'cancelled').sort((a, b) => a.created - b.created).map(r => (S.offers.find(o => o.id === r.offerId) || shopOf(r.shopId) || {}).cat || 'fruit');
-    $('#goal').innerHTML = `<div class="potc">${CAROTTE.potager(pot, [1, 5, 10, 25].filter(x => pot.length >= x).length)}<p><b>${pot.length ? 'Ton potager' : 'Ton potager t\'attend'}</b><span>${pot.length ? 'Une plante pousse à chaque panier.' : 'Sauve un premier panier et la première plante pousse ici.'}</span></p></div><h2>Objectif du mois</h2><div class="group"><div class="it goalc">${dropSvg(k / goal)}<div role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><strong class="rnd" style="font-size:34px;line-height:1">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div>
+    $('#goal').innerHTML = `${JARDIN.card()}<h2>Objectif du mois</h2><div class="group"><div class="it goalc">${dropSvg(k / goal)}<div role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><strong class="rnd" style="font-size:34px;line-height:1">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div>
       <div class="step"><button data-x="goal" data-v="-1" aria-label="Baisser l'objectif">−</button><b>${goal}</b><button data-x="goal" data-v="1" aria-label="Augmenter l'objectif">+</button></div></div></div>
       <button class="it lnk rowbtn" data-x="impact" style="gap:8px">${ICON.share}Partager mon impact</button></div>`;
   }
