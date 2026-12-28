@@ -1006,4 +1006,7 @@ p:{"0":"{t1}, {2}, {3}",
 "126":"Hopdurab te ha devuelto {1}: {2}",
 "127":"No se ha podido hacer. Inténtalo de nuevo. ({1})",
 "128":"{1}: hay que corregir tu ficha.{2}",
-"129":"Recoger antes de las {1}: {t2}"}});
+"129":"Recoger antes de las {1}: {t2}",
+"130":"{1} te ha regalado una semilla.",
+"131":"{1} quiere visitar tu jardín.",
+"132":"{1} ha aceptado: vuestros jardines están abiertos."}});

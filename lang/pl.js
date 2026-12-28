@@ -1006,4 +1006,7 @@ p:{"0":"{t1}, {2}, {3}",
 "126":"Hopdurab zwraca Ci {1}: {2}",
 "127":"Nie udało się. Spróbuj ponownie. ({1})",
 "128":"{1}: twoja karta wymaga poprawki.{2}",
-"129":"Odbierz przed {1}: {t2}"}});
+"129":"Odbierz przed {1}: {t2}",
+"130":"{1} daje ci nasionko.",
+"131":"{1} chce odwiedzić twój ogród.",
+"132":"{1}: zgoda. Wasze ogrody są otwarte."}});

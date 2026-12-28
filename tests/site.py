@@ -96,7 +96,7 @@ async def jardin(b, errs):
             if await g.get_by_text('Passer', exact=True).first.is_visible(): await g.get_by_text('Passer', exact=True).first.click(); await W(500)
             await g.click('[data-tab=me]')
         await W(700); ck(nom + ' : carte du jardin', await g.locator('.jcard .obj').count() >= 9)
-        await E("JARDIN.open()"); await W(900); n = await g.locator('.jdn .obj').count(); ck(nom + ' : tout est construit', n == 13, n)
+        await E("JARDIN.open()"); await W(900); n = await g.locator('.jdn .obj').count(); ck(nom + ' : tout est construit', n in (13, 14), n)
         await g.click('[data-j=deco]'); await W(300); o = g.locator('.jdn [data-i=cab]'); await E("JARDIN.dialog.scrollTop=0"); q = await g.locator('.jdn .jds').bounding_box(); x, y = q['x'] + q['width'] * .70, q['y'] + q['height'] * .54
         await g.mouse.move(x, y); await g.mouse.down(); await g.mouse.move(x - 60, y + 10, steps=5); await g.mouse.up(); await W(300)
         lire = "(me().g||{}).j" if vue else "(JSON.parse(localStorage['localdrop.v1']).users.find(x=>x.id==='u-client').g||{}).j"; ck(nom + ' : cabanon déplacé', await E(lire + ".p.cab[0]<600"), await E("JSON.stringify(" + lire + ")"))
@@ -104,9 +104,15 @@ async def jardin(b, errs):
         await o.focus(); a = await E(lire + ".p.cab[0]"); await g.keyboard.press('ArrowRight'); ck(nom + ' : au clavier', await E(lire + ".p.cab[0]") > a)
         ck(nom + ' : réglages assez courts', await E("JSON.stringify(" + lire + ").length<330"))
         await g.click('[data-j=tab][data-v=cab]'); await W(900); ck(nom + ' : souvenirs', await g.locator('.jdn .pg').count() == 5, await g.locator('.jdn .pg').count())
-        await g.click('[data-j=tab][data-v=amis]'); await W(400); await g.click('[data-j=seed][data-v=lea]'); await W(300); ck(nom + ' : graine offerte', await g.locator('[data-j=seed][data-v=lea]').is_disabled()); await g.click('[data-j=ami][data-v=zoe]'); await W(300); ck(nom + ' : visite', 'Zoé' in await g.inner_text('.jp h3'))
+        await g.click('[data-j=tab][data-v=amis]'); await W(500); ck(nom + ' : demande reçue', 'Inès' in await g.inner_text('.jask')); await g.click('[data-j=yes]'); await W(300); ck(nom + ' : ami accepté', await g.locator('.jam article').count() == 4)
+        await g.select_option('[data-mot=lea]', '2'); await g.click('[data-j=seed][data-v="lea"]'); await W(300); ck(nom + ' : graine offerte', await g.locator('.jam article').first.locator('button[disabled]').count() == 1)
+        await g.click('[data-j=quest]'); await W(200); ck(nom + ' : défi sans ami refusé', 'au moins un ami' in await g.inner_text('#jerr')); await g.check('[data-df][value=karim]'); await g.check('[data-df][value=zoe]'); await g.click('[data-j=quest]'); await W(300); ck(nom + ' : défi lancé', '/ 15' in await g.inner_text('.jdn')); await g.click('[data-j=leave]'); await W(200)
+        await g.fill('#jcode', 'abcd234'); await g.click('[data-jf] button'); await W(300); ck(nom + ' : demande envoyée', await g.locator('.jok').count() == 1); c0 = await g.inner_text('.jmy .jc'); await g.click('[data-j=code]'); await W(300); ck(nom + ' : nouveau code', await g.inner_text('.jmy .jc') != c0)
+        await g.uncheck('[data-jal]'); await W(300); ck(nom + ' : alertes coupées', 'j' in (await E("(" + lire.replace('.j', '.no') + "||[]).join()"))); ck(nom + ' : amis, rien ne dépasse', await E("JARDIN.dialog.scrollWidth<=innerWidth"))
+        await g.click('[data-j=ami][data-v=zoe]'); await W(300); ck(nom + ' : visite', 'Zoé' in await g.inner_text('.jp h3') and await g.locator('.jdn [data-i=moulin]').count() == 1)
         await g.click('[data-j=tab][data-v=ville]'); await W(400); ck(nom + ' : verger', 'Cuers' in await g.inner_text('.jp h3')); ck(nom + ' : rien ne dépasse', await E("JARDIN.dialog.scrollWidth<=innerWidth"))
-        await g.click('[data-j=close]'); await W(200); ck(nom + ' : fermé', not await E("JARDIN.dialog.open")); await g.context.close()
+        await g.click('[data-j=close]'); await W(200); ck(nom + ' : fermé', not await E("JARDIN.dialog.open"))
+        await g.goto(BASE + ('site/index.html?demo' if vue else 'index.html?app')); await E("localStorage.setItem('voisidrop.ami','ZYXW987')"); await g.reload(); await W(4500 if vue else 7500); ck(nom + ' : lien d\'un ami', await E("!!JARDIN.dialog&&JARDIN.dialog.open&&document.querySelector('#jcode').value==='ZYXW987'")); await g.context.close()
 
 async def frais(b, errs):
     """Dates limites, « Comme hier », deuxième panier"""

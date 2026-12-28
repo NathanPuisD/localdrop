@@ -8,6 +8,7 @@
 (function () {
   try {
     var q = new URLSearchParams(location.search), alone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (/^[A-Za-z0-9]{7}$/.test(q.get('ami') || '')) { localStorage.setItem('voisidrop.ami', q.get('ami').toUpperCase()); q.delete('ami'); history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
     if (q.has('app')) sessionStorage.setItem('voisidrop.app', '1');
     if (alone || self !== top || q.has('app') || sessionStorage.getItem('voisidrop.app') || /access_token=|error=/.test(location.hash)) return;
     if (innerWidth < 1000 || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -1026,7 +1027,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.1';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.2';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -2187,7 +2188,10 @@ const ENR = [
   [/^(?:Hopdurab|Yadurab|VoisiDrop) t'a remboursé (.+) : (.+)$/, m => `Hopdurab refunded you ${m[1]}: ${m[2]}`],
   [/^Action impossible\. Réessaie\. \((.+)\)$/, m => `That didn't work. Try again. (${m[1]})`],
   [/^(.+) : ta fiche est à corriger\.( .+)?$/, m => `${m[1]}: your shop page needs a correction.${m[2] || ''}`],
-  [/^À retirer avant (\S+) : (.+)$/, m => `Pick up before ${m[1]}: ${tr(m[2])}`]
+  [/^À retirer avant (\S+) : (.+)$/, m => `Pick up before ${m[1]}: ${tr(m[2])}`],
+  [/^(.+) t'a offert une graine\.$/, m => `${m[1]} gave you a seed.`],
+  [/^(.+) veut visiter ton jardin\.$/, m => `${m[1]} wants to visit your garden.`],
+  [/^(.+) a accepté : vos jardins sont ouverts\.$/, m => `${m[1]} accepted: your gardens are open.`]
 ];
 
 /* Autres langues : un fichier lang/xx.js par langue, chargé seulement si besoin. Ce qui n'est pas traduit s'affiche en anglais. */
@@ -4441,11 +4445,13 @@ async function impactImg() {
 /* Le jardin (jardin.js) : ce que l'app lui prête */
 const myBags = () => S.res.filter(r => isMine(r) && r.status !== 'cancelled').sort((a, b) => a.created - b.created), catBag = r => (S.offers.find(o => o.id === r.offerId) || shopOf(r.shopId) || {}).cat || 'fruit';
 JARDIN.init({
-  get lang() { return LANG; }, id:() => S.session || '', list:() => myBags().map(catBag), code:() => refCode(me()), prefs:() => ((me() || {}).g || {}).j,
+  get lang() { return LANG; }, id:() => S.session || '', list:() => myBags().map(catBag), prefs:() => ((me() || {}).g || {}).j,
   shops:() => { const m = new Map(); myBags().forEach(r => { const x = m.get(r.shopId) || {cat:catBag(r), name:shopOf(r.shopId).name, n:0}; x.n++; m.set(r.shopId, x); }); return [...m.values()].sort((a, b) => b.n - a.n); },
   save:j => { const u = me(); if (!u) return; u.g = {...(u.g || {}), j}; save(); renderGoal(); },
-  net:async () => NET.on ? NET.call('vd_garden') : JARDIN.demo(),
-  pal:async (act, v) => { if (NET.on) return NET.call('vd_pal', {act, v}); if (act === 'add') throw new Error(T('Code introuvable. En mode test, le parrain doit être sur ce téléphone.')); }
+  net:async () => NET.on ? NET.call('vd_garden') : JARDIN.demo(), url:APP_URL, client:() => !!me() && me().role === 'client', share:shareText,
+  alerts:() => !(((me() || {}).g || {}).no || []).includes('j'), setAlerts:on => { const u = me(), l = ((u.g || {}).no || []).filter(x => x !== 'j'); u.g = {...(u.g || {}), no:on ? l : [...l, 'j']}; if (!u.g.no.length) delete u.g.no; save(); },
+  qr:async (e, x) => { try { await lib(LIB.qrgen); const q = window.qrcode(0, 'M'); q.addData(x); q.make(); e.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch (z) { e.textContent = T('QR code indisponible sans connexion.'); } },
+  pal:async (act, v) => NET.on ? NET.call('vd_pal', {act, v}) : JARDIN.demoPal(act, v)
 });
 /* Objectif du mois et parrainage (profil) */
 function refCode(u) {

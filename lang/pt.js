@@ -1006,4 +1006,7 @@ p:{"0":"{t1}, {2}, {3}",
 "126":"O Hopdurab devolveu-te {1}: {2}",
 "127":"Não foi possível. Tenta de novo. ({1})",
 "128":"{1}: a tua ficha precisa de correção.{2}",
-"129":"Levantar antes das {1}: {t2}"}});
+"129":"Levantar antes das {1}: {t2}",
+"130":"{1} ofereceu-te uma semente.",
+"131":"{1} quer visitar o teu jardim.",
+"132":"{1} aceitou: os vossos jardins estão abertos."}});

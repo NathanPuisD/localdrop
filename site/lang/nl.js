@@ -1455,4 +1455,10 @@ VOISI_SITE({
 "Moyenne {}":"Gemiddeld {}",
 "Tes outils sont actifs dans toutes tes boutiques.":"Je hulpmiddelen staan aan in al je winkels.",
 "Mois offert jusqu'au {*}":"Gratis maand tot {1}",
-"Actif jusqu'au {*}":"Actief tot {1}"});
+"Actif jusqu'au {*}":"Actief tot {1}",/* 5.2 */
+"{*} t'a offert une graine.":"{1} heeft je een zaadje gegeven.",
+"{*} veut visiter ton jardin.":"{1} wil je tuin bezoeken.",
+"{*} a accepté : vos jardins sont ouverts.":"{1} heeft ja gezegd: jullie tuinen zijn open.",
+"Le jardin":"De tuin",
+"Graines et demandes d'amis, un message par jour au maximum.":"Zaadjes en vriendverzoeken, hoogstens één bericht per dag.",
+});

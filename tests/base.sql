@@ -175,23 +175,41 @@ do $$ declare r jsonb; j text := vd.today(); dem text := vd.next_day(); hier tex
   perform vd.say((select u from vd.users u limit 1), 'après restauration');
 end $$;
 
--- 5.1 : le jardin
-do $$ declare r jsonb; a uuid; b uuid; c text; begin
-  select id into a from vd.users where role = 'client' order by id limit 1;
-  insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b1', 'lea@x.fr') on conflict do nothing; b := '00000000-0000-0000-0000-0000000000b1';
-  perform set_config('t.uid', b::text, false);
-  perform vd.me(); update vd.users set code = 'LEATEST', name = 'Léa Martin' where id = b;
+-- 5.2 : le jardin entre amis
+do $$ declare r jsonb; a uuid; b uuid := '00000000-0000-0000-0000-0000000000b1'; c uuid := '00000000-0000-0000-0000-0000000000c1'; ca text; cb text; n int; e text; begin
+  insert into auth.users (id, email) values (b, 'lea@x.fr'), (c, 'zoe@x.fr') on conflict do nothing;
+  select id into a from vd.users where role = 'client' and id not in (b, c) order by id limit 1;
   update vd.shops set addr = '1 rue Haute, 83390 Cuers'; assert vd.town('1 rue Haute, 83390 Cuers') = 'Cuers' and vd.town('12 place du Marché') is null, 'ville mal lue';
-  r := public.vd_garden(); assert r #>> '{city,name}' = 'Cuers' and jsonb_array_length(r -> 'friends') = 0, r::text;
-  begin perform public.vd_pal('add', 'LEATEST'); raise 'oui'; exception when others then assert sqlerrm like 'C''est ton propre%', sqlerrm; end;
-  begin perform public.vd_pal('seed', a::text); raise 'oui'; exception when others then assert sqlerrm = 'Code introuvable.', 'graine à un inconnu : ' || sqlerrm; end;
-  update vd.users set code = 'AMITEST', name = 'Karim Secret' where id = a;
-  r := public.vd_pal('add', 'amitest'); assert r #>> '{friends,0,name}' = 'Karim' and r::text not like '%Secret%' and r::text not like '%@%', 'trop de détails sur un ami : ' || r::text;
-  r := public.vd_pal('seed', a::text); r := public.vd_pal('seed', a::text); assert (r #>> '{friends,0,w}')::int = 1 and (r #>> '{friends,0,gave}')::boolean, 'une graine par jour';
-  perform set_config('t.uid', a::text, false);
-  r := public.vd_garden(); assert r #>> '{friends,0,name}' = 'Léa' and (r ->> 'seeds')::int = 1, r::text; r := public.vd_pal('off', b::text); assert jsonb_array_length(r -> 'friends') = 0, 'ami encore là';
-  perform set_config('t.uid', b::text, false);
-  begin perform public.vd_pal('add', 'AMITEST'); raise 'oui'; exception when others then assert sqlerrm = 'Code introuvable.', 'on peut revenir après avoir été retiré'; end;
+  perform set_config('t.uid', c::text, false); perform vd.me(); update vd.users set name = 'Zoé' where id = c;
+  perform set_config('t.uid', b::text, false); perform vd.me(); update vd.users set name = 'Léa Martin' where id = b; update vd.users set name = 'Karim Secret', code = 'PARRAIN' where id = a;
+  r := public.vd_garden(); cb := r ->> 'code'; assert cb ~ '^[A-Z2-9]{7}$' and r #>> '{city,name}' = 'Cuers' and r ->> 'bench' = 'false', r::text; assert public.vd_garden() ->> 'code' = cb, 'le code change tout seul';
+  begin perform public.vd_pal('add', cb); raise 'oui'; exception when others then assert sqlerrm like 'C''est ton propre%', sqlerrm; end;
+  begin perform public.vd_pal('add', 'PARRAIN'); raise 'oui'; exception when others then assert sqlerrm = 'Code introuvable.', 'le code de parrainage ouvre le jardin'; end;
+  begin perform public.vd_pal('seed', a::text); raise 'oui'; exception when others then assert sqlerrm = 'Vous n''êtes plus amis.', sqlerrm; end;
+  perform set_config('t.uid', a::text, false); ca := public.vd_garden() ->> 'code';
+  -- Demande : rien ne s'ouvre avant le oui
+  perform set_config('t.uid', b::text, false); r := public.vd_pal('add', lower(ca)); assert jsonb_array_length(r -> 'friends') = 0 and (r ->> 'sent')::int = 1 and r::text not like '%Karim%', 'on voit l''autre avant son accord : ' || r::text;
+  begin perform public.vd_pal('yes', a::text); raise 'oui'; exception when others then assert sqlerrm like 'Cette demande%', 'on accepte sa propre demande'; end;
+  assert (select count(*) from vd.messages where user_id = a and txt = 'Léa veut visiter ton jardin.') = 1, 'pas de message';
+  perform set_config('t.uid', a::text, false); r := public.vd_garden(); assert r #>> '{asks,0,name}' = 'Léa' and jsonb_array_length(r -> 'friends') = 0, r::text;
+  r := public.vd_pal('yes', b::text); assert r #>> '{friends,0,name}' = 'Léa' and (r ->> 'bench')::boolean and r::text not like '%Martin%' and r::text not like '%@%', r::text;
+  -- Graine et petit mot, une fois par jour
+  r := public.vd_pal('seed', b || ':2'); r := public.vd_pal('seed', b || ':3'); assert (r #>> '{friends,0,w}')::int = 1 and (r #>> '{friends,0,gave}')::boolean, r::text;
+  perform set_config('t.uid', b::text, false); r := public.vd_garden(); assert r #>> '{words,0,name}' = 'Karim' and (r #>> '{words,0,msg}')::int = 2 and (r ->> 'seeds')::int = 1, r::text;
+  assert (select count(*) from vd.messages where user_id = b and txt like 'Karim %') = 1, 'plus d''un message du jardin par jour';
+  assert not vd.may_push(jsonb_populate_record(null::vd.users, '{"g":{"no":["j"]}}'), 'Karim t''a offert une graine.') and vd.may_push(jsonb_populate_record(null::vd.users, '{"g":{}}'), 'Karim t''a offert une graine.'), 'alerte du jardin mal réglée';
+  -- Défi : 5 par personne, un seul par mois, seulement entre amis
+  begin perform public.vd_pal('quest', c::text); raise 'oui'; exception when others then assert sqlerrm like 'Choisis entre%', 'défi avec un inconnu'; end;
+  r := public.vd_pal('quest', a::text); assert (r #>> '{quest,goal}')::int = 10 and r #>> '{quest,won}' = 'false', r::text;
+  begin perform public.vd_pal('quest', a::text); raise 'oui'; exception when others then assert sqlerrm like 'Tu as déjà un défi%', sqlerrm; end;
+  insert into vd.bookings (id, offer_id, shop_id, user_id, title, qty, price, old, code, day, t_from, t_to, status, created, com, amount, pay, method) select 'defi' || i, 'x', (select id from vd.shops limit 1), case when i % 2 = 0 then a else b end, 'x', 1, 3, 6, 'DEF' || i, vd.today(), '00:00', '23:59', 'done', vd.ms(), .15, 3, 'captured', 'card' from generate_series(1, 10) i;
+  r := public.vd_garden(); assert r #>> '{quest,won}' = 'true' and (r ->> 'mill')::boolean and (r #>> '{city,n}')::int >= 10, r::text; perform public.vd_pal('leave', ''); assert (public.vd_garden() ->> 'mill')::boolean, 'moulin repris';
+  -- Retirer : l'autre peut redemander, mais n'apprend rien et n'entre pas
+  r := public.vd_pal('off', a::text); assert jsonb_array_length(r -> 'friends') = 0 and (r ->> 'bench')::boolean, r::text; cb := public.vd_garden() ->> 'code';
+  perform set_config('t.uid', a::text, false); r := public.vd_pal('add', cb); assert jsonb_array_length(r -> 'friends') = 0 and (r ->> 'sent')::int = 1, r::text;
+  perform set_config('t.uid', b::text, false); assert jsonb_array_length(public.vd_garden() -> 'asks') = 0, 'une personne retirée revient sonner';
+  -- Nouveau code : l'ancien ne marche plus
+  r := public.vd_pal('code', ''); assert r ->> 'code' <> cb, 'même code'; perform set_config('t.uid', c::text, false); begin perform public.vd_pal('add', cb); raise 'oui'; exception when others then assert sqlerrm = 'Code introuvable.', 'ancien code actif'; end;
 end $$;
 
 -- Un visiteur ne peut appeler que ce qui est public, et ne voit aucune table

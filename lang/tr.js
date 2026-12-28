@@ -1006,4 +1006,7 @@ p:{"0":"{t1}, {2}, {3}",
 "126":"Hopdurab sana {1} iade etti: {2}",
 "127":"İşlem yapılamadı. Yeniden dene. ({1})",
 "128":"{1}: sayfanın düzeltilmesi gerekiyor.{2}",
-"129":"Son teslim alma {1}: {t2}"}});
+"129":"Son teslim alma {1}: {t2}",
+"130":"{1} sana bir tohum hediye etti.",
+"131":"{1} bahçeni ziyaret etmek istiyor.",
+"132":"{1} kabul etti: bahçeleriniz açık."}});

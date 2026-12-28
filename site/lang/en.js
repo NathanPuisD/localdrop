@@ -1457,4 +1457,10 @@ VOISI_SITE({
 "Mois offert jusqu'au {*}":"Free month until {1}",
 "Actif jusqu'au {*}":"Active until {1}",
 /* 4.9 */
+/* 5.2 */
+"{*} t'a offert une graine.":"{1} gave you a seed.",
+"{*} veut visiter ton jardin.":"{1} wants to visit your garden.",
+"{*} a accepté : vos jardins sont ouverts.":"{1} accepted: your gardens are open.",
+"Le jardin":"The garden",
+"Graines et demandes d'amis, un message par jour au maximum.":"Seeds and friend requests, one message a day at most.",
 });

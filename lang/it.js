@@ -1006,4 +1006,7 @@ p:{"0":"{t1}, {2}, {3}",
 "126":"Hopdurab ti ha rimborsato {1}: {2}",
 "127":"Operazione non riuscita. Riprova. ({1})",
 "128":"{1}: la tua scheda va corretta.{2}",
-"129":"Da ritirare entro le {1}: {t2}"}});
+"129":"Da ritirare entro le {1}: {t2}",
+"130":"{1} ti ha regalato un seme.",
+"131":"{1} vuole visitare il tuo giardino.",
+"132":"{1} ha accettato: i vostri giardini sono aperti."}});

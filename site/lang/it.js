@@ -1455,4 +1455,10 @@ VOISI_SITE({
 "Moyenne {}":"Media {}",
 "Tes outils sont actifs dans toutes tes boutiques.":"I tuoi strumenti sono attivi in tutti i negozi.",
 "Mois offert jusqu'au {*}":"Mese gratis fino al {1}",
-"Actif jusqu'au {*}":"Attivo fino al {1}"});
+"Actif jusqu'au {*}":"Attivo fino al {1}",/* 5.2 */
+"{*} t'a offert une graine.":"{1} ti ha regalato un seme.",
+"{*} veut visiter ton jardin.":"{1} vuole visitare il tuo giardino.",
+"{*} a accepté : vos jardins sont ouverts.":"{1} ha accettato: i vostri giardini sono aperti.",
+"Le jardin":"Il giardino",
+"Graines et demandes d'amis, un message par jour au maximum.":"Semi e richieste di amicizia, al massimo un messaggio al giorno.",
+});

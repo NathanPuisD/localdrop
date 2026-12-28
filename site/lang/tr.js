@@ -1455,4 +1455,10 @@ VOISI_SITE({
 "Moyenne {}":"Ortalama {}",
 "Tes outils sont actifs dans toutes tes boutiques.":"Araçların tüm dükkânlarında açık.",
 "Mois offert jusqu'au {*}":"Ücretsiz ay {1} tarihine kadar",
-"Actif jusqu'au {*}":"{1} tarihine kadar açık"});
+"Actif jusqu'au {*}":"{1} tarihine kadar açık",/* 5.2 */
+"{*} t'a offert une graine.":"{1} sana bir tohum hediye etti.",
+"{*} veut visiter ton jardin.":"{1} bahçeni ziyaret etmek istiyor.",
+"{*} a accepté : vos jardins sont ouverts.":"{1} kabul etti: bahçeleriniz açık.",
+"Le jardin":"Bahçe",
+"Graines et demandes d'amis, un message par jour au maximum.":"Tohumlar ve arkadaşlık istekleri, günde en fazla bir mesaj.",
+});

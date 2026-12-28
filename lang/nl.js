@@ -1006,4 +1006,7 @@ p:{"0":"{t1}, {2}, {3}",
 "126":"Hopdurab heeft je {1} terugbetaald: {2}",
 "127":"Dat lukte niet. Probeer het opnieuw. ({1})",
 "128":"{1}: je pagina moet worden verbeterd.{2}",
-"129":"Ophalen vóór {1}: {t2}"}});
+"129":"Ophalen vóór {1}: {t2}",
+"130":"{1} heeft je een zaadje gegeven.",
+"131":"{1} wil je tuin bezoeken.",
+"132":"{1} heeft ja gezegd: jullie tuinen zijn open."}});

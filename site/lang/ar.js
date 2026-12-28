@@ -1455,4 +1455,10 @@ VOISI_SITE({
 "Moyenne {}":"المتوسط {}",
 "Tes outils sont actifs dans toutes tes boutiques.":"أدواتك مفعّلة في كل متاجرك.",
 "Mois offert jusqu'au {*}":"شهر مجاني حتى {1}",
-"Actif jusqu'au {*}":"مفعّل حتى {1}"});
+"Actif jusqu'au {*}":"مفعّل حتى {1}",/* 5.2 */
+"{*} t'a offert une graine.":"{1} أهداك بذرة.",
+"{*} veut visiter ton jardin.":"{1} يريد زيارة حديقتك.",
+"{*} a accepté : vos jardins sont ouverts.":"{1} وافق: حديقتاكما مفتوحتان.",
+"Le jardin":"الحديقة",
+"Graines et demandes d'amis, un message par jour au maximum.":"البذور وطلبات الصداقة، رسالة واحدة في اليوم كحد أقصى.",
+});

@@ -1457,4 +1457,10 @@ VOISI_SITE({
 "Mois offert jusqu'au {*}":"Mes gratis hasta el {1}",
 "Actif jusqu'au {*}":"Activo hasta el {1}",
 /* 4.9 */
+/* 5.2 */
+"{*} t'a offert une graine.":"{1} te ha regalado una semilla.",
+"{*} veut visiter ton jardin.":"{1} quiere visitar tu jardín.",
+"{*} a accepté : vos jardins sont ouverts.":"{1} ha aceptado: vuestros jardines están abiertos.",
+"Le jardin":"El jardín",
+"Graines et demandes d'amis, un message par jour au maximum.":"Semillas y solicitudes de amigos, un mensaje al día como máximo.",
 });

@@ -194,10 +194,12 @@ accView.eco = () => {
 const gardenOf = k => [...k.l].sort((a, b) => a.created - b.created).map(catR);
 /* Le jardin (jardin.js) : ce que le site lui prête */
 JARDIN.init({
-  get lang() { return VDL.code; }, id:() => (me() || {}).id || '', list:() => gardenOf(impact()), code:() => me().code || '', prefs:() => ((me() || {}).g || {}).j,
+  get lang() { return VDL.code; }, id:() => (me() || {}).id || '', list:() => gardenOf(impact()), prefs:() => ((me() || {}).g || {}).j,
   shops:() => { const m = new Map(); impact().l.forEach(r => { const x = m.get(r.shopId) || {cat:catR(r), name:(shopOf(r.shopId) || {}).name || '', n:0}; x.n++; m.set(r.shopId, x); }); return [...m.values()].sort((a, b) => b.n - a.n); },
   save:j => gPut(null, {j}), net:async () => DEMO ? JARDIN.demo() : NET.call('vd_garden'),
-  pal:async (act, v) => { if (!DEMO) return NET.call('vd_pal', {act, v}); if (act === 'add') throw new Error(VDL.t('Code introuvable.')); }
+  pal:async (act, v) => DEMO ? JARDIN.demoPal(act, v) : NET.call('vd_pal', {act, v}), url:APP_URL, client:() => !!me() && me().role === 'client', share:x => shareIt({title:'Hopdurab', text:x}, x),
+  alerts:() => !(gOf().no || []).includes('j'), setAlerts:on => { const l = (gOf().no || []).filter(x => x !== 'j'); gPut(null, {no:on ? l : [...l, 'j']}); },
+  qr:async (e, x) => { try { await lib(CDN + 'qrcode-generator@1.4.4/qrcode.js'); const q = window.qrcode(0, 'M'); q.addData(x); q.make(); e.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch (z) { e.textContent = VDL.t('QR code indisponible sans connexion.'); } }
 });
 /* L'image « Mon impact », dessinée ici */
 async function impactImg() {
