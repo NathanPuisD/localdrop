@@ -3,7 +3,7 @@ import {readFileSync, existsSync, readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 let n = 0; const bad = [], ok = (v, m) => { n++; if (!v) bad.push(m); }, rd = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'jardin.js', 'entree.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
+const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'jardin.js', 'entree.js', 'facture.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
 for (const f of JS) { try { execFileSync('node', ['--check', new URL('../' + f, import.meta.url).pathname], {stdio:'pipe'}); ok(1); } catch (e) { ok(0, `${f} : ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); } }
 
 /* Une seule version partout, sinon les téléphones ne se mettent pas à jour */
@@ -24,6 +24,13 @@ for (const l in D) { const miss = Object.keys(D.en).filter(k => !(k in D[l])), m
 { const w = {VDNET:{}, CAROTTE:{}}; w.window = w; vm.runInNewContext(rd('entree.js'), w); const {FR, TX, CHARTE} = w.ENTREE, H = s => (s.match(/\{\w\}|\[/g) || []).sort().join();
   for (const l in TX) { ok(TX[l].length === FR.length, `entree.js, ${l} : ${TX[l].length} textes au lieu de ${FR.length}`); ok(!TX[l].some((x, i) => H(x) !== H(FR[i])), `entree.js, ${l} : trous différents`); }
   const d = new Date(CHARTE + 'T12:00').toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'}); ok(rd('conditions.html').includes(`du ${d}`), `conditions.html ne porte pas la date de la charte (${d})`); }
+
+/* Papiers du commerçant : les montants tombent juste, page par page, et le modèle est signalé */
+{ const w = {btoa, atob, Blob, Uint8Array, VD_CONFIG:{}}; w.window = w; vm.runInNewContext(rd('facture.js'), w); const row = (i, a, rate) => ({date:`2026-12-${String(i % 28 + 1).padStart(2, '0')}`, code:'AB' + i, title:'Pain (bio) 🥖', qty:1, amount:a, rate});
+  const go = async (d, c) => { w.VD_CONFIG = c || {}; return Buffer.from(await w.FACTURE.make({shop:{name:'Chez "Sam"', addr:'1 rue A', siret:'12345678900012', ibanEnd:'4821'}, month:'2026-12', pay:'2027-01-05', ...d}).arrayBuffer()).toString('latin1'); };
+  let p = await go({rows:[row(1, 10, .2), row(2, 3.5, .15)]}); ok(p.includes('(10,97 \x80)') && p.includes('(2,53 \x80)') && p.includes('(13,50 \x80)'), 'papiers : le total ne tombe pas juste'); ok(p.includes('MOD\xc8LE') && p.includes('/Count 3') && p.includes('Pain \\(bio\\)'), 'papiers : modèle non signalé ou page manquante');
+  p = await go({num:'F2027-0001', rows:Array.from({length:70}, (_, i) => row(i, 5, .2))}, {societe:{nom:'Zoé Martin', adresse:'1 rue B', siren:'111 222 333'}}); ok(p.includes('F2027-0001') && !p.includes('MOD\xc8LE') && p.includes('/Count 5') && p.includes('(280,00 \x80)'), 'papiers : vraie facture incomplète');
+  p = await go({rows:[]}); ok(!/NaN|undefined|Infinity/.test(p.replace(/stream[\s\S]{9999,}?endstream/g, '')), 'papiers : mois vide'); }
 
 /* E-mails : chaque sorte se compose, sans « undefined » et sans laisser passer de code HTML */
 const src = rd('supabase/functions/notif/index.ts').replace('Deno.serve(', 'globalThis.serve = (') + '\nglobalThis.T = {MAIL, compose};', cx = vm.createContext({Deno:{env:{get:() => ''}}, TextEncoder, URL, crypto, console, AbortSignal, Response, btoa, atob}); vm.runInContext(src, cx);

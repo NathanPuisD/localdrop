@@ -104,6 +104,12 @@ Avec une adresse Gmail comme expéditeur, beaucoup de messages finissent en ind�
 
 Le bouton apparaît tout seul dans l'app et sur le site. Au changement de nom de domaine, refaire les points 1 et 2 avec la nouvelle adresse.
 
+## Papiers des commerçants (à partir de la version 6.1)
+
+Un PDF par commerce et par mois : le virement, la facture de commission, le détail des ventes. Bouton dans Comptabilité (site), Relevé du mois (app) et Virements (admin). Source : `tools/facture/facture.src.js`, puis `python3 build.py` dans ce dossier.
+
+Tant que `societe` est vide dans `config.js`, la facture porte « Modèle ». Avant les vrais paiements : remplir `societe`, et faire donner par la base un numéro unique et continu à chaque facture (champ `num`). À partir du 1er septembre 2027, ces factures devront passer par une plateforme agréée : le PDF ne suffira plus.
+
 ## Changer les conditions d'utilisation
 
 La version acceptée est la date écrite en haut de `conditions.html`. Si le texte change : change cette date, et la même dans `CHARTE` au début de `entree.js` (les contrôles vérifient qu'elles vont ensemble). L'ancien texte reste dans l'historique du dépôt : c'est lui qui prouve ce que chacun a accepté. Les comptes existants ne sont pas réinterrogés : préviens-les par un message.

@@ -318,6 +318,12 @@ window.VDNET = (() => {
   return {google, gAccept, gDrop, gAsk, get gOn() { return gOn; }, get gBack() { return gBack; }, get gNote() { const n = gNote; gNote = ''; return n; }, get nopw() { return !!(auth && auth.nopw); }, on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
 
+/* Les papiers du commerçant (facture.js) : chargés seulement quand on les demande. rows : les ventes payées, avec leur taux. */
+window.VDPAPIER = (() => {
+  const src = new URL('facture.js', document.currentScript.src).href + '?v=' + (window.VD_VERSION || ''); let p = null;
+  return async d => { p = p || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { p = null; s.remove(); no(new Error('Pas de connexion internet. Réessaie dans un instant.')); }; document.head.append(s); }); await p; return window.FACTURE.save(d); };
+})();
+
 /* Recherche par produit, la même dans l'app et sur le site : sans accents, début de mot, et « pain » trouve aussi les baguettes */
 window.VDFIND = (() => {
   const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ');

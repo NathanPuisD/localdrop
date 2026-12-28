@@ -1051,7 +1051,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '6.0';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '6.1';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -2037,7 +2037,9 @@ const EN = {
   "Remboursé aux clients":"Refunded to customers",
   "Pour toi":"For you",
   "Télécharger le relevé (Excel)":"Download statement (Excel)",
-  "Relevé indicatif, ce n'est pas une facture.":"For information only, this is not an invoice.",
+  "Télécharger mes papiers (PDF)":"Download my papers (PDF)",
+  "Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.":"Three things in one PDF: your transfer, the commission invoice and the details of your sales.",
+  "Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.":"During the test phase, the invoice is only a sample. Boost and Hopdurab Pro are not counted here.",
   "Entre tes deux prix pour voir ce que tu gagnes.":"Enter both prices to see what you earn.",
   "Tu gagnes par panier":"You earn per bag",
   "Si tout est vendu":"If everything sells",
@@ -4601,7 +4603,7 @@ function renderProExtra(shop) {
     ${sheetRow('Paniers vendus', x.items)}${sheetRow('Ventes', eur(x.gross))}${sheetRow('Commission', '−' + eur(x.com))}${x.back ? sheetRow('Remboursé aux clients', eur(x.back)) : ''}
     <div class="it kv" style="font-weight:700"><span style="color:var(--ink)">Pour toi</span><span>${eur(x.net)}</span></div>
     ${x.sold.length ? sheetRow('Virement unique le', payDay(ui.relM)) : ''}
-    <div class="it"><button class="btn sec full" data-x="csv" ${x.sold.length ? '' : 'disabled'}>Télécharger le relevé (Excel)</button><p class="meta" style="margin:8px 0 0">Relevé indicatif, ce n'est pas une facture.</p></div>`;
+    <div class="it"><button class="btn full" data-x="papier" ${x.sold.length ? '' : 'disabled'}>Télécharger mes papiers (PDF)</button><p class="meta" style="margin:8px 0 12px">Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.</p><button class="btn sec full" data-x="csv" ${x.sold.length ? '' : 'disabled'}>Télécharger le relevé (Excel)</button><p class="meta" style="margin:8px 0 0">Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.</p></div>`;
 }
 /* Ce que le commerçant gagne, calculé en direct */
 function updAdvice() {
@@ -4711,6 +4713,7 @@ function extra(a, v, el) {
   if (a === 'day') { const d = +v; ui.days = ui.days.includes(d) ? ui.days.filter(x => x !== d) : [...ui.days, d]; drawDays(); return; }
   if (a === 'schon') { const c = by(S.scheds, v); if (c) { c.on = !c.on; runSched(); save(); render(); } return; }
   if (a === 'schdel') { const i = (S.scheds || []).findIndex(c => c.id === v); if (i < 0) return; const [c] = S.scheds.splice(i, 1); save(); render(); toast('Programmation supprimée.', () => { S.scheds.splice(i, 0, c); save(); render(); }); return; }
+  if (a === 'papier') { const x = statement(shop.id, ui.relM), t = new Date(ui.relM + '-05T12:00'); t.setMonth(t.getMonth() + 1); VDPAPIER({shop, month:ui.relM, pay:`${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-05`, open:ui.relM === today().slice(0, 7), back:x.back, rows:x.sold.map(r => ({date:r.date, code:r.code, title:r.title, qty:r.qty, amount:x.amt(r), rate:rateOf(r)}))}).catch(e => toast(e.message)); return; }
   if (a === 'csv') return void giveFile(new Blob([csvFor(shop, ui.relM)], {type:'text/csv'}), `releve-hopdurab-${ui.relM}.csv`, true);
   if (a === 'poster') { gset('poster'); save(); renderPro(); return void openImg('Affiche pour ta vitrine', 'affiche-hopdurab.png', 'Partager ou imprimer', 'Format A4. Le QR code ouvre Hopdurab.', posterFor(shop)); }
 }

@@ -214,7 +214,9 @@ async def roles(b, errs):
     x = await E("tonight().find(o=>o.shopId==='s1').id"); y = await E("tonight().find(o=>o.shopId!=='s1').id")
     await E(f"offerDlg('{x}')"); await W(400); ck('site : pas chez soi', await g.locator('[data-book]').count() == 0 and 'propre commerce' in await g.inner_text('#dlg')); await g.keyboard.press('Escape'); await W(200)
     await E(f"offerDlg('{y}')"); await W(400); await g.click('[data-book]'); await W(700); ck('site : achat ailleurs', await E("D.res.some(r=>r.userId==='d-pro'&&r.status==='pending')")); await g.keyboard.press('Escape'); await W(300)
-    await E("location.hash='#/pro'"); await W(400); ck('site : espace commerce', await g.locator('.desk').count() == 1); await E("location.hash='#/compte/eco'"); await W(400); ck('site : jardin du commerçant', await g.locator('.jcard').count() == 1); await g.context.close()
+    await E("location.hash='#/pro'"); await W(400); ck('site : espace commerce', await g.locator('.desk').count() == 1); await E("ui.pro.sec='compta';paint(true)"); await W(300)
+    async with g.expect_download() as dl: await g.click('[data-papier]')
+    f = await (await dl.value).path(); b0 = open(f, 'rb').read(); ck('site : papiers en PDF', b0[:5] == b'%PDF-' and b'/Count' in b0 and (await dl.value).suggested_filename.endswith('.pdf'), len(b0)); await E("location.hash='#/compte/eco'"); await W(400); ck('site : jardin du commerçant', await g.locator('.jcard').count() == 1); await g.context.close()
     g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(6000)
     async def qui(i):
         await E("(i=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session=i;S.onboarded=1;localStorage[K]=JSON.stringify(S)})('" + i + "')"); await g.reload(); await W(6000)

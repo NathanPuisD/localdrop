@@ -5,5 +5,7 @@ window.VD_CONFIG = {
   url: 'https://ihtflfmzudcapspaaisy.supabase.co',
   key: 'sb_publishable_Sn-_89F__ZVZhwvH-tn-wA_rddFdu7n',
   /* Protection contre les robots : la « clé du site » Cloudflare Turnstile, publique elle aussi. Vide = coupée. Voir README. */
-  robot: ''
+  robot: '',
+  /* L'entreprise, pour les factures de commission. Public aussi. Vide = les factures sortent en « modèle ». */
+  societe: {nom: '', adresse: '', siren: '', mail: ''}
 };

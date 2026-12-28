@@ -1474,4 +1474,8 @@ VOISI_SITE({
 "Choisir un mot de passe":"Elegir una contraseña",
 "Choisir":"Elegir",
 "Choisis d'abord un mot de passe : il protège le changement d'adresse.":"Elige primero una contraseña: protege el cambio de dirección.",
+/* 6.1 : papiers du commerçant */
+"Télécharger mes papiers (PDF)":"Descargar mis documentos (PDF)",
+"Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.":"Tres cosas en un solo PDF: tu transferencia, la factura de comisión y el detalle de tus ventas.",
+"Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.":"Durante la fase de prueba, la factura es un modelo. El Boost y Hopdurab Pro no se cuentan aquí.",
 });
