@@ -208,6 +208,8 @@ window.JARDIN = (() => {
     const k = tab + H.list().length + H.lang + H.id(); if (k === EK && D.firstChild) return; const neuf = !EK || !EK.startsWith(tab);
     EK = k; if (neuf) { LP = null; Object.assign(V, {tab, ami:null, deco:false, err:''}); } draw(!neuf); if (neuf) net();
   }
+  /* Dans l'app : on est entré quelque part (cabanon, jardin d'un ami) ou on décore */
+  const inside = () => !!(H && H.go && D && (V.ami || V.deco || V.tab === 'cab')), leave = () => { if (V.ami) V.ami = null; else if (V.deco) V.deco = false; else V.tab = 'moi'; draw(true); };
   function open(tab, code) { if (H.go) { if (code) V.code = code; EK = ''; return H.go(tab || 'moi'); } if (!D) mount(); LP = null; V = {tab:tab || 'moi', deco:false, ami:null, net:V.net, err:'', code:code || ''}; draw(); D.showModal(); D.scrollTop = 0; net(); }
   /* Lien d'un ami (?ami=CODE), gardé par la page d'entrée : le jardin s'ouvre avec le code déjà écrit, dès qu'un client est connecté */
   const AK = 'voisidrop.ami'; let ak = ''; try { ak = localStorage.getItem(AK) || ''; } catch (e) {}
@@ -227,5 +229,5 @@ window.JARDIN = (() => {
     if (a === 'off') DM.friends = DM.friends.filter(x => x !== f); if (a === 'seed' && f) { f.gave = true; f.w++; } if (a === 'code') DM.code = 'JARD' + (100 + hash(Date.now()) % 900);
     if (a === 'quest') { const n = v.split(',').length + 1; DM.quest = {people:n, goal:n * 5, n:n * 2, won:false}; } if (a === 'leave') DM.quest = null; if (a === 'add') { if (v === DM.code) throw new Error('C\'est ton propre code.'); DM.sent++; } return demo();
   };
-  return {init, open, embed, demoPal, card, scene, dedans, verger, demo, rares, STEPS, FR, TX, get dialog() { return D; }};
+  return {init, open, embed, inside, leave, demoPal, card, scene, dedans, verger, demo, rares, STEPS, FR, TX, get dialog() { return D; }};
 })();

@@ -199,6 +199,31 @@ async def simple(b, errs):
     for k, titre in (('offres', 'Mes offres'), ('ventes', 'Mes ventes'), ('commerce', 'Ma fiche')): await g.click(f'#pmenu [data-v={k}]'); await W(400); ck('commerce ' + k, await g.inner_text('#h1') == titre and not await g.locator('#ptiles').is_visible()); await g.click('#setBack'); await W(300); ck('retour de ' + k, await g.locator('#ptiles').is_visible())
     await g.click('nav [data-tab=client]'); await W(300); await g.click('#mapBtn'); await W(500); ck('carte', await g.locator('#mapView').is_visible() and await g.inner_text('#mapBtn') == 'Liste'); await g.click('#mapBtn'); await W(400); ck('liste', await g.locator('#listView').is_visible()); await g.context.close()
 
+async def gestes(b, errs):
+    """Au doigt : glisser change de page, ferme une page ouverte ou une fiche ; les catégories, la carte et le jardin gardent leurs gestes"""
+    c = await b.new_context(viewport={'width': 390, 'height': 844}, locale='fr-FR', timezone_id='Europe/Paris', has_touch=True, is_mobile=True); await c.route('**/*', rt); g = await c.new_page(); g.on('pageerror', lambda e: errs.append(str(e))); await g.clock.install(time=SOIR)
+    E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(6000)
+    await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]),o=S.offers[0];S.session='u-merch';S.onboarded=1;S.res=[...Array(20)].map((_,i)=>({id:'g'+i,offerId:'z',shopId:'s3',userId:'u-merch',title:o.title,qty:1,price:o.price,old:o.old,code:'G'+i,date:o.date,from:o.from,to:o.to,status:'done',created:Date.now()-9e8+i,pay:{status:'captured',amount:3}}));localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(6000)
+    if await g.locator('#onbSkip').is_visible(): await g.click('#onbSkip'); await W(400)
+    cdp = await c.new_cdp_session(g)
+    async def glisse(dx, y=520, x=None, dy=0):
+        x = x if x is not None else (300 if dx < 0 else 90); T = lambda t, p: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': p})
+        await T('touchStart', [{'x': x, 'y': y}])
+        for i in range(1, 9): await T('touchMove', [{'x': x + dx * i / 8, 'y': y + dy * i / 8}]); await asyncio.sleep(.016)
+        await T('touchEnd', []); await W(450)
+    ici = "document.querySelector('nav [aria-current]').dataset.tab"
+    for t in ('res', 'jardin', 'pro', 'me'): await glisse(-200); ck('glisser vers ' + t, await E(ici) == t, await E(ici))
+    await glisse(-200); ck('bout du menu', await E(ici) == 'me' and await E("!document.querySelector('#v-me').style.transform"))
+    for k in ('info', 'ref', 'set'): await g.click(f'[data-x=sub][data-v={k}]'); await W(300); await glisse(-200); ck(k + ' : à gauche, rien', await g.locator('#setBack').is_visible()); await glisse(200, 650); ck(k + ' : glisser ferme', await g.inner_text('#h1') == 'Profil' and await E(ici) == 'me')
+    await glisse(200, 700); ck('retour au commerce', await E(ici) == 'pro'); await g.click('#pmenu [data-v=ventes]') ; await W(300); await glisse(200, 250); ck('ventes : glisser ferme', await g.locator('#ptiles').is_visible() and await E(ici) == 'pro')
+    await glisse(200, 330); ck('jardin', await E(ici) == 'jardin'); await g.click('.jin [data-j=tab][data-v=cab]'); await W(500); await glisse(200, 330); ck('sortir du cabanon', await E(ici) == 'jardin' and not await E("JARDIN.inside()"))
+    await g.click('.jin [data-j=deco]'); await W(300); await glisse(-120, 330, 300); ck('décorer garde son geste', await E(ici) == 'jardin' and await E("JARDIN.inside()")); await glisse(200, 700); ck('fin de décoration', not await E("JARDIN.inside()"))
+    await glisse(200, 330); await glisse(200, 600); ck('retour aux offres', await E(ici) == 'client')
+    y = await E("document.querySelector('#chips').getBoundingClientRect().top+20"); await glisse(-200, y); ck('catégories', await E(ici) == 'client' and await E("document.querySelector('#chips').scrollLeft") > 20)
+    await glisse(-34, 560); ck('petit mouvement ignoré', await E(ici) == 'client'); await glisse(-60, 500, 250, -260); ck('défiler ne change pas de page', await E(ici) == 'client' and await E('scrollY') > 40)
+    await E("scrollTo(0,0)"); await g.tap('.card >> nth=1'); await W(500); ck('fiche ouverte', await g.locator('#sheet.on').count() == 1); await glisse(220, 600); ck('fiche fermée au doigt', await g.locator('#sheet.on').count() == 0)
+    await g.click('nav [data-tab=me]'); await W(300); await g.click('[data-x=sub][data-v=info]'); await W(300); await g.go_back(); await W(400); ck('retour du téléphone : ferme la page', await g.inner_text('#h1') == 'Profil'); await g.go_back(); await W(400); ck('retour du téléphone : offres', await E(ici) == 'client'); await c.close()
+
 async def app(b, errs):
     g = await page(b, 390, 844, errs); await g.goto(BASE + 'index.html?app'); await g.wait_for_timeout(4500); await g.mouse.click(200, 300); await g.wait_for_timeout(1200)
     ck('app : le guide s\'affiche', 'Les invendus' in await g.inner_text('body')); await g.get_by_text('Passer', exact=True).first.click(); await g.wait_for_timeout(600)
@@ -209,7 +234,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, frais, robot, pages, tel, jardin, roles, simple, app):
+        for f in (client, pro, frais, robot, pages, tel, jardin, roles, simple, gestes, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

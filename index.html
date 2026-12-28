@@ -743,6 +743,8 @@ nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-star
 #proMain{display:flex;flex-direction:column}#proMain>*{flex:none}#proMain>#redo{order:2}#proMain>#pmenu{order:3;margin-top:16px}#proMain>#guide{order:4}.tk-qr{max-width:100%}.tk-qr p{width:230px;max-width:100%;white-space:normal;line-height:1.35}#proMain>[data-pt]{order:1}#proMain[hidden]{display:none}#scanBtn,#scanH{display:none}#codeBox{margin-top:12px}}
 @media(min-width:1000px){#pmenu{display:none}}
 #gnum .stat:first-child{grid-column:auto;display:block}
+main,.sheet{touch-action:pan-y pinch-zoom}
+body{overflow-x:clip}
 </style>
 </head>
 <body>
@@ -799,7 +801,7 @@ nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-star
       <div class="z" id="shopbarWrap"></div>
       <div class="z" id="feat"></div>
       <div class="list group z" id="offers"></div>
-      <p class="foot z dm">Commerces et offres d'exemple, enregistrés sur ce téléphone. Photos d'exemple : Unsplash. Glisse une offre pour l'ajouter aux favoris, tire la liste pour l'actualiser.</p>
+      <p class="foot z dm">Commerces et offres d'exemple, enregistrés sur ce téléphone. Photos d'exemple : Unsplash. Tire la liste pour l'actualiser.</p>
     </div>
     <div id="mapView" hidden>
       <div id="map" role="application" aria-label="Carte des commerces"></div>
@@ -1047,7 +1049,7 @@ nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-star
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.4';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.5';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1435,7 +1437,7 @@ const EN = {
   "Vegan":"Vegan",
   "Halal":"Halal",
   "Sans gluten":"Gluten-free",
-  "Commerces et offres d'exemple, enregistrés sur ce téléphone. Photos d'exemple : Unsplash. Glisse une offre pour l'ajouter aux favoris, tire la liste pour l'actualiser.":"Sample shops and offers, saved on this phone. Sample photos: Unsplash. Swipe an offer to add it to favourites, pull the list to refresh.",
+  "Commerces et offres d'exemple, enregistrés sur ce téléphone. Photos d'exemple : Unsplash. Tire la liste pour l'actualiser.":"Sample shops and offers, saved on this phone. Sample photos: Unsplash. Pull the list to refresh.",
   "Carte des commerces":"Map of shops",
   "Me localiser":"Find me",
   "Commerces d'exemple placés autour de ta position, ou de Paris si tu ne te localises pas.":"Sample shops placed around your location, or around Paris if you don't share it.",
@@ -3539,49 +3541,69 @@ document.addEventListener('keydown', e => {
 function flash() { const b = $('#codeBox'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
 
 /* ---------- Gestes ---------- */
+/* Gestes. Glisser vers la gauche : page suivante. Vers la droite : page d'avant, ou fermer ce qui est ouvert.
+   Tirer la liste vers le bas : actualiser. Tirer une fiche vers le bas : la fermer. */
+const overOpen = () => ['#auth', '#onb', '#scan', '#qrbig', '#splash'].some(q => { const e = $(q); return e && !e.hidden && getComputedStyle(e).display !== 'none'; }) || !!document.querySelector('dialog[open]');
+const isSub = () => ui.tab === 'me' && ui.set || ui.tab === 'pro' && !WIDE.matches && !$('#setBack').hidden || ui.tab === 'jardin' && (ui.gt || 'moi') !== 'num' && JARDIN.inside();
+/* Un pas en arrière. Répond non s'il n'y a rien à fermer */
+function stepBack() {
+  if (ui.sm) { if (ui.sm === 'paying') return true; const b = document.querySelector('#sheetBody [data-back]'); b ? b.click() : closeSheet(); return true; }
+  if (ui.tab === 'jardin' && JARDIN.inside()) { JARDIN.leave(); return true; }
+  if (isSub()) { $('#setBack').click(); return true; }
+  return false;
+}
+const pages = () => [...document.querySelectorAll('nav button')].filter(b => !b.hidden);
+const beside = d => { const l = pages(), i = l.findIndex(b => b.dataset.tab === ui.tab); return l[i + d]; };
 {
-  let sx = 0, sy = 0, card = null, mode = '', pull = 0, dy = 0;
-  const ptr = $('#ptr'), sheet = $('#sheet');
+  let sx = 0, sy = 0, t0 = 0, mode = '', pull = 0, dy = 0, dx = 0, el = null, no = false;
+  const ptr = $('#ptr'), sheet = $('#sheet'), back = () => document.documentElement.dir === 'rtl' ? -1 : 1;
+  /* Ce qui glisse déjà tout seul (catégories, carte, réglette, décoration du jardin) garde son geste */
+  const busy = e => { for (let n = e; n && n !== document.body; n = n.parentElement) { if (n.matches('input,textarea,select,#map,.leaflet-container,.dec,video')) return true; if (n.scrollWidth > n.clientWidth + 6 && /auto|scroll/.test(getComputedStyle(n).overflowX) && n !== sheet) return true; } return false; };
+  const rest = () => { if (el) { el.style.transition = reduced ? '' : 'transform .2s cubic-bezier(.2,.8,.3,1)'; el.style.transform = ''; const x = el; setTimeout(() => { x.style.transition = ''; }, 220); } el = null; };
   document.addEventListener('touchstart', e => {
-    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; mode = ''; pull = 0; dy = 0;
-    card = ui.tab === 'client' && ui.view !== 'map' && !ui.sm ? e.target.closest('.card') : null;
-    if (ui.sm && e.target.closest('#sheet') && sheet.scrollTop <= 0 && ui.sm !== 'paying') mode = 'sheet?';
+    if (e.touches.length > 1) { mode = 'none'; rest(); return; }
+    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); mode = ''; pull = dy = dx = 0; el = null; no = WIDE.matches || !me() || overOpen() || busy(e.target);
+    if (ui.sm && e.target.closest('#sheet') && ui.sm !== 'paying') mode = 'sheet?';
   }, {passive:true});
   document.addEventListener('touchmove', e => {
-    const t = e.touches[0], dx = t.clientX - sx; dy = t.clientY - sy;
-    if (mode === 'sheet?') mode = dy > 8 && Math.abs(dy) > Math.abs(dx) ? 'sheet' : (Math.abs(dy) > 8 || Math.abs(dx) > 8 ? 'none' : 'sheet?');
+    const t = e.touches[0]; dx = t.clientX - sx; dy = t.clientY - sy; const X = Math.abs(dx), Y = Math.abs(dy);
+    if (mode === 'sheet?' && (X > 10 || Y > 10)) mode = !no && X > Y * 1.4 && dx * back() > 0 ? 'side' : dy > 8 && Y > X && sheet.scrollTop <= 0 ? 'sheet' : 'none';
     if (!mode) {
-      if (card && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) mode = 'swipe';
-      else if (dy > 12 && Math.abs(dy) > Math.abs(dx) && window.scrollY <= 0 && ui.tab === 'client' && ui.view !== 'map' && !ui.sm) mode = 'pull';
-      else if (Math.abs(dy) > 12) mode = 'scroll';
+      if (!no && !ui.sm && X > 12 && X > Y * 1.4) { mode = 'page'; el = $('#v-' + ui.tab); }
+      else if (dy > 12 && Y > X && window.scrollY <= 0 && ui.tab === 'client' && ui.view !== 'map' && !ui.sm) mode = 'pull';
+      else if (Y > 12) mode = 'none';
     }
     if (mode === 'sheet') { sheet.classList.add('drag'); sheet.style.transform = `translate(-50%, ${Math.max(0, dy)}px)`; }
-    if (mode === 'swipe') { card.parentElement.classList.add('sw'); card.classList.remove('back'); card.style.transform = `translateX(${Math.max(-110, Math.min(110, dx))}px)`; }
+    if (mode === 'side') { sheet.classList.add('drag'); sheet.style.transform = `translate(calc(-50% + ${back() > 0 ? Math.max(0, dx) : Math.min(0, dx)}px), 0)`; }
+    /* La page suit le doigt ; au bout du menu, elle résiste */
+    if (mode === 'page') { const d = dx * back(), ok = isSub() ? d > 0 : beside(d > 0 ? -1 : 1); el.style.transition = 'none'; el.style.transform = `translateX(${Math.round(ok ? dx * .9 : dx * .18)}px)`; }
     if (mode === 'pull') {
       pull = Math.min(90, dy * 0.5);
       ptr.style.transition = 'none'; ptr.style.height = pull + 'px';
       ptr.querySelector('svg').style.transform = `rotate(${pull * 4}deg)`;
     }
   }, {passive:true});
-  document.addEventListener('touchend', e => {
-    if (mode === 'sheet') {
-      sheet.classList.remove('drag'); sheet.style.transform = '';
-      if (dy > 120) closeSheet();
+  const end = ok => {
+    const far = ok && (Math.abs(dx) > 80 || Math.abs(dx) > 36 && Date.now() - t0 < 260), d = dx * back();
+    if (mode === 'sheet' || mode === 'side') { sheet.classList.remove('drag'); sheet.style.transform = ''; if (mode === 'side' ? far && d > 0 : ok && dy > 120) mode === 'side' ? stepBack() : closeSheet(); }
+    if (mode === 'page') {
+      ignoreClick = true; setTimeout(() => { ignoreClick = false; }, 350); const sub = isSub(), to = !sub && beside(d > 0 ? -1 : 1);
+      if (far && (sub ? d > 0 : to)) { const x = el; el = null; x.style.transition = x.style.transform = ''; ignoreClick = false; sub ? stepBack() : to.click(); ignoreClick = true; } else rest();
     }
-    if (mode === 'swipe' && card) {
-      const dx = (e.changedTouches[0].clientX - sx);
-      card.classList.add('back'); card.style.transform = '';
-      const cw = card.parentElement; setTimeout(() => cw.classList.remove('sw'), 260);
-      ignoreClick = true; setTimeout(() => { ignoreClick = false; }, 350);
-      if (Math.abs(dx) > 80) toggleFav(card.dataset.shop, null);
-    }
-    if (mode === 'pull') {
-      ptr.style.transition = '';
-      if (pull > 55) refresh(); else ptr.style.height = '0';
-    }
-    mode = ''; card = null;
-  });
+    if (mode === 'pull') { ptr.style.transition = ''; if (ok && pull > 55) refresh(); else ptr.style.height = '0'; }
+    mode = 'none';
+  };
+  document.addEventListener('touchend', () => end(true)); document.addEventListener('touchcancel', () => end(false));
 }
+/* Le retour du téléphone (bouton ou bord de l'écran) ferme ce qui est ouvert, puis revient aux offres, au lieu de quitter l'app */
+let held = false;
+const hold = () => { if (held || WIDE.matches || !me() || !(ui.sm || isSub() || ui.tab !== 'client')) return; held = true; try { history.pushState({vd:1}, ''); } catch (e) { held = false; } };
+addEventListener('popstate', () => {
+  if (!held) return; held = false;
+  if (!$('#qrbig').hidden) $('#qrX').click(); else if (!$('#scan').hidden) $('#scanX').click(); else if (stepBack()) { /* fermé */ } else if (me() && ui.tab !== 'client') { ui.set = false; ui.tab = 'client'; render(); scrollTo(0, 0); } else return history.back();
+  setTimeout(hold, 0);
+});
+document.addEventListener('click', () => setTimeout(hold, 0)); document.addEventListener('touchend', () => setTimeout(hold, 0));
 function refresh() {
   const ptr = $('#ptr');
   ptr.style.height = '44px';
