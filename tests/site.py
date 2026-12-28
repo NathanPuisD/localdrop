@@ -141,6 +141,34 @@ async def robot(b, errs):
         await g.evaluate("VDNET.signUp('a@b.fr','motdepasse','Zoé','client')"); x = (vu[0].get('gotrue_meta_security') or {}).get('captcha_token') if vu else 'rien'
         ck('anti-robot ' + ('activé' if cle else 'coupé'), x == ('jeton-ok' if cle else None), x); await g.context.close()
 
+async def google(b, errs):
+    """Connexion avec Google : bouton seulement si la base l'autorise, retour par code, prénom seul gardé"""
+    for page_, ouvre in (('index.html?app', None), ('site/index.html', "authDlg('signup','merchant')")):
+        for ouvert in (False, True):
+            g = await page(b, 390, 844, errs); W = g.wait_for_timeout; vu = {}
+            async def su(r):
+                u = r.request.url; h = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'}
+                if '/authorize?' in u: vu['go'] = u; return await r.fulfill(body='ok', content_type='text/html')
+                if '/settings' in u: return await r.fulfill(json={'external': {'google': ouvert}}, headers=h)
+                if 'grant_type=pkce' in u and r.request.method == 'POST': vu['code'] = r.request.post_data_json; return await r.fulfill(json={'access_token': 'at', 'refresh_token': 'rt', 'expires_in': 3600, 'user': {'id': 'u-g', 'email': 'zoe@gmail.com', 'app_metadata': {'providers': ['google']}, 'user_metadata': {'name': 'Zoé Martin'}}}, headers=h)
+                if u.endswith('/auth/v1/user') and r.request.method == 'PUT': vu['moi'] = r.request.post_data_json
+                await r.fulfill(json={}, headers=h)
+            async def conf(r): await r.fulfill(body="window.VD_CONFIG={url:'https://ihtflfmzudcapspaaisy.supabase.co',key:'sb_publishable_x',robot:''}", content_type='text/javascript')
+            await g.route('**/config.js*', conf); await g.route('https://ihtflfmzudcapspaaisy.supabase.co/**', su); await g.goto(BASE + page_); await W(5000 if not ouvre else 1200)
+            if ouvre: await g.evaluate(ouvre); await W(300)
+            else:
+                p = g.get_by_text('Passer', exact=True)
+                if await p.count() and await p.first.is_visible(): await p.first.click(); await W(500)
+            sel = '[data-google]' if ouvre else '[data-a=google]'; nom = ('site' if ouvre else 'app') + ' : Google '
+            if not ouvert: ck(nom + 'caché tant qu\'il est coupé', await g.locator(sel).count() == 0); await g.context.close(); continue
+            await g.locator(sel).scroll_into_view_if_needed(); await g.screenshot(path=f"/tmp/gg-{'site' if ouvre else 'app'}.png"); await g.click(sel); await W(600)
+            ck(nom + 'part avec un code protégé', 'code_challenge_method=s256' in vu.get('go', '') and 'provider=google' in vu['go'])
+            await g.goto(BASE + page_.split('?')[0] + '?code=abc'); await W(1800); a = await g.evaluate("JSON.parse(localStorage.getItem('voisidrop.auth'))")
+            ck(nom + 'connecté au retour', a and a['id'] == 'u-g' and a['nopw'] and 'code=' not in g.url and len(vu['code']['code_verifier']) >= 43, g.url)
+            ck(nom + 'garde le prénom seul', vu.get('moi', {}).get('data', {}).get('name') == 'Zoé' and vu['moi']['data']['role'] == ('merchant' if ouvre else 'client') and vu['moi']['data']['cgu'], vu.get('moi'))
+            await g.evaluate("localStorage.removeItem('voisidrop.auth');localStorage.setItem('voisidrop.gg',JSON.stringify({v:'x',role:'client',back:'',t:Date.now()}))"); await g.goto(BASE + page_.split('?')[0] + '?error=access_denied'); await W(5000 if not ouvre else 1200)
+            ck(nom + 'annulé : c\'est dit', 'Google annulée' in await g.evaluate('document.body.textContent')); await g.context.close()
+
 async def pages(b, errs):
     """Toutes les pages, sur téléphone et ordinateur : rien ne dépasse, rien ne plante"""
     for w in (390, 1366):
@@ -240,7 +268,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, frais, robot, pages, tel, jardin, roles, simple, gestes, app):
+        for f in (client, pro, frais, robot, google, pages, tel, jardin, roles, simple, gestes, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

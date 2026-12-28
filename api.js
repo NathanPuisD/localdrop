@@ -38,8 +38,10 @@ window.VDNET = (() => {
   }
   let auth = on ? get(AK) : null;
   function keep(j) {
-    if (!j || !j.access_token) return null;
+    if (!j || !j.access_token) return null; const was = auth || {};
     auth = {at:j.access_token, rt:j.refresh_token, exp:Date.now() + (j.expires_in || 3600) * 1000, id:(j.user || {}).id || (auth || {}).id, email:(j.user || {}).email || (auth || {}).email};
+    /* Compte ouvert avec Google, sans mot de passe Hopdurab */
+    const pv = ((j.user || {}).app_metadata || {}).providers; auth.nopw = pv ? !pv.includes('email') && !((j.user.user_metadata || {}).haspw) : !!was.nopw && was.id === auth.id;
     put(AK, auth); return auth;
   }
   const lock = (n, f) => navigator.locks ? navigator.locks.request(n, f) : f();
@@ -74,7 +76,7 @@ window.VDNET = (() => {
   const verify = async (email, code, type) => keep(await http('/auth/v1/verify', {email, token:code, type}));
   const recover = async email => http('/auth/v1/recover', {email, ...await human()});
   const resend = async email => http('/auth/v1/resend', {email, type:'signup', ...await human()});
-  const setPw = async password => http('/auth/v1/user', {password}, {method:'PUT', token:await token()});
+  const setPw = async password => { const r = await http('/auth/v1/user', {password, data:{haspw:true}}, {method:'PUT', token:await token()}); if (auth) { auth.nopw = false; put(AK, auth); } return r; };
   /* Changement d'adresse : effectif après le clic sur le lien reçu par e-mail */
   const setEmail = async email => http('/auth/v1/user', {email}, {method:'PUT', token:await token()});
   const outOthers = async () => http('/auth/v1/logout?scope=others', {}, {token:await token()});
@@ -94,6 +96,39 @@ window.VDNET = (() => {
       keep({access_token:at, refresh_token:h.get('refresh_token'), expires_in:+h.get('expires_in') || 3600, user:{id:c.sub, email:c.email}}); link = h.get('type') || 'signup';
     } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  /* ---------- Connexion avec Google ----------
+     Le bouton n'apparaît que si Google est activé dans Supabase. Le retour se fait avec un code à usage unique (PKCE) : aucun jeton dans l'adresse. */
+  const GK = 'voisidrop.gg', GN = 'voisidrop.gg.note', b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const GBAD = 'La connexion avec Google n\'a pas marché. Réessaie.';
+  let gOn = on && !!get(GK + '.on'), gBack = null, gNote = '';
+  try { gNote = sessionStorage.getItem(GN) || ''; sessionStorage.removeItem(GN); } catch (e) {}
+  /* Répond « true » si la réponse a changé : la fenêtre de connexion se redessine alors */
+  const gAsk = async () => { if (!on) return false; try { const j = await http('/auth/v1/settings', undefined, {method:'GET'}), v = !!((j || {}).external || {}).google, ch = v !== gOn; gOn = v; put(GK + '.on', v || null); return ch; } catch (e) { return false; } };
+  async function google(role, back) {
+    const v = b64(crypto.getRandomValues(new Uint8Array(48))), c = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+    put(GK, {v, role:role === 'merchant' ? 'merchant' : 'client', back:back || '', t:Date.now()});
+    location.href = URL0 + '/auth/v1/authorize?' + new URLSearchParams({provider:'google', redirect_to:location.origin + location.pathname, code_challenge:c, code_challenge_method:'s256', prompt:'select_account'});
+  }
+  {
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), k = on && get(GK), er = q.get('error') || h.get('error');
+    if (k && (q.has('code') || er)) {
+      put(GK, null); ['code', 'error', 'error_code', 'error_description', 'state'].forEach(x => q.delete(x)); const s = q.toString();
+      const here = location.pathname + (s ? '?' + s : ''), end = n => { if (n) try { sessionStorage.setItem(GN, n); } catch (e) {} location.replace(here + (n ? '' : k.back)); if (!n && k.back) location.reload(); };
+      const code = new URLSearchParams(location.search).get('code'); history.replaceState(null, '', here);
+      if (er) gNote = er === 'access_denied' ? 'Connexion avec Google annulée.' : GBAD;
+      else if (Date.now() - k.t > 36e5) gNote = GBAD;
+      else gBack = (async () => {
+        try {
+          const j = await http('/auth/v1/token?grant_type=pkce', {auth_code:code, code_verifier:k.v}); if (!j || !j.access_token) throw 0;
+          /* Premier passage : la base crée le compte avec le prénom seulement, jamais le nom de famille */
+          const m = (j.user || {}).user_metadata || {};
+          if (!m.cgu) await http('/auth/v1/user', {data:{name:String(m.name || m.full_name || '').trim().split(/\s+/)[0].slice(0, 40), role:k.role, cgu:new Date().toISOString()}}, {method:'PUT', token:j.access_token});
+          keep(j); end('');
+        } catch (e) { end(e && e.code === 'net' ? e.message : GBAD); }
+      })();
+    }
   }
 
   /* ---------- Différences entre la base et l'app, traduites en actions ---------- */
@@ -276,7 +311,7 @@ window.VDNET = (() => {
   }
   const mode = m => { put(MK, m === 'demo' ? 'demo' : null); location.reload(); };
   const deleteMe = async () => { await rpc('vd_delete_me'); signedOut(); };
-  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
+  return {google, gAsk, get gOn() { return gOn; }, get gBack() { return gBack; }, get gNote() { const n = gNote; gNote = ''; return n; }, get nopw() { return !!(auth && auth.nopw); }, on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
 
 /* Recherche par produit, la même dans l'app et sur le site : sans accents, début de mot, et « pain » trouve aussi les baguettes */

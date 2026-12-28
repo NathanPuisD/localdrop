@@ -1463,4 +1463,13 @@ VOISI_SITE({
 "Graines et demandes d'amis, un message par jour au maximum.":"Zaadjes en vriendverzoeken, hoogstens één bericht per dag.",
 "Tu ne peux pas acheter dans ton propre commerce.":"Je kunt niet in je eigen winkel kopen.",
 "Tu ne peux pas noter ton propre commerce.":"Je kunt je eigen winkel niet beoordelen.",
+/* 5.8 : connexion avec Google */
+"Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.":"Met Google ga je ermee akkoord dat je gegevens worden gebruikt om Hopdurab te laten werken.",
+"Connexion avec Google annulée.":"Inloggen met Google geannuleerd.",
+"La connexion avec Google n'a pas marché. Réessaie.":"Inloggen met Google is niet gelukt. Probeer het opnieuw.",
+"Continuer avec Google":"Doorgaan met Google",
+"Tu te connectes avec Google. Tu peux aussi choisir un mot de passe.":"Je logt in met Google. Je kunt ook een wachtwoord kiezen.",
+"Choisir un mot de passe":"Een wachtwoord kiezen",
+"Choisir":"Kiezen",
+"Choisis d'abord un mot de passe : il protège le changement d'adresse.":"Kies eerst een wachtwoord: dat beschermt het wijzigen van je adres.",
 });

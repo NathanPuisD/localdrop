@@ -1463,4 +1463,13 @@ VOISI_SITE({
 "Graines et demandes d'amis, un message par jour au maximum.":"Tohumlar ve arkadaşlık istekleri, günde en fazla bir mesaj.",
 "Tu ne peux pas acheter dans ton propre commerce.":"Kendi dükkânından alışveriş yapamazsın.",
 "Tu ne peux pas noter ton propre commerce.":"Kendi dükkânını değerlendiremezsin.",
+/* 5.8 : connexion avec Google */
+"Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.":"Google ile, verilerinin Hopdurab'ın çalışması için kullanılmasını kabul edersin.",
+"Connexion avec Google annulée.":"Google ile giriş iptal edildi.",
+"La connexion avec Google n'a pas marché. Réessaie.":"Google ile giriş olmadı. Tekrar dene.",
+"Continuer avec Google":"Google ile devam et",
+"Tu te connectes avec Google. Tu peux aussi choisir un mot de passe.":"Google ile giriş yapıyorsun. İstersen bir şifre de seçebilirsin.",
+"Choisir un mot de passe":"Şifre seç",
+"Choisir":"Seç",
+"Choisis d'abord un mot de passe : il protège le changement d'adresse.":"Önce bir şifre seç: adres değişikliğini korur.",
 });

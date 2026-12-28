@@ -1465,4 +1465,13 @@ VOISI_SITE({
 "Graines et demandes d'amis, un message par jour au maximum.":"Seeds and friend requests, one message a day at most.",
 "Tu ne peux pas acheter dans ton propre commerce.":"You can't buy from your own shop.",
 "Tu ne peux pas noter ton propre commerce.":"You can't review your own shop.",
+/* 5.8 : connexion avec Google */
+"Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.":"With Google, you agree that your data is used to run Hopdurab.",
+"Connexion avec Google annulée.":"Google sign-in cancelled.",
+"La connexion avec Google n'a pas marché. Réessaie.":"Google sign-in didn't work. Try again.",
+"Continuer avec Google":"Continue with Google",
+"Tu te connectes avec Google. Tu peux aussi choisir un mot de passe.":"You sign in with Google. You can also choose a password.",
+"Choisir un mot de passe":"Choose a password",
+"Choisir":"Choose",
+"Choisis d'abord un mot de passe : il protège le changement d'adresse.":"Choose a password first: it protects your address change.",
 });

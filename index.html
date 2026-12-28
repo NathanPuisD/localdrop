@@ -10,7 +10,7 @@
     var q = new URLSearchParams(location.search), alone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (/^[A-Za-z0-9]{7}$/.test(q.get('ami') || '')) { localStorage.setItem('voisidrop.ami', q.get('ami').toUpperCase()); q.delete('ami'); history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
     if (q.has('app')) sessionStorage.setItem('voisidrop.app', '1');
-    if (alone || self !== top || q.has('app') || sessionStorage.getItem('voisidrop.app') || /access_token=|error=/.test(location.hash)) return;
+    if (alone || self !== top || q.has('app') || sessionStorage.getItem('voisidrop.app') || /access_token=|error=/.test(location.hash) || /[?&](code|error)=/.test(location.search)) return;
     if (innerWidth < 1000 || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     location.replace('site/' + (q.get('shop') ? '#/commerce/' + encodeURIComponent(q.get('shop')) : ''));
   } catch (e) {}
@@ -1049,7 +1049,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.7';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.8';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1770,6 +1770,9 @@ const EN = {
   "Continuer avec Apple":"Continue with Apple",
   "Continuer avec Google":"Continue with Google",
   "Continuer avec un e-mail":"Continue with email",
+  "Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.":"With Google, you agree that your data is used to run Hopdurab.",
+  "Connexion avec Google annulée.":"Google sign-in cancelled.",
+  "La connexion avec Google n'a pas marché. Réessaie.":"Google sign-in didn't work. Try again.",
   "Se connecter":"Sign in",
   "Tu es commerçant ? Inscris ton commerce":"Own a shop? Register it",
   "‹ Espace client":"‹ Customer area",
@@ -3770,6 +3773,8 @@ const gi = inner => `<div class="it" style="padding:0">${inner}</div>`;
 const pwInput = (id, auto, ph, val) => `<div class="pwrow"><input id="${id}" type="password" autocomplete="${auto}" placeholder="${ph}" aria-label="${ph}" value="${esc(val || '')}"><button type="button" class="lnk" data-a="peek" data-v="${id}">Afficher</button></div>`;
 
 function showAuth() { ui.auth = {step:'home', mode:'client'}; $('#auth').hidden = false; drawAuth(); }
+/* Google vient d'être activé ou coupé dans la base : l'accueil suit */
+const gLook = () => { if (NET.on && !NET.user) NET.gAsk().then(ch => { if (ch && !me() && ui.auth && ui.auth.step === 'home' && !NET.gBack) drawAuth(); }); };
 function drawAuth() {
   const A = ui.auth, B = $('#authBody');
   const back = `<div class="shead" style="margin:0"><button class="lnk" data-a="back" type="button">‹ Retour</button></div>`;
@@ -3784,7 +3789,7 @@ function drawAuth() {
       <p class="sub">${sub}</p>
       <div style="display:grid;gap:10px">
       ${NET.on && A.mode !== 'admin' ? `<button class="btn full" data-a="want" data-v="signup" type="button">Créer un compte</button>
-      <button class="btn sec full" data-a="want" data-v="login" type="button">Se connecter</button>` : `${A.mode !== 'admin' ? `<button class="btn apple full" data-a="oauth" data-v="apple" type="button">${APPLE_SVG}Continuer avec Apple</button>
+      <button class="btn sec full" data-a="want" data-v="login" type="button">Se connecter</button>${NET.gOn ? `<button class="btn google full" data-a="google" type="button">${GOOGLE_SVG}Continuer avec Google</button><p class="meta" style="text-align:center;font-size:13px;margin:0"><span>Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.</span> <a style="color:inherit" href="confidentialite.html" target="_blank" rel="noopener">Lire la page confidentialité</a> · <a style="color:inherit" href="conditions.html" target="_blank" rel="noopener">Conditions d'utilisation</a></p>` : ''}` : `${A.mode !== 'admin' ? `<button class="btn apple full" data-a="oauth" data-v="apple" type="button">${APPLE_SVG}Continuer avec Apple</button>
       <button class="btn google full" data-a="oauth" data-v="google" type="button">${GOOGLE_SVG}Continuer avec Google</button>` : ''}
       <button class="btn ${A.mode === 'admin' ? 'dark' : 'sec'} full" data-a="go" data-v="email" type="button">${A.mode === 'admin' ? 'Se connecter' : 'Continuer avec un e-mail'}</button>`}
       </div>
@@ -3976,6 +3981,7 @@ $('#auth').addEventListener('click', e => {
     case 'mode': ui.auth = {step:'home', mode:v}; break;
     case 'want': A.want = v; A.note = ''; A.step = 'email'; A.prefill = ''; break;
     case 'demo2': NET.mode(NET.on ? 'demo' : 'real'); return;
+    case 'google': b.disabled = true; NET.google(A.mode); return;
     case 'oauth': A.provider = v; A.step = 'oauth'; break;
     case 'go': A.step = v; A.prefill = ''; break;
     case 'back': A.step = {oauth:'home', email:'home', login:'email', signup:'email', newpw:'login', verify: A.purpose === 'signup' ? 'signup' : 'login'}[A.step] || 'home'; A.prefill = ''; break;
@@ -5357,6 +5363,8 @@ function start(data) {
   if (NET.on) {
     if (NET.link === 'recovery') { ui.auth = {step:'newpw', mode:'client', email:(NET.user || {}).email}; $('#auth').hidden = false; drawAuth(); }
     else if (NET.user && !me()) $('#authBody').innerHTML = `<div class="alogo" style="margin-top:30vh">${LOGO}</div><p class="sub" style="text-align:center">Chargement de ton compte…</p>`;
+    if (NET.gBack) $('#authBody').innerHTML = `<div class="alogo" style="margin-top:30vh">${LOGO}</div><p class="sub" style="text-align:center">Chargement de ton compte…</p>`;
+    else { const n = NET.gNote; if (n && !me()) { ui.auth.note = n; drawAuth(); } gLook(); }
     let first = !me() && !!NET.user;
     NET.start({
       state: () => S,

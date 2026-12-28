@@ -223,12 +223,12 @@ PAGES.reglages = {t:'Réglages', html:() => `<div class="wrap" style="padding-bl
 const zoomSet = () => { const z = +VDL.set.zoom; document.documentElement.style.setProperty('--z', z >= 1 && z <= 1.4 ? z : 1); };
 
 /* ---------- Mon compte : mot de passe, données, suppression ---------- */
-const pwDlg = () => DEMO ? toast('Dans la démo, il n\'y a pas de mot de passe.') : dlg(`<h2>Changer mon mot de passe</h2><form data-f="pw" class="stack" style="gap:16px;margin-top:18px" novalidate>${fld('a-old', 'Mot de passe actuel', 'type="password" autocomplete="current-password"')}${fld('a-pw', 'Nouveau mot de passe', 'type="password" autocomplete="new-password"', '8 caractères au moins.')}<button class="b">Enregistrer</button></form><p class="m" style="margin-top:16px">Tu ne le connais plus ? Déconnecte-toi, puis touche « Mot de passe oublié ? ».</p>`);
+const pwDlg = () => DEMO ? toast('Dans la démo, il n\'y a pas de mot de passe.') : dlg(`<h2>${NET.nopw ? 'Choisir un mot de passe' : 'Changer mon mot de passe'}</h2><form data-f="pw" class="stack" style="gap:16px;margin-top:18px" novalidate>${NET.nopw ? '' : fld('a-old', 'Mot de passe actuel', 'type="password" autocomplete="current-password"')}${fld('a-pw', 'Nouveau mot de passe', 'type="password" autocomplete="new-password"', '8 caractères au moins.')}<button class="b">Enregistrer</button></form>${NET.nopw ? '' : '<p class="m" style="margin-top:16px">Tu ne le connais plus ? Déconnecte-toi, puis touche « Mot de passe oublié ? ».</p>'}`);
 async function pwSave(b) {
-  const o = $('#a-old').value, n = $('#a-pw').value; ['a-old', 'a-pw'].forEach(i => { $(`#${i}-e`).textContent = ''; });
-  if (!o) return authBad('a-old', 'Écris ton mot de passe.'); if (n.length < 8) return authBad('a-pw', 'Il faut au moins 8 caractères.');
+  const free = NET.nopw, o = free ? '' : $('#a-old').value, n = $('#a-pw').value; [...(free ? [] : ['a-old']), 'a-pw'].forEach(i => { $(`#${i}-e`).textContent = ''; });
+  if (!free && !o) return authBad('a-old', 'Écris ton mot de passe.'); if (n.length < 8) return authBad('a-pw', 'Il faut au moins 8 caractères.');
   b.disabled = true;
-  try { await NET.signIn(me().email, o); } catch (e) { b.disabled = false; return authBad('a-old', e.code === 'invalid_credentials' ? 'Ce n\'est pas ton mot de passe actuel.' : e.message); }
+  if (!free) try { await NET.signIn(me().email, o); } catch (e) { b.disabled = false; return authBad('a-old', e.code === 'invalid_credentials' ? 'Ce n\'est pas ton mot de passe actuel.' : e.message); }
   try { await NET.setPw(n); closeDlg(); toast('Mot de passe modifié.'); } catch (e) { authBad('a-pw', e.message); } finally { if (b.isConnected) b.disabled = false; }
 }
 function myData() {

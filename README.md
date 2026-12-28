@@ -94,6 +94,14 @@ Avec une adresse Gmail comme expéditeur, beaucoup de messages finissent en ind�
 - Dans l'admin, **Réglages > Sauvegarde > Télécharger la sauvegarde** : à faire une fois par semaine. Le fichier contient des noms et des e-mails : ne le mets jamais sur GitHub.
 - Pour remettre ce qui manque : `supabase/restaurer.sql`.
 
+## Connexion avec Google (à partir de la version 5.8)
+
+1. **console.cloud.google.com/auth** : projet Hopdurab, application « Externe », puis un client OAuth « Application Web ». Origine JavaScript : `https://nathanpuisd.github.io`. URI de redirection : `https://ihtflfmzudcapspaaisy.supabase.co/auth/v1/callback`.
+2. **Supabase > Authentication > URL Configuration > Redirect URLs** : `https://nathanpuisd.github.io/localdrop/**`.
+3. **Supabase > Authentication > Sign In / Providers > Google** : activer, coller l'identifiant et le code secret. Le secret ne va nulle part ailleurs.
+
+Le bouton apparaît tout seul dans l'app et sur le site. Au changement de nom de domaine, refaire les points 1 et 2 avec la nouvelle adresse.
+
 ## Protection contre les robots
 
 Toujours active : un compte de moins de 24 h ne peut pas réserver plus de 6 paniers, et les propriétaires sont prévenus si 40 comptes sont créés en une heure.

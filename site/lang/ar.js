@@ -1463,4 +1463,13 @@ VOISI_SITE({
 "Graines et demandes d'amis, un message par jour au maximum.":"البذور وطلبات الصداقة، رسالة واحدة في اليوم كحد أقصى.",
 "Tu ne peux pas acheter dans ton propre commerce.":"لا يمكنك الشراء من متجرك.",
 "Tu ne peux pas noter ton propre commerce.":"لا يمكنك تقييم متجرك.",
+/* 5.8 : connexion avec Google */
+"Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.":"باستخدام Google، توافق على استعمال بياناتك لتشغيل Hopdurab.",
+"Connexion avec Google annulée.":"أُلغي تسجيل الدخول عبر Google.",
+"La connexion avec Google n'a pas marché. Réessaie.":"لم ينجح تسجيل الدخول عبر Google. حاول مرة أخرى.",
+"Continuer avec Google":"المتابعة باستخدام Google",
+"Tu te connectes avec Google. Tu peux aussi choisir un mot de passe.":"تسجّل الدخول عبر Google. يمكنك أيضًا اختيار كلمة مرور.",
+"Choisir un mot de passe":"اختيار كلمة مرور",
+"Choisir":"اختيار",
+"Choisis d'abord un mot de passe : il protège le changement d'adresse.":"اختر كلمة مرور أولًا: فهي تحمي تغيير العنوان.",
 });

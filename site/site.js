@@ -280,6 +280,8 @@ function authDlg(want, role = 'client', next) {
   if (DEMO) return dlg(`<h2>Démo du site</h2><p style="margin:10px 0 18px">Choisis un compte d'exemple. Rien n'est envoyé, tout reste dans ce navigateur.</p><div class="row"><button class="b" data-as="d-cli">Camille, cliente</button><button class="b s" data-as="d-pro">Karim, boulanger</button><button class="b s" data-as="d-emp">Sofia, son employée</button></div>`);
   authForm();
 }
+const GG = '<svg width="20" height="20" style="margin-right:10px" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.4 9.1 5.4 12 5.4z"/></svg>';
+const ggBtn = () => NET.gOn ? `<button type="button" class="b s" data-google style="width:100%;margin-top:14px">${GG}Continuer avec Google</button><p class="m" style="font-size:14px;margin-top:8px"><span>Avec Google, tu acceptes que tes données servent à faire fonctionner Hopdurab.</span> <a href="../confidentialite.html" target="_blank">Lire la page confidentialité</a> · <a href="../conditions.html" target="_blank">Conditions d'utilisation</a></p>` : '';
 function authForm(note) {
   const a = ui.auth, pro = a.role === 'merchant', mail = fld('a-mail', 'E-mail', `type="email" autocomplete="email" inputmode="email" value="${esc(a.mail)}"`), npw = l => fld('a-pw', l, 'type="password" autocomplete="new-password"', '8 caractères au moins.');
   const V = {
@@ -289,7 +291,7 @@ function authForm(note) {
     code: () => ['Regarde tes e-mails', a.kind === 'recovery' ? 'Si un compte existe avec cette adresse, un code vient de partir.' : 'On t\'a envoyé un code pour confirmer ton adresse.', `<p data-nt><b>${esc(a.mail)}</b></p>` + fld('a-code', 'Code', 'inputmode="numeric" autocomplete="one-time-code" maxlength="12"', 'Rien reçu ? Regarde aussi dans les indésirables.'), 'Confirmer', '<button class="ln" data-resend>Renvoyer le code</button><button class="ln" data-mail>Changer d\'e-mail</button>'],
     newpw: () => ['Choisis un nouveau mot de passe', 'Il servira sur le site et dans l\'app.', npw('Nouveau mot de passe'), 'Enregistrer', '']
   }[a.step]();
-  dlg(`<h2>${V[0]}</h2><p class="m" style="margin:6px 0 18px">${V[1]}</p><form data-f="auth" class="stack" style="gap:16px" novalidate>${V[2]}<p class="err" id="aErr" role="alert">${esc(note || '')}</p><button class="b" data-go>${V[3]}</button></form>${V[4] ? `<div class="row sp" style="margin-top:16px">${V[4]}</div>` : ''}`);
+  dlg(`<h2>${V[0]}</h2><p class="m" style="margin:6px 0 18px">${V[1]}</p><form data-f="auth" class="stack" style="gap:16px" novalidate>${V[2]}<p class="err" id="aErr" role="alert">${esc(note || '')}</p><button class="b" data-go>${V[3]}</button></form>${a.step === 'login' || a.step === 'signup' ? `<div id="ggz">${ggBtn()}</div>` : ''}${V[4] ? `<div class="row sp" style="margin-top:16px">${V[4]}</div>` : ''}`);
   const i = [...document.querySelectorAll('#dlg input:not([type=checkbox])')].find(x => !x.value); if (i) i.focus(); if (a.step === 'code') codeWait();
 }
 /* Un nouveau code au plus toutes les 60 secondes */
@@ -301,6 +303,7 @@ function authClick(d, t) {
   const a = ui.auth;
   if (d.eye) { const i = $('#' + d.eye), on = i.type === 'password'; i.type = on ? 'text' : 'password'; t.textContent = on ? 'Cacher' : 'Voir'; t.setAttribute('aria-pressed', on); t.setAttribute('aria-label', on ? 'Cacher le mot de passe' : 'Voir le mot de passe'); i.focus(); return true; }
   if (!a) return false;
+  if ('google' in d) { t.disabled = true; NET.google(a.role, a.next ? '#/offre/' + encodeURIComponent(a.next.id) : a.role === 'merchant' ? '#/pro' : location.hash); return true; }
   if ('forgot' in d) { a.mail = $('#a-mail').value.trim(); a.step = 'forgot'; authForm(); return true; }
   if ('mail' in d) { a.step = a.kind === 'recovery' ? 'forgot' : a.want; authForm(); return true; }
   if ('resend' in d) { t.disabled = true; (a.kind === 'recovery' ? NET.recover(a.mail) : NET.resend(a.mail)).then(() => { a.again = Date.now() + 60000; toast('Nouveau code envoyé.'); }, e => { const g = $('#aErr'); if (g) g.textContent = e.message; }).finally(codeWait); return true; }
@@ -474,6 +477,7 @@ function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vd === 'inbox') location.hash = '#/compte/msg'; });
   if (DEMO) { addEventListener('storage', e => { if (e.key === DEMO_KEY && e.newValue) { D = JSON.parse(e.newValue).D; paint(); } }); setInterval(() => paint(), 60000); return; }
   NET.start({state:() => D, applied:() => { netMsg = ''; const s = JSON.stringify([D.shops, D.offers, D.res, D.reviews, D.issues, D.scheds, D.users, D.settings, D.weekly, D.abos, D.losses, D.fid, Object.keys(D.photos || {}).length]); if (s !== dSig) { dSig = s; paint(); } }, refused:l => toast(l[0].msg), status:chrome, failed:e => { netMsg = e.code === 'net' ? '' : e.message; if (!me()) paint(); }, out:m => { D = blank(); dSig = ''; pull(); paint(true); if (m) toast(m); }});
+  if (!NET.gBack) { const n = NET.gNote; if (n) toast(n); if (!NET.user) NET.gAsk().then(ch => { if (ch && $('#ggz')) $('#ggz').innerHTML = ggBtn(); }); }
   pull(); setInterval(() => { if (!document.hidden) { pull(); paint(); } }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
   /* Connecté ou déconnecté dans l'app, dans un autre onglet */
   addEventListener('storage', e => { if (e.key === 'voisidrop.auth' && e.newValue && !NET.user) location.reload(); });
