@@ -194,12 +194,31 @@ function payouts(m) {
   const l = [...by.values()].map(x => ({...x, vol:+x.vol.toFixed(2), com:+x.com.toFixed(2), net:+(x.vol - x.com).toFixed(2)})).sort((a, b) => b.net - a.net), s = f => l.reduce((t, x) => t + x[f], 0);
   return {l, n:s('n'), vol:s('vol'), com:s('com'), net:s('net'), pays:pays.size, fee:[...pays.values()].reduce((t, a) => t + a * .015 + .25, 0) + l.reduce((t, x) => t + 2.1 + x.net * .0025, 0)};
 }
+/* Verser : rien ne part tout seul. La base fige les ventes et donne le numéro, ce navigateur dessine la facture, puis la base l'enregistre et l'envoie. */
+let virs = null; const mBox = m => m < day().slice(0, 7);
+async function virLoad() { virs = await VDVIR.list(); if (ui.tab === 'payouts') payoutView(); }
+const virOf = (id, m) => (virs && virs.l || []).find(v => v.shopId === id && v.month === m);
+const demoPay = (id, m) => { const x = payouts(m).l.find(z => z.id === id), s = D.shops.find(z => z.id === id) || {name:'Commerce', addr:''}, v = {id:'demo-' + id + m, shopId:id, shop:s, month:m, num:`TEST${day().slice(0, 4)}-${String(virs.l.length + 1).padStart(4, '0')}`, vol:x.vol, com:x.com, net:x.net, back:0, at:Date.now(), sent:true, rows:D.res.filter(r => r.shopId === id && paid(r) && r.date.startsWith(m)).map(r => ({date:r.date, code:r.code, title:r.title, qty:r.qty, amount:amt(r), rate:r.com === undefined ? D.settings.commission : r.com}))}; virs.l.unshift(v); return v; };
+async function payOne(id, m) {
+  if (!NET.on) return demoPay(id, m);
+  const v = await NET.call('vd_pay', {shop:id, month:m}); if (!v.pdf) await NET.call('vd_pay_pdf', {id:v.id, pdf:await VDPAPIER(VDVIR.doc(v), 'b64')}); return v;
+}
+async function pay(ids) {
+  const m = ui.pm, l = payouts(m).l.filter(x => ids.includes(x.id)), sum = l.reduce((t, x) => t + x.net, 0), one = l.length === 1, own = one && (D.users.find(u => u.id === (D.shops.find(s => s.id === l[0].id) || {}).owner) || {}).email, live = virs && virs.live;
+  const w = await ask(one ? `Verser ${eur(sum)} à ${shopN(l[0].id)} ?` : `Verser ${eur(sum)} à ${l.length} commerces ?`, `${live ? 'L\'argent part sur l\'IBAN du commerce.' : 'Phase de test : aucun argent ne part vraiment.'} La facture part tout de suite${own ? ' à ' + own : ' par e-mail'}, en PDF, et s'ajoute à l'espace du commerçant. On ne peut pas annuler.`, {ok:'Verser', danger:false});
+  if (w === null) return; ui.paying = true; payoutView(); let ok = 0; const bad = [];
+  for (const x of l) try { await payOne(x.id, m); ok++; } catch (e) { bad.push(`${shopN(x.id)} : ${e.message}`); }
+  ui.paying = false; ui.payBad = bad; if (NET.on) await virLoad(); payoutView(); if (ok) toast(ok > 1 ? `${ok} virements faits, les factures partent.` : 'Virement fait, la facture part.');
+}
 function payoutView() {
-  const ms = pMonths(); if (!ms.includes(ui.pm)) ui.pm = ms[0]; const p = payouts(ui.pm), K = (l, v, s) => `<div class="card kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
-  $('#view').innerHTML = `<div class="filters"><select id="pm" aria-label="Mois">${ms.map(m => `<option value="${m}" ${m === ui.pm ? 'selected' : ''}>${new Date(m + '-15T12:00').toLocaleDateString('fr-FR', {month:'long', year:'numeric'})}</option>`).join('')}</select><button class="btn s" data-export="payouts" ${p.l.length ? '' : 'disabled'}>Exporter pour Excel</button></div>
-    <div class="kpis">${K('Ventes', eur(p.vol), `${int(p.pays)} paiement${p.pays > 1 ? 's' : ''}, ${int(p.n)} panier${p.n > 1 ? 's' : ''}`)}${K('À verser aux commerces', eur(p.net), `le ${payDay(ui.pm)}`)}${K('Commission', eur(p.com), 'déjà enlevée des virements')}${K('Il te reste, environ', eur(p.com - p.fee), `après ${eur(p.fee)} de frais Stripe estimés`)}</div>
-    ${p.l.length ? `<div class="tw"><table><thead><tr><th>Commerce</th><th>IBAN</th><th class="num">Paniers</th><th class="num">Ventes</th><th class="num">Commission</th><th class="num">À verser</th><th></th></tr></thead><tbody>${p.l.map(x => { const e = (D.shops.find(s => s.id === x.id) || {}).ibanEnd; return `<tr data-open="shop" data-id="${esc(x.id)}" tabindex="0"><td>${esc(shopN(x.id))}</td><td>${e ? '•••• ' + esc(e) : '<b>Pas encore donné</b>'}</td><td class="num">${int(x.n)}</td><td class="num">${eur(x.vol)}</td><td class="num">${eur(x.com)}</td><td class="num"><b>${eur(x.net)}</b></td><td><button class="btn s" data-papier="${esc(x.id)}">PDF</button></td></tr>`; }).join('')}</tbody></table></div>` : '<div class="card empty">Aucune vente ce mois-ci.</div>'}
-    <p class="m" style="margin-top:14px">Un seul virement par commerce et par mois. Le paiement est simulé : rien ne part vraiment tant que Stripe n'est pas branché. Les remboursements sont déjà enlevés. Si tu rembourses un client après le virement du mois, retiens la somme toi-même sur le suivant.</p>`;
+  if (!virs) { if (NET.on) virLoad(); else virs = {live:false, l:[]}; }
+  const ms = pMonths(); if (!ms.includes(ui.pm)) ui.pm = ms.find(mBox) || ms[0]; const p = payouts(ui.pm), K = (l, v, s) => `<div class="card kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+  const own = team() === 'owner', fin = mBox(ui.pm), okv = virs && !virs.bad, todo = okv && fin && own ? p.l.filter(x => !virOf(x.id, ui.pm)).map(x => x.id) : [], done = p.l.map(x => virOf(x.id, ui.pm)).filter(Boolean);
+  const cell = x => { const v = virOf(x.id, ui.pm); return v ? `<button class="btn s" data-papier="${esc(v.id)}">Facture</button>${v.sent ? '' : own ? ` <button class="btn" data-pay="${esc(x.id)}">Envoyer la facture</button>` : ''}<br><span class="m">Versé le ${dfr(VDVIR.day(v.at))}</span>` : !fin ? '<span class="m">Mois en cours</span>' : own && okv ? `<button class="btn" data-pay="${esc(x.id)}" ${ui.paying ? 'disabled' : ''}>Verser</button>` : '<span class="m">À verser</span>'; };
+  $('#view').innerHTML = `<div class="filters"><select id="pm" aria-label="Mois">${ms.map(m => `<option value="${m}" ${m === ui.pm ? 'selected' : ''}>${new Date(m + '-15T12:00').toLocaleDateString('fr-FR', {month:'long', year:'numeric'})}</option>`).join('')}</select><button class="btn s" data-export="payouts" ${p.l.length ? '' : 'disabled'}>Exporter pour Excel</button>${todo.length > 1 && !ui.paying ? `<button class="btn" data-payall>Verser à tous (${todo.length})</button>` : ''}</div>${(ui.payBad || []).length ? `<div class="card" role="alert" style="margin-bottom:14px"><b>Pas versé</b>${ui.payBad.map(x => `<p style="margin:6px 0 0">${esc(x)}</p>`).join('')}</div>` : ''}${virs && virs.bad ? '<p class="m" role="alert">Pour verser, colle d\'abord la mise à jour 6.2 dans Supabase.</p>' : ''}
+    <div class="kpis">${K('Ventes', eur(p.vol), `${int(p.pays)} paiement${p.pays > 1 ? 's' : ''}, ${int(p.n)} panier${p.n > 1 ? 's' : ''}`)}${K('À verser aux commerces', eur(p.net - done.reduce((t, v) => t + +v.net, 0)), done.length ? `${done.length} sur ${p.l.length} déjà versé${done.length > 1 ? 's' : ''}` : `prévu le ${payDay(ui.pm)}`)}${K('Commission', eur(p.com), 'déjà enlevée des virements')}${K('Il te reste, environ', eur(p.com - p.fee), `après ${eur(p.fee)} de frais Stripe estimés`)}</div>
+    ${p.l.length ? `<div class="tw"><table><thead><tr><th>Commerce</th><th>IBAN</th><th class="num">Paniers</th><th class="num">Ventes</th><th class="num">Commission</th><th class="num">À verser</th><th></th></tr></thead><tbody>${p.l.map(x => { const e = (D.shops.find(s => s.id === x.id) || {}).ibanEnd; return `<tr data-open="shop" data-id="${esc(x.id)}" tabindex="0"><td>${esc(shopN(x.id))}</td><td>${e ? '•••• ' + esc(e) : '<b>Pas encore donné</b>'}</td><td class="num">${int(x.n)}</td><td class="num">${eur(x.vol)}</td><td class="num">${eur(x.com)}</td><td class="num"><b>${eur(x.net)}</b></td><td style="text-align:end">${cell(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="card empty">Aucune vente ce mois-ci.</div>'}
+    <p class="m" style="margin-top:14px">Rien ne part tout seul : tu appuies sur « Verser », une fois par commerce et par mois, quand le mois est fini. La facture part alors par e-mail et ne change plus. ${virs && virs.live ? '' : 'Pendant la phase de test, aucun argent ne part et les factures sont des modèles.'} Si tu rembourses un client après le virement, retiens la somme toi-même sur le suivant.</p>`;
 }
 function draw() {
   const box = $('#cbox'); if (!box) return; const S = series(), h = MET[ui.metric][2];
@@ -380,7 +399,7 @@ function paint() {
   const a = document.activeElement; if (ui.open && !($('#drawer').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) { const y = $('#drawer').scrollTop; drawD(); $('#drawer').scrollTop = y; }
 }
 function live() { const off = NET.on && NET.state().offline, l = $('#live'); l.textContent = !NET.on ? 'Démo, rien n\'est envoyé' : off ? 'Hors connexion' : 'En direct'; l.style.setProperty('--c', !NET.on ? 'var(--orange)' : off ? 'var(--red)' : 'var(--green)'); }
-function go(t) { ui.tab = t; if (zm) { zm.remove(); zm = null; } history.replaceState(null, '', '#' + t); $('#view').innerHTML = ''; paint(); scrollTo(0, 0); }
+function go(t) { ui.tab = t; if (t === 'payouts' && NET.on && virs) virLoad(); if (zm) { zm.remove(); zm = null; } history.replaceState(null, '', '#' + t); $('#view').innerHTML = ''; paint(); scrollTo(0, 0); }
 
 document.addEventListener('click', async e => {
   if (e.target.id === 'veil') return closeD();
@@ -395,7 +414,9 @@ document.addEventListener('click', async e => {
   if (d.sort !== undefined) { const s = tst(ui.tab), i = +d.sort; s.sort = s.sort[0] === i ? [i, -s.sort[1]] : [i, 1]; s.page = 0; return tableView(ui.tab); }
   if (d.page) { tst(ui.tab).page += +d.page; tableView(ui.tab); return scrollTo(0, 0); }
   if ('backup' in d) return backup(b);
-  if (d.papier) { const m = ui.pm, s = D.shops.find(x => x.id === d.papier) || {id:d.papier, name:'Commerce supprimé', addr:''}, t = new Date(m + '-05T12:00'); t.setMonth(t.getMonth() + 1); return VDPAPIER({shop:s, month:m, pay:key(t), open:m === day().slice(0, 7), back:D.res.filter(r => r.shopId === s.id && r.date.startsWith(m) && r.pay.status === 'refunded').reduce((n, r) => n + r.pay.amount, 0), rows:D.res.filter(r => r.shopId === s.id && paid(r) && r.date.startsWith(m)).map(r => ({date:r.date, code:r.code, title:r.title, qty:r.qty, amount:amt(r), rate:r.com === undefined ? D.settings.commission : r.com}))}).catch(e => toast(e.message)); }
+  if (d.papier) { b.disabled = true; const v = virs.l.find(x => x.id === d.papier); return (NET.on ? VDVIR.get(v.id) : VDPAPIER(VDVIR.doc(v))).catch(e => toast(e.message)).finally(() => { b.disabled = false; }); }
+  if (d.pay) return pay([d.pay]);
+  if ('payall' in d) return pay(payouts(ui.pm).l.filter(x => !virOf(x.id, ui.pm)).map(x => x.id));
   if (d.export === 'payouts') return exportCsv('virements-' + ui.pm, ['Commerce', 'Fin de l\'IBAN', 'Paniers', 'Ventes (€)', 'Commission (€)', 'À verser (€)', 'Date du virement'], payouts(ui.pm).l.map(x => [shopN(x.id), (D.shops.find(s => s.id === x.id) || {}).ibanEnd || '', x.n, num(x.vol), num(x.com), num(x.net), payDay(ui.pm)]));
   if (d.export === 'log') return exportCsv('journal', ['Quand', 'Qui', 'Action'], logList().map(l => [at(l.at), l.who, l.what]));
   if (d.export) { const c = T[d.export]; return exportCsv({shops:'commerces', users:'comptes', offers:'offres', res:'reservations'}[d.export], c.cols.map(h => h[0]), list(d.export).map(r => c.cols.map(([h, v]) => { const y = v(r); return /^(Inscrit|Réservé) le$/.test(h) ? at(y) : typeof y === 'number' ? String(y).replace('.', ',') : y; }))); }
@@ -422,7 +443,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.open && !$('#dlg').open) closeD(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-open],img[data-zoom]')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('input', e => { if (e.target.id === 'tq') { const s = tst(ui.tab); s.q = e.target.value; s.page = 0; $('#tbl').innerHTML = tableHtml(ui.tab); } if (e.target.id === 'lq') { ui.logq = e.target.value; $('#lbox').innerHTML = logHtml(logList().slice(0, 100)); } });
 document.addEventListener('change', async e => {
-  if (e.target.id === 'pm') { ui.pm = e.target.value; return payoutView(); }
+  if (e.target.id === 'pm') { ui.pm = e.target.value; ui.payBad = []; return payoutView(); }
   const d = e.target.dataset; if (d.f) { const s = tst(ui.tab); s.f[d.f] = e.target.value; s.page = 0; $('#tbl').innerHTML = tableHtml(ui.tab); }
   if (d.team) { const v = e.target.value, w = await ask('Changer ce rôle ?', `${TEAM[v][0]} : ${TEAM[v][1].toLowerCase()}.`, {danger:false}); if (w === null || !await act({o:'adm_team', email:d.team, team:v}, 'Rôle mis à jour.')) { $('#view').innerHTML = ''; paint(); } }
 });

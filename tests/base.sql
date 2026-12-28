@@ -260,4 +260,28 @@ do $$ declare r jsonb; z uuid := '00000000-0000-0000-0000-0000000000e1'; y uuid 
   assert vd.save_all() -> 'tables' -> 'accords' @> '[{"version":"2026-12-28"}]', 'preuve absente de la sauvegarde';
   delete from vd.users where id = z; assert not exists (select 1 from vd.accords where user_id = z), 'preuve gardée après suppression';
 end $$;
+-- 6.2 : le propriétaire verse, la facture est figée, numérotée à la suite et part par e-mail
+do $$ declare r jsonb; q jsonb; a uuid := '00000000-0000-0000-0000-0000000000d1'; m uuid := '00000000-0000-0000-0000-0000000000d2'; c uuid := '00000000-0000-0000-0000-0000000000d3'; mo text := to_char(vd.loc() - interval '1 month', 'YYYY-MM'); k text; begin
+  delete from vd.mails; update vd.shops set iban_end = '' where id = 'u1';
+  insert into vd.bookings (id, offer_id, shop_id, user_id, title, qty, price, old, code, day, t_from, t_to, status, created, done_at, com, amount, pay, method) values
+    ('vire0001', 'uo1', 'u1', c, 'Pain', 1, 10, 20, 'VIRA', mo || '-10', '10:00', '11:00', 'done', 1, 2, 0.2, 10, 'captured', 'card'), ('vire0002', 'uo1', 'u1', c, 'Pain', 1, 3.33, 6, 'VIRB', mo || '-11', '10:00', '11:00', 'done', 3, 4, 0.15, 3.33, 'captured', 'card'),
+    ('vire0003', 'uo1', 'u1', c, 'Pain', 1, 5, 9, 'VIRC', mo || '-12', '10:00', '11:00', 'done', 5, 6, 0.2, 5, 'refunded', 'card'), ('vire0004', 'uo2', 'u2', a, 'Pain', 1, 7, 9, 'VIRD', mo || '-12', '10:00', '11:00', 'done', 7, 8, 0.2, 7, 'captured', 'card');
+  perform set_config('t.uid', m::text, false); perform set_config('t.sid', '', false);
+  begin perform public.vd_pay('u1', mo); assert false, 'un commerçant se paie tout seul'; exception when raise_exception then assert sqlerrm like 'Réservé%', sqlerrm; end;
+  perform set_config('t.uid', a::text, false);
+  begin perform public.vd_pay('u1', mo); assert false, 'payé sans IBAN'; exception when raise_exception then assert sqlerrm like '%IBAN%', sqlerrm; end;
+  update vd.shops set iban_end = '4821' where id in ('u1', 'u2');
+  begin perform public.vd_pay('u1', left(vd.today(), 7)); assert false, 'payé avant la fin du mois'; exception when raise_exception then assert sqlerrm like 'Ce mois%', sqlerrm; end;
+  r := public.vd_pay('u1', mo); k := r ->> 'id'; assert (r ->> 'vol')::numeric = 13.33 and (r ->> 'com')::numeric = 2.50 and (r ->> 'net')::numeric = 10.83 and (r ->> 'back')::numeric = 5 and jsonb_array_length(r -> 'rows') = 2 and r ->> 'num' like 'TEST%-0001', 'mauvais virement : ' || r::text;
+  q := public.vd_pay('u1', mo); assert q ->> 'id' = k and (select count(*) from vd.payouts) = 1, 'versé deux fois';
+  assert not exists (select 1 from vd.mails where kind = 'payout'), 'e-mail parti sans la facture'; update vd.bookings set amount = 99 where id = 'vire0001'; assert (public.vd_payout(k) ->> 'net')::numeric = 10.83, 'facture modifiée après coup';
+  begin perform public.vd_pay_pdf(k, '<html>'); assert false, 'faux PDF accepté'; exception when raise_exception then null; end;
+  perform public.vd_pay_pdf(k, 'JVBERi0xLjUK'); perform public.vd_pay_pdf(k, 'JVBERi0xLjUKZZZZ'); assert (public.vd_payout(k) ->> 'pdf') = 'JVBERi0xLjUK', 'facture remplacée'; assert (select count(*) from vd.mails where kind = 'payout') = 1, 'e-mail en double ou absent';
+  assert exists (select 1 from vd.messages where user_id = m and txt like 'Ton virement est parti : 10,83%'), 'message absent';
+  delete from vd.mails where kind <> 'payout'; q := public.vd_mail_take(); assert jsonb_array_length(q) = 1 and q #>> '{0,to}' = 'marchand@x.fr' and q #>> '{0,d,pdf}' = 'JVBERi0xLjUK' and q #>> '{0,d,net}' = '10.83', 'e-mail mal préparé : ' || q::text;
+  q := public.vd_pay('u2', mo); assert q ->> 'num' like 'TEST%-0002', 'numéro sauté : ' || (q ->> 'num');
+  perform set_config('t.uid', m::text, false); q := public.vd_payouts(); assert jsonb_array_length(q -> 'l') = 1 and q #>> '{l,0,id}' = k and not (q -> 'live')::boolean and q #> '{l,0,pdf}' is null, 'le commerçant voit : ' || q::text; assert public.vd_payout(k) ->> 'pdf' is not null, 'facture introuvable';
+  perform set_config('t.uid', c::text, false); begin perform public.vd_payout(k); assert false, 'une facture lue par un autre'; exception when raise_exception then null; end;
+  assert vd.save_all() -> 'tables' -> 'payouts' -> 0 ? 'rows' and not vd.save_all() -> 'tables' -> 'payouts' -> 0 ? 'pdf', 'sauvegarde des virements';
+end $$;
 select 'BASE OK';

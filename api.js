@@ -318,10 +318,15 @@ window.VDNET = (() => {
   return {google, gAccept, gDrop, gAsk, get gOn() { return gOn; }, get gBack() { return gBack; }, get gNote() { const n = gNote; gNote = ''; return n; }, get nopw() { return !!(auth && auth.nopw); }, on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
 
-/* Les papiers du commerçant (facture.js) : chargés seulement quand on les demande. rows : les ventes payées, avec leur taux. */
+/* Les factures des commerçants (facture.js) : le dessin est chargé seulement quand on le demande */
 window.VDPAPIER = (() => {
   const src = new URL('facture.js', document.currentScript.src).href + '?v=' + (window.VD_VERSION || ''); let p = null;
-  return async d => { p = p || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { p = null; s.remove(); no(new Error('Pas de connexion internet. Réessaie dans un instant.')); }; document.head.append(s); }); await p; return window.FACTURE.save(d); };
+  return async (d, how = 'save') => { p = p || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { p = null; s.remove(); no(new Error('Pas de connexion internet. Réessaie dans un instant.')); }; document.head.append(s); }); await p; return window.FACTURE[how](d); };
+})();
+/* Les virements : la base en garde la liste et les factures figées. Sans la mise à jour 6.2, la liste reste vide. */
+window.VDVIR = (() => {
+  const day = t => new Date(t).toLocaleDateString('sv-SE', {timeZone:'Europe/Paris'}), doc = v => ({shop:v.shop, month:v.month, num:v.num, pay:day(v.at), back:+v.back, pdf:v.pdf, rows:(v.rows || []).map(r => ({...r, amount:+r.amount, rate:+r.rate}))});
+  return {day, doc, list:async () => { try { return await VDNET.call('vd_payouts'); } catch (e) { return {live:false, l:[], bad:e.message}; } }, get:async id => VDPAPIER(doc(await VDNET.call('vd_payout', {id})))};
 })();
 
 /* Recherche par produit, la même dans l'app et sur le site : sans accents, début de mot, et « pain » trouve aussi les baguettes */

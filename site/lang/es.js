@@ -1475,7 +1475,13 @@ VOISI_SITE({
 "Choisir":"Elegir",
 "Choisis d'abord un mot de passe : il protège le changement d'adresse.":"Elige primero una contraseña: protege el cambio de dirección.",
 /* 6.1 : papiers du commerçant */
-"Télécharger mes papiers (PDF)":"Descargar mis documentos (PDF)",
 "Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.":"Tres cosas en un solo PDF: tu transferencia, la factura de comisión y el detalle de tus ventas.",
 "Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.":"Durante la fase de prueba, la factura es un modelo. El Boost y Hopdurab Pro no se cuentan aquí.",
+/* 6.2 : virements */
+"Télécharger ma facture (PDF)":"Descargar mi factura (PDF)",
+"Ta facture arrivera ici et par e-mail dès que ton virement sera parti.":"Tu factura llegará aquí y por correo en cuanto salga tu transferencia.",
+"Virement envoyé le":"Transferencia enviada el",
+"Mes factures":"Mis facturas",
+"Facture":"Factura",
+"Ton virement est parti : {*}. Ta facture est dans ton espace commerçant.":"Tu transferencia ha salido: {1}. Tu factura está en tu espacio comercio.",
 });

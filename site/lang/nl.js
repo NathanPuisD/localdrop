@@ -1473,7 +1473,13 @@ VOISI_SITE({
 "Choisir":"Kiezen",
 "Choisis d'abord un mot de passe : il protège le changement d'adresse.":"Kies eerst een wachtwoord: dat beschermt het wijzigen van je adres.",
 /* 6.1 : papiers du commerçant */
-"Télécharger mes papiers (PDF)":"Mijn documenten downloaden (PDF)",
 "Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.":"Drie dingen in één PDF: je overschrijving, de commissiefactuur en de details van je verkopen.",
 "Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.":"Tijdens de testfase is de factuur een voorbeeld. Boost en Hopdurab Pro tellen hier niet mee.",
+/* 6.2 : virements */
+"Télécharger ma facture (PDF)":"Mijn factuur downloaden (PDF)",
+"Ta facture arrivera ici et par e-mail dès que ton virement sera parti.":"Je factuur komt hier en per e-mail zodra je overschrijving vertrokken is.",
+"Virement envoyé le":"Overschrijving verstuurd op",
+"Mes factures":"Mijn facturen",
+"Facture":"Factuur",
+"Ton virement est parti : {*}. Ta facture est dans ton espace commerçant.":"Je overschrijving is vertrokken: {1}. Je factuur staat in je winkelruimte.",
 });

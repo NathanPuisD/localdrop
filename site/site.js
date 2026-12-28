@@ -336,6 +336,8 @@ function route() {
   /* Anciennes adresses : réservations, profil et réglages ont maintenant leur page */
   if (ui.page === 'compte' && {res:1, prof:1, set:1}[ui.arg]) return location.replace({res:'#/reservations', prof:'#/parametres', set:'#/parametres/affichage'}[ui.arg]);
   if (ui.page === 'reglages' && me()) return location.replace('#/parametres/affichage');
+  if (ui.page === 'pro' && {jour:1, compta:1, commandes:1, avis:1, fiche:1}[ui.arg]) ui.pro.sec = ui.arg;
+  if (ui.page === 'pro') virLoad();
   if (ui.page === 'compte') ui.acc = ACC[ui.arg] ? ui.arg : 'vue';
   if (ui.page === 'offres' && x.has('cmd')) ui.f.cmd = '1';
   if (ui.page === 'offres' && x.has('cat')) ui.f.cat = CATS[x.get('cat')] ? x.get('cat') : '';
@@ -365,7 +367,7 @@ document.addEventListener('click', async e => {
   if ('push' in d) { t.disabled = true; try { await (d.push ? NET.pushOn() : NET.pushOff()); toast(d.push ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (x) { toast(x.message); } ui.push = ''; return pushLook(); }
   if (d.cancel) { if (t.dataset.sure) return go(t, mates(D.res.find(r => r.id === d.cancel)).map(r => ({o:'cancel', id:r.id})), D.res.find(r => r.id === d.cancel).abo ? 'Cette semaine est reportée : elle reste payée.' : 'Réservation annulée. Rien n\'a été prélevé.').then(ok => { if (ok && $('[data-fi]')) closeDlg(); }); t.dataset.sure = 1; t.textContent = 'Confirmer l\'annulation'; return; }
   if (d.receipt) return receipt(d.receipt); if (d.rate) return rateDlg(d.rate);
-  if ('papier' in d) { t.disabled = true; papier(cur()).catch(e => toast(e.message)).finally(() => { t.disabled = false; }); return; }
+  if ('papier' in d) { t.disabled = true; papier(cur(), d.papier).catch(e => toast(e.message)).finally(() => { t.disabled = false; }); return; }
   if ('print' in d) return print(); if ('read' in d) return go(t, {o:'read'});
   if ('map1' in d) { ui.map1 = !ui.map1; if (maps.offres) maps.offres.fit = false; paint(true); return scrollTo(0, 0); }
   if ('nofilter' in d) { ui.f = freeF(); return paint(true); }

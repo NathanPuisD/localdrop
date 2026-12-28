@@ -79,6 +79,7 @@ Ce qui part tout seul : confirmation de réservation avec le ticket, rappel avan
    Ensuite `supabase/ajout-jardin.sql` (5.2), `supabase/ajout-roles.sql` (5.3), puis `supabase/ajout-commission.sql` : la commission passe à 20 % partout, résultat attendu « Base à jour, commission à 20 % ».
    En dernier `supabase/ajout-google.sql` : l'administration demande le mot de passe même après une connexion Google, résultat attendu « Base à jour, version 5.9 ».
    Puis `supabase/ajout-charte.sql` : la base garde la preuve que chacun a accepté les conditions, résultat attendu « Base à jour, version 6.0 ».
+   Puis `supabase/ajout-virements.sql` : le bouton « Verser » et les factures, résultat attendu « Base à jour, version 6.2 ». Remplace aussi le code de la fonction `notif` : c'est elle qui joint la facture à l'e-mail.
 2. **Brevo** : crée un compte, valide l'adresse d'envoi, puis crée une clé API et une clé SMTP. L'offre gratuite s'arrête à 300 e-mails par jour.
 3. **Edge Functions > Secrets** : ajoute `BREVO_KEY` (la clé API) et `MAIL_FROM` (l'adresse validée). Jamais dans le code ni dans `config.js`.
 4. **Edge Functions > notif** : remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**.
@@ -106,9 +107,9 @@ Le bouton apparaît tout seul dans l'app et sur le site. Au changement de nom de
 
 ## Papiers des commerçants (à partir de la version 6.1)
 
-Un PDF par commerce et par mois : le virement, la facture de commission, le détail des ventes. Bouton dans Comptabilité (site), Relevé du mois (app) et Virements (admin). Source : `tools/facture/facture.src.js`, puis `python3 build.py` dans ce dossier.
+Un PDF par commerce et par mois : le virement, la facture de commission, le détail des ventes. Rien ne part tout seul : le propriétaire appuie sur « Verser » dans l'admin, page Virements, une fois le mois fini. La base fige alors les ventes, donne un numéro à la suite et enregistre le PDF (`vd.payouts`). Il part par e-mail et reste dans l'espace du commerçant, sur le site et dans l'app. Source du dessin : `tools/facture/facture.src.js`, puis `python3 build.py` dans ce dossier.
 
-Tant que `societe` est vide dans `config.js`, la facture porte « Modèle ». Avant les vrais paiements : remplir `societe`, et faire donner par la base un numéro unique et continu à chaque facture (champ `num`). À partir du 1er septembre 2027, ces factures devront passer par une plateforme agréée : le PDF ne suffira plus.
+Avant les vrais paiements : remplir `societe` dans `config.js`, brancher Stripe dans `vd_pay`, puis `update vd.settings set live = true where id = 1;`. Les numéros passent alors de TEST à F, et la mention « Modèle » disparaît. Les PDF ne sont pas dans la sauvegarde : la copie des ventes y est, elle permet de les refaire. À partir du 1er septembre 2027, ces factures devront passer par une plateforme agréée : le PDF ne suffira plus.
 
 ## Changer les conditions d'utilisation
 

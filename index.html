@@ -1051,7 +1051,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '6.1';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '6.2';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -2037,7 +2037,9 @@ const EN = {
   "Remboursé aux clients":"Refunded to customers",
   "Pour toi":"For you",
   "Télécharger le relevé (Excel)":"Download statement (Excel)",
-  "Télécharger mes papiers (PDF)":"Download my papers (PDF)",
+  "Télécharger ma facture (PDF)":"Download my invoice (PDF)",
+  "Ta facture arrivera ici et par e-mail dès que ton virement sera parti.":"Your invoice will arrive here and by email as soon as your transfer has been sent.",
+  "Virement envoyé le":"Transfer sent on",
   "Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.":"Three things in one PDF: your transfer, the commission invoice and the details of your sales.",
   "Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.":"During the test phase, the invoice is only a sample. Boost and Hopdurab Pro are not counted here.",
   "Entre tes deux prix pour voir ce que tu gagnes.":"Enter both prices to see what you earn.",
@@ -2238,7 +2240,8 @@ const ENR = [
   [/^À retirer avant (\S+) : (.+)$/, m => `Pick up before ${m[1]}: ${tr(m[2])}`],
   [/^(.+) t'a offert une graine\.$/, m => `${m[1]} gave you a seed.`],
   [/^(.+) veut visiter ton jardin\.$/, m => `${m[1]} wants to visit your garden.`],
-  [/^(.+) a accepté : vos jardins sont ouverts\.$/, m => `${m[1]} accepted: your gardens are open.`]
+  [/^(.+) a accepté : vos jardins sont ouverts\.$/, m => `${m[1]} accepted: your gardens are open.`],
+  [/^Ton virement est parti : (.+)\. Ta facture est dans ton espace commerçant\.$/, m => `Your transfer has been sent: ${m[1]}. Your invoice is in your shop area.`]
 ];
 
 /* Autres langues : un fichier lang/xx.js par langue, chargé seulement si besoin. Ce qui n'est pas traduit s'affiche en anglais. */
@@ -4564,6 +4567,13 @@ function runSched() {
 /* Chaque réservation garde le taux du jour où elle a été prise */
 const rateOf = r => r.com === undefined || r.com === null ? COMMISSION : +r.com, comOn = (a, r) => Math.round(a * rateOf(r) * 100 + 1e-6) / 100;
 const payDay = ym => { const t = new Date(ym + '-05T12:00'); t.setMonth(t.getMonth() + 1); return t.toLocaleDateString(LOC, {day:'numeric', month:'long', year:'numeric'}); };
+/* Les virements reçus. Dans la démo : les mois finis sont considérés comme versés. */
+let virs = null, virAt = 0;
+function virLoad() { if (!NET.on || Date.now() - virAt < 60000) return; virAt = Date.now(); VDVIR.list().then(x => { if (JSON.stringify(x) !== JSON.stringify(virs)) { virs = x; if (!typing('#v-pro')) renderPro(); } }); }
+function virOf(shop) {
+  if (NET.on) { virLoad(); return (virs && virs.l || []).filter(v => v.shopId === shop.id); }
+  return [...new Set(S.res.filter(r => r.shopId === shop.id && r.date.slice(0, 7) < today().slice(0, 7)).map(r => r.date.slice(0, 7)))].sort().reverse().map(m => { const x = statement(shop.id, m), t = new Date(m + '-05T12:00'); t.setMonth(t.getMonth() + 1); return x.sold.length ? {id:'demo-' + m, shopId:shop.id, shop, month:m, num:`TEST${t.getFullYear()}-0001`, vol:x.gross, com:x.com, net:x.net, back:x.back, at:+t, rows:x.sold.map(r => ({date:r.date, code:r.code, title:r.title, qty:r.qty, amount:x.amt(r), rate:rateOf(r)}))} : null; }).filter(Boolean);
+}
 function statement(shopId, ym) {
   const rs = S.res.filter(r => r.shopId === shopId && r.date.slice(0, 7) === ym);
   const sold = rs.filter(r => r.pay && (r.pay.status === 'captured' || (r.pay.status === 'counter' && r.status === 'done')));
@@ -4596,14 +4606,14 @@ function renderProExtra(shop) {
   $('#proIssues').innerHTML = issuesHtml((S.issues || []).filter(i => i.status === 'open' && i.shopId === shop.id), false);
   if ($('#tplRow').dataset.c !== shop.cat) { $('#tplRow').dataset.c = shop.cat; $('#tplRow').innerHTML = (TPL[shop.cat] || TPL.trait).map((t, i) => `<button type="button" class="chip" data-x="tpl" data-v="${i}">${t[0]}</button>`).join(''); }
   if (document.activeElement && document.activeElement.id === 'relM') return;
-  const cur = today().slice(0, 7), ms = [...new Set([cur, ...S.res.filter(r => r.shopId === shop.id).map(r => r.date.slice(0, 7))])].sort().reverse();
+  const vs = virOf(shop), cur = today().slice(0, 7), ms = [...new Set([cur, ...S.res.filter(r => r.shopId === shop.id).map(r => r.date.slice(0, 7)), ...vs.map(v => v.month)])].sort().reverse();
   if (!ms.includes(ui.relM)) ui.relM = cur;
-  const x = statement(shop.id, ui.relM), ml = m => { const t = new Date(m + '-15T12:00').toLocaleDateString(LOC, {month:'long', year:'numeric'}); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const v = vs.find(z => z.month === ui.relM), x0 = statement(shop.id, ui.relM), x = v && !x0.sold.length ? {...x0, items:(v.items ?? '–'), gross:+v.vol, com:+v.com, net:+v.net, back:+v.back} : x0, ml = m => { const t = new Date(m + '-15T12:00').toLocaleDateString(LOC, {month:'long', year:'numeric'}); return t.charAt(0).toUpperCase() + t.slice(1); };
   $('#releve').innerHTML = `<select id="relM" aria-label="Mois du relevé">${ms.map(m => `<option value="${m}" ${m === ui.relM ? 'selected' : ''}>${ml(m)}</option>`).join('')}</select>
     ${sheetRow('Paniers vendus', x.items)}${sheetRow('Ventes', eur(x.gross))}${sheetRow('Commission', '−' + eur(x.com))}${x.back ? sheetRow('Remboursé aux clients', eur(x.back)) : ''}
     <div class="it kv" style="font-weight:700"><span style="color:var(--ink)">Pour toi</span><span>${eur(x.net)}</span></div>
-    ${x.sold.length ? sheetRow('Virement unique le', payDay(ui.relM)) : ''}
-    <div class="it"><button class="btn full" data-x="papier" ${x.sold.length ? '' : 'disabled'}>Télécharger mes papiers (PDF)</button><p class="meta" style="margin:8px 0 12px">Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.</p><button class="btn sec full" data-x="csv" ${x.sold.length ? '' : 'disabled'}>Télécharger le relevé (Excel)</button><p class="meta" style="margin:8px 0 0">Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.</p></div>`;
+    ${v ? sheetRow('Virement envoyé le', new Date(v.at).toLocaleDateString(LOC, {day:'numeric', month:'long', year:'numeric'})) : x.sold.length ? sheetRow('Virement unique le', payDay(ui.relM)) : ''}
+    <div class="it">${v ? `<button class="btn full" data-x="papier" data-v="${esc(v.id)}">Télécharger ma facture (PDF)</button><p class="meta" style="margin:8px 0 12px">Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.</p>` : x.sold.length ? `<p class="meta" style="margin:0 0 12px">Ta facture arrivera ici et par e-mail dès que ton virement sera parti.</p>` : ''}<button class="btn sec full" data-x="csv" ${x.sold.length ? '' : 'disabled'}>Télécharger le relevé (Excel)</button><p class="meta" style="margin:8px 0 0">Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.</p></div>`;
 }
 /* Ce que le commerçant gagne, calculé en direct */
 function updAdvice() {
@@ -4713,7 +4723,7 @@ function extra(a, v, el) {
   if (a === 'day') { const d = +v; ui.days = ui.days.includes(d) ? ui.days.filter(x => x !== d) : [...ui.days, d]; drawDays(); return; }
   if (a === 'schon') { const c = by(S.scheds, v); if (c) { c.on = !c.on; runSched(); save(); render(); } return; }
   if (a === 'schdel') { const i = (S.scheds || []).findIndex(c => c.id === v); if (i < 0) return; const [c] = S.scheds.splice(i, 1); save(); render(); toast('Programmation supprimée.', () => { S.scheds.splice(i, 0, c); save(); render(); }); return; }
-  if (a === 'papier') { const x = statement(shop.id, ui.relM), t = new Date(ui.relM + '-05T12:00'); t.setMonth(t.getMonth() + 1); VDPAPIER({shop, month:ui.relM, pay:`${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-05`, open:ui.relM === today().slice(0, 7), back:x.back, rows:x.sold.map(r => ({date:r.date, code:r.code, title:r.title, qty:r.qty, amount:x.amt(r), rate:rateOf(r)}))}).catch(e => toast(e.message)); return; }
+  if (a === 'papier') { (NET.on ? VDVIR.get(v) : VDPAPIER(VDVIR.doc(virOf(shop).find(z => z.id === v)))).catch(e => toast(e.message)); return; }
   if (a === 'csv') return void giveFile(new Blob([csvFor(shop, ui.relM)], {type:'text/csv'}), `releve-hopdurab-${ui.relM}.csv`, true);
   if (a === 'poster') { gset('poster'); save(); renderPro(); return void openImg('Affiche pour ta vitrine', 'affiche-hopdurab.png', 'Partager ou imprimer', 'Format A4. Le QR code ouvre Hopdurab.', posterFor(shop)); }
 }

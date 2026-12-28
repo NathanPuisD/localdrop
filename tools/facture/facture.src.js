@@ -37,14 +37,14 @@ window.FACTURE = (() => {
 
   /* d : shop {name, addr, siret, ibanEnd}, month '2026-12', pay '2027-01-05', back (remboursé), rows [{date, code, title, qty, amount, rate}], num (numéro de facture ; sans numéro, c'est un modèle) */
   function make(d) {
-    const E = {nom:'', adresse:'', siren:'', mail:'', ...((window.VD_CONFIG || {}).societe || {})}, draft = d.open || !(d.num && E.nom && E.siren && E.adresse), s = d.shop, rows = d.rows.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map(r => ({...r, com:r2(r.amount * r.rate)}));
+    const E = {nom:'', adresse:'', siren:'', mail:'', ...((window.VD_CONFIG || {}).societe || {})}, draft = d.open || /^TEST/.test(d.num || '') || !(d.num && E.nom && E.siren && E.adresse), s = d.shop, rows = d.rows.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map(r => ({...r, com:r2(r.amount * r.rate)}));
     const vol = r2(rows.reduce((t, r) => t + r.amount, 0)), com = r2(rows.reduce((t, r) => t + r.com, 0)), net = r2(vol - com), bags = rows.reduce((t, r) => t + r.qty, 0), [Y, Mo] = d.month.split('-').map(Number), nd = new Date(Y, Mo, 0).getDate(), mois = day(d.month + '-15', {month:'long', year:'numeric'}), bg = n => n + (n > 1 ? ' paniers' : ' panier'), pages = [];
     const foot = (P, l) => { P.line(792); P.cut(44, 808, 8.5, l, 420, 'R', M); };
     const tag = P => { if (!draft) return; const t = 'MODÈLE, SANS VALEUR DE FACTURE', w = wide(t, 'B', 8.5) + 20; P.box(551 - w, 74, w, 20, PK, 10); P.t(551 - w + 10, 87.5, 8.5, t, 'B'); };
 
     /* 1. Le virement */
     { const P = page(); pages.push(P); P.img('logo', 40, 32, 128); P.r(551, 48, 11, 'Relevé de virement', 'B'); P.r(551, 64, 11, cap(mois), 'R', M);
-      P.box(44, 96, 507, 186, PK, 26); const ch = 166; P.img('crt', 404, 281 - ch, ch * IMG.crt.w / IMG.crt.h);
+      P.box(44, 96, 507, 186, PK, 26); const ch = 168; P.img('crt', 428, 273 - ch, ch * IMG.crt.w / IMG.crt.h);
       P.t(70, 132, 14, d.open ? 'Ton virement, pour l\'instant' : 'Tu reçois', 'B'); const am = eur(net); let z = 66; while (wide(am, 'T', z) > 335) z -= 2; P.t(68, 198, z, am, 'T');
       P.t(70, 236, 13, 'Un seul virement, le ' + first(day(d.pay)) + '.', 'B'); P.t(70, 255, 12, s.ibanEnd ? 'Sur ton compte •••• ' + s.ibanEnd : 'Ton IBAN n\'est pas encore donné.');
       P.t(44, 322, 22, 'Le calcul', 'T'); P.cut(150, 321, 11, s.name, 401, 'R', M);
@@ -63,7 +63,7 @@ window.FACTURE = (() => {
 
     /* 2. La facture de commission */
     { const P = page(); pages.push(P); P.img('logo', 40, 32, 128); P.r(551, 62, 30, 'Facture', 'T'); tag(P);
-      P.box(44, 112, 507, 58, GR, 18); [['Numéro', draft ? 'Donné à l\'émission' : d.num, 62], ['Émise le', first(day(d.pay)), 230], ['Service rendu en', mois, 398]].forEach(([a, b, x]) => { P.t(x, 134, 9.5, a, 'R', M); P.t(x, 152, 12.5, b, 'B'); });
+      P.box(44, 112, 507, 58, GR, 18); [['Numéro', d.num || 'Donné à l\'émission', 62], ['Émise le', first(day(d.pay)), 230], ['Service rendu en', mois, 398]].forEach(([a, b, x]) => { P.t(x, 134, 9.5, a, 'R', M); P.t(x, 152, 12.5, b, 'B'); });
       const who = (x, t, l) => { P.t(x, 206, 9.5, t, 'R', M); let y = 224; l.filter(Boolean).forEach((v, i) => { y = P.p(x, y, i ? 10.5 : 13, v, 232, i ? 'R' : 'B', K, 1.4); }); };
       who(44, 'De', [(E.nom || '[TON NOM]') + ' EI', 'Hopdurab', E.adresse || '[TON ADRESSE]', 'SIREN ' + (E.siren || '[À COMPLÉTER]'), E.mail || '']);
       const sr = String(s.siret || '').replace(/\D/g, ''); who(310, 'Pour', [s.firm || s.name, s.firm && s.firm !== s.name ? s.name : '', s.addr, sr ? 'SIREN ' + sr.slice(0, 9).replace(/(\d{3})(?=\d)/g, '$1 ') : 'SIREN [À COMPLÉTER]']);
@@ -73,7 +73,7 @@ window.FACTURE = (() => {
       const T = (a, b, f = 'R', z = 12) => { P.t(330, y, z, a, f); P.r(551, y, z, b, f); y += z + 9; }; T('Total HT', eur(com)); P.t(330, y, 10.5, 'TVA non applicable, art. 293 B du CGI', 'R', M); y += 18; P.box(306, y - 4, 245, 40, K, 14); P.t(322, y + 21, 13, 'Total à payer', 'B', '.984 .992 .965'); P.r(536, y + 23, 19, eur(com), 'T', '.984 .992 .965'); y += 66;
       P.box(44, y, 507, 56, PK, 18); P.t(62, y + 24, 13, d.open ? 'Rien à payer de ton côté.' : 'Déjà payée, tu n\'as rien à faire.', 'B'); P.t(62, y + 41, 11, `${d.open ? 'Elle sera retenue' : 'Retenue'} sur ton virement du ${first(day(d.pay))}.`); y += 88;
       y = P.p(44, y, 9.5, `Règlement : ${first(day(d.pay))}, par retenue sur les ventes encaissées. Escompte pour paiement anticipé : néant.`, 507, 'R', M); y = P.p(44, y, 9.5, 'En cas de retard : pénalités au taux annuel de trois fois l\'intérêt légal, exigibles sans rappel, et indemnité forfaitaire de 40\u00a0€ pour frais de recouvrement.', 507, 'R', M);
-      if (draft) P.p(44, y + 8, 9.5, 'Ceci est un modèle : le paiement est simulé pendant la phase de test. La vraie facture portera un numéro et l\'identité complète de l\'entreprise.', 507, 'B');
+      if (draft) P.p(44, y + 8, 9.5, 'Ceci est un modèle : le paiement est simulé pendant la phase de test. La vraie facture portera un numéro définitif et l\'identité complète de l\'entreprise.', 507, 'B');
       foot(P, `Hopdurab, facture de commission, ${mois}`); }
 
     /* 3. Le détail */
@@ -85,9 +85,12 @@ window.FACTURE = (() => {
     return pdf(pages, `Hopdurab, ${s.name}, ${mois}`);
   }
   const am2 = eur;
-  /* Sur un téléphone : la fenêtre de partage, pour enregistrer ou envoyer. Sinon, un téléchargement. */
-  async function save(d) { const a = document.createElement('a'), n = lat(d.shop.name).normalize('NFD').replace(/[^\w ]/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'commerce', name = `hopdurab-${d.month}-${n}.pdf`, b = make(d);
+  const b64 = async d => { const b = new Uint8Array(await make(d).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+  /* Sur un téléphone : la fenêtre de partage, pour enregistrer ou envoyer. Sinon, un téléchargement. d.pdf : la facture déjà enregistrée par la base, rendue telle quelle. */
+  async function save(d) {
+    const n = lat(d.shop.name).normalize('NFD').replace(/[^\w ]/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'commerce', name = `hopdurab-${d.month}-${n}.pdf`, b = d.pdf ? new Blob([Uint8Array.from(atob(d.pdf), c => c.charCodeAt(0))], {type:'application/pdf'}) : make(d);
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare) { const f = new File([b], name, {type:'application/pdf'}); if (navigator.canShare({files:[f]})) try { return await navigator.share({files:[f]}); } catch (e) { if (e.name === 'AbortError') return; } }
-    a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-  return {make, save};
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  return {make, save, b64};
 })();

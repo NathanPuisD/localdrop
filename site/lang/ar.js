@@ -1473,7 +1473,13 @@ VOISI_SITE({
 "Choisir":"اختيار",
 "Choisis d'abord un mot de passe : il protège le changement d'adresse.":"اختر كلمة مرور أولًا: فهي تحمي تغيير العنوان.",
 /* 6.1 : papiers du commerçant */
-"Télécharger mes papiers (PDF)":"تنزيل مستنداتي (PDF)",
 "Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.":"ثلاثة أشياء في ملف PDF واحد: تحويلك، وفاتورة العمولة، وتفاصيل مبيعاتك.",
 "Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.":"خلال مرحلة الاختبار، الفاتورة مجرد نموذج. لا يُحتسب Boost وHopdurab Pro هنا.",
+/* 6.2 : virements */
+"Télécharger ma facture (PDF)":"تنزيل فاتورتي (PDF)",
+"Ta facture arrivera ici et par e-mail dès que ton virement sera parti.":"ستصل فاتورتك هنا وبالبريد الإلكتروني فور إرسال تحويلك.",
+"Virement envoyé le":"أُرسل التحويل في",
+"Mes factures":"فواتيري",
+"Facture":"فاتورة",
+"Ton virement est parti : {*}. Ta facture est dans ton espace commerçant.":"أُرسل تحويلك: {1}. فاتورتك موجودة في مساحة متجرك.",
 });

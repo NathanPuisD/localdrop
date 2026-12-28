@@ -1473,7 +1473,13 @@ VOISI_SITE({
 "Choisir":"Seç",
 "Choisis d'abord un mot de passe : il protège le changement d'adresse.":"Önce bir şifre seç: adres değişikliğini korur.",
 /* 6.1 : papiers du commerçant */
-"Télécharger mes papiers (PDF)":"Belgelerimi indir (PDF)",
 "Trois choses dans un seul PDF : ton virement, la facture de commission et le détail de tes ventes.":"Tek PDF'te üç şey: havalen, komisyon faturası ve satışlarının dökümü.",
 "Pendant la phase de test, la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.":"Test aşamasında fatura yalnızca bir örnektir. Boost ve Hopdurab Pro burada sayılmaz.",
+/* 6.2 : virements */
+"Télécharger ma facture (PDF)":"Faturamı indir (PDF)",
+"Ta facture arrivera ici et par e-mail dès que ton virement sera parti.":"Havalen gönderilir gönderilmez faturan buraya ve e-postana gelecek.",
+"Virement envoyé le":"Havale gönderim tarihi:",
+"Mes factures":"Faturalarım",
+"Facture":"Fatura",
+"Ton virement est parti : {*}. Ta facture est dans ton espace commerçant.":"Havalen gönderildi: {1}. Faturan dükkân alanında.",
 });
