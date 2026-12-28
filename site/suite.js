@@ -15,7 +15,7 @@ async function shareIt(o, text) {
    Une donnée de santé : elle reste dans ce navigateur et n'est jamais envoyée. L'app range les siennes sur le même appareil. */
 const ALK = 'voisidrop.site.al'; let alMemo = {u:''};
 function myAl() {
-  const u = me(); if (!u || u.role !== 'client') return []; if (alMemo.u === u.id) return alMemo.l;
+  const u = me(); if (!u) return []; if (alMemo.u === u.id) return alMemo.l;
   const own = jget(ALK, {})[u.id], app = ['voisidrop.online', 'localdrop.v1'].map(k => (jget(k, {}).al || {})[u.id]).find(Array.isArray);
   alMemo = {u:u.id, l:(own || app || []).filter(k => ALLERG[k])}; return alMemo.l;
 }
@@ -197,7 +197,7 @@ JARDIN.init({
   get lang() { return VDL.code; }, id:() => (me() || {}).id || '', list:() => gardenOf(impact()), prefs:() => ((me() || {}).g || {}).j,
   shops:() => { const m = new Map(); impact().l.forEach(r => { const x = m.get(r.shopId) || {cat:catR(r), name:(shopOf(r.shopId) || {}).name || '', n:0}; x.n++; m.set(r.shopId, x); }); return [...m.values()].sort((a, b) => b.n - a.n); },
   save:j => gPut(null, {j}), net:async () => DEMO ? JARDIN.demo() : NET.call('vd_garden'),
-  pal:async (act, v) => DEMO ? JARDIN.demoPal(act, v) : NET.call('vd_pal', {act, v}), url:APP_URL, client:() => !!me() && me().role === 'client', share:x => shareIt({title:'Hopdurab', text:x}, x),
+  pal:async (act, v) => DEMO ? JARDIN.demoPal(act, v) : NET.call('vd_pal', {act, v}), url:APP_URL, client:() => !!me(), share:x => shareIt({title:'Hopdurab', text:x}, x),
   alerts:() => !(gOf().no || []).includes('j'), setAlerts:on => { const l = (gOf().no || []).filter(x => x !== 'j'); gPut(null, {no:on ? l : [...l, 'j']}); },
   qr:async (e, x) => { try { await lib(CDN + 'qrcode-generator@1.4.4/qrcode.js'); const q = window.qrcode(0, 'M'); q.addData(x); q.make(); e.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch (z) { e.textContent = VDL.t('QR code indisponible sans connexion.'); } }
 });

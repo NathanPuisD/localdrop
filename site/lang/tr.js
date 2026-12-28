@@ -1461,4 +1461,6 @@ VOISI_SITE({
 "{*} a accepté : vos jardins sont ouverts.":"{1} kabul etti: bahçeleriniz açık.",
 "Le jardin":"Bahçe",
 "Graines et demandes d'amis, un message par jour au maximum.":"Tohumlar ve arkadaşlık istekleri, günde en fazla bir mesaj.",
+"Tu ne peux pas acheter dans ton propre commerce.":"Kendi dükkânından alışveriş yapamazsın.",
+"Tu ne peux pas noter ton propre commerce.":"Kendi dükkânını değerlendiremezsin.",
 });

@@ -1027,7 +1027,7 @@ h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-fa
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.2';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '5.3';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1266,6 +1266,11 @@ const EN = {
   "Fidélité, messages à tes clients, équipe, conseils : en option, sur le site.":"Loyalty card, messages to your customers, team, advice: optional, on the website.",
   "Découvrir sur le site":"See it on the website",
   "Ton potager":"Your garden",
+  "Tu ne peux pas acheter dans ton propre commerce.":"You can't buy from your own shop.",
+  "Tu ne peux pas noter ton propre commerce.":"You can't review your own shop.",
+  "Entrer dans l'administration":"Enter administration",
+  "Entrer":"Enter",
+  "Redonne ton mot de passe. Il sera demandé de nouveau dans deux heures.":"Enter your password again. It will be asked again in two hours.",
   "Ton potager t'attend":"Your garden is waiting",
   "Une plante pousse à chaque panier.":"Each bag grows a plant.",
   "Sauve un premier panier et la première plante pousse ici.":"Save a first bag and the first plant grows here.",
@@ -2461,7 +2466,8 @@ function ensureUsers() {
 function applySettings() { COMMISSION = S.settings.commission; BOOST_PRICE = S.settings.boostPrice; MAX_BOOST = S.settings.maxBoost; }
 const me = () => (S.users || []).find(u => u.id === S.session) || null;
 const isMine = r => !!r.userId && r.userId === S.session;
-const isClient = () => (me() || {}).role === 'client';
+/* Un seul compte pour tout : chacun peut acheter ; le rôle ouvre seulement une page en plus (Commerce ou Admin) */
+const isClient = () => !!me(), ownShop = id => { const u = me(); return !!u && ((u.shopIds || []).includes(id) || S.shops.some(s => s.id === id && s.owner === u.id)); };
 
 let S;
 function migrate() {
@@ -2681,7 +2687,7 @@ setInterval(() => {
 }, 1000);
 /* Panier retiré : la goutte se remplit, une seule fois par panier */
 function fete() {
-  const u = me(); if (!u || u.role !== 'client') return;
+  const u = me(); if (!u) return;
   let seen; try { seen = JSON.parse(localStorage.getItem('voisidrop.fete')); } catch (e) {}
   const done = S.res.filter(r => isMine(r) && r.status === 'done').map(r => r.id), init = !Array.isArray(seen), fresh = init ? [] : S.res.filter(r => isMine(r) && r.status === 'done' && !seen.includes(r.id) && Date.now() - (r.doneAt || r.created) < 864e5);
   if (!init && !fresh.length) return;
@@ -2981,8 +2987,8 @@ const HEADS = {
   pro:['Mon commerce', 'Publie, valide les retraits, encaisse.'],
   admin:['Administration', 'Vue d\'ensemble de Hopdurab.']
 };
-const ROLE_TABS = {client:['client', 'res', 'me'], merchant:['client', 'pro', 'me'], admin:['admin', 'client', 'me']};
-const HOME = {client:'client', merchant:'pro', admin:'admin'};
+const ROLE_TABS = {client:['client', 'res', 'me'], merchant:['client', 'res', 'pro', 'me'], admin:['client', 'res', 'admin', 'me']};
+const HOME = {client:'client', merchant:'client', admin:'client'};
 function applyRole() {
   const u = me(), role = u ? u.role : 'client', tabs = ROLE_TABS[role];
   if (!tabs.includes(ui.tab)) ui.tab = HOME[role];
@@ -3172,7 +3178,7 @@ function drawSheet() {
       <div class="price" style="justify-items:start;text-align:left"><strong style="font-size:26px">${eur(o.price)}</strong><span><s>${eur(o.old)}</s> <span class="off">−${pct(o)} %</span></span></div>
       ${live ? `<div class="step"><button data-sq="-1" aria-label="Moins">−</button><b>${n}</b><button data-sq="1" aria-label="Plus">+</button></div>` : ''}
     </div>
-    ${live && isClient() ? cartMore(o) + `<div class="cta"><button class="btn full" data-book>Réserver · ${eur(cartLines(o).reduce((t, x) => t + x.o.price * x.n, 0))}</button></div>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : isLive(o) && isClosed(s) ? `<p class="err">Ce commerce est fermé aujourd'hui.</p>` : isLive(o) && isClient() ? (w => `<div class="note">${ICON.info}<span>${w ? 'Tu es sur la liste d\'attente. On te prévient si un panier se libère.' : 'Tout est parti. On peut te prévenir si un panier se libère.'}</span></div><button class="btn ${w ? 'sec' : ''} full" style="margin-top:10px" data-x="wait" data-v="${esc(o.id)}">${w ? 'Quitter la liste d\'attente' : 'Me prévenir'}</button>`)((o.wait || []).includes(S.session)) : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}`;
+    ${live && ownShop(o.shopId) ? `<div class="note">${ICON.info}<span>Tu ne peux pas acheter dans ton propre commerce.</span></div>` : live && isClient() ? cartMore(o) + `<div class="cta"><button class="btn full" data-book>Réserver · ${eur(cartLines(o).reduce((t, x) => t + x.o.price * x.n, 0))}</button></div>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : isLive(o) && isClosed(s) ? `<p class="err">Ce commerce est fermé aujourd'hui.</p>` : isLive(o) && isClient() ? (w => `<div class="note">${ICON.info}<span>${w ? 'Tu es sur la liste d\'attente. On te prévient si un panier se libère.' : 'Tout est parti. On peut te prévenir si un panier se libère.'}</span></div><button class="btn ${w ? 'sec' : ''} full" style="margin-top:10px" data-x="wait" data-v="${esc(o.id)}">${w ? 'Quitter la liste d\'attente' : 'Me prévenir'}</button>`)((o.wait || []).includes(S.session)) : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}`;
 }
 function drawShopSheet(B) {
   const s = shopOf(ui.sid), rt = rating(ui.sid);
@@ -3826,7 +3832,7 @@ function finishLogin(u, isNew) {
 function setSession(u) {
   S.session = u ? u.id : null; ui.delArm = false; ui.newShop = false;
   if (u) {
-    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; ui.tab = HOME[u.role]; ui.cat = 'all'; ui.shopF = S.shops.some(s => s.id === ui.deep) ? ui.deep : null; ui.deep = null;
+    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; ui.tab = u.role === 'merchant' && !(u.shopIds || []).length ? 'pro' : HOME[u.role]; ui.cat = 'all'; ui.shopF = S.shops.some(s => s.id === ui.deep) ? ui.deep : null; ui.deep = null;
     if (u.role === 'admin') logA('Connexion administrateur', u.email);
   }
   save();
@@ -4020,16 +4026,16 @@ setInterval(() => {
 /* ---------- Profil et compte ---------- */
 function renderAccount() {
   const u = me(); if (!u) return;
-  $('#meClient').hidden = u.role !== 'client';
+  $('#meClient').hidden = false;
   /* Carte d'en-tête : avatar, niveau et jauge circulaire (clients) */
-  const L = u.role === 'client' && ui.lvl, C = +(2 * Math.PI * 29).toFixed(2);
+  const L = ui.lvl, C = +(2 * Math.PI * 29).toFixed(2);
   $('#account').innerHTML = `<div class="pcard${L ? '' : ' dark'}" style="margin-bottom:${L ? 12 : 6}px"><div class="avatar" aria-hidden="true">${esc((u.name || '?').charAt(0).toUpperCase())}</div>
     <div style="min-width:0"><div class="pname">${esc(u.name)}</div><div class="psub">${L ? esc(LEVELS[L.li][1]) : esc(u.email)}</div>
     <div class="tags"><span class="tag">${ROLE_L[u.role]}</span>${u.providers.map(p => `<span class="tag">via ${PROV[p]}</span>`).join('')}${u.demo ? '<span class="tag">Exemple</span>' : ''}</div></div>
     ${L ? `<div class="lvring" role="img" aria-label="Niveau ${L.li + 1}, ${Math.round(L.prog)} % vers le suivant"><svg viewBox="0 0 68 68"><circle class="bg" cx="34" cy="34" r="29"/><circle class="fg" cx="34" cy="34" r="29" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - L.prog / 100)).toFixed(2)}" style="--c:${C}"/></svg><div><small>Niveau</small><b>${L.li + 1}</b></div></div>
-    <div class="psave"><strong>${eur(L.saved)}</strong><span>économisés grâce aux invendus</span></div><div class="pnext">${L.next ? `Encore ${L.next[0] - L.n} panier${L.next[0] - L.n > 1 ? 's' : ''} pour devenir «\u00a0${L.next[1]}\u00a0»` : 'Niveau maximum atteint, bravo !'}</div>` : ''}</div>`;
+    <div class="psave"><strong>${eur(L.saved)}</strong><span>économisés grâce aux invendus</span></div><div class="pnext">${L.next ? `Encore ${L.next[0] - L.n} panier${L.next[0] - L.n > 1 ? 's' : ''} pour devenir «\u00a0${L.next[1]}\u00a0»` : 'Niveau maximum atteint, bravo !'}</div>` : ''}</div>${u.role === 'client' ? '' : `<button class="btn full" data-door="${u.role === 'admin' ? 'admin' : 'pro'}" style="margin:0 0 12px">${u.role === 'admin' ? 'Administration' : 'Mon commerce'}</button>`}`;
   if (!typing('#acctForm')) {
-    const cl = u.role === 'client';
+    const cl = true;
     $('#acctForm').innerHTML = gi(`<input id="p-name" placeholder="Prénom" aria-label="Prénom" value="${esc(u.name)}">`)
       + (cl ? gi(`<input id="p-quarter" placeholder="Quartier" aria-label="Quartier" value="${esc(u.quarter || '')}">`)
         + `<div class="it checks" style="padding:0">${Object.entries(TAGS).map(([k, l]) => `<label><input type="checkbox" data-pdiet="${k}" ${(u.diets || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
@@ -4049,8 +4055,8 @@ $('#acctForm').addEventListener('submit', e => {
   if ($('#p-quarter')) u.quarter = $('#p-quarter').value.trim();
   u.diets = [...document.querySelectorAll('#acctForm [data-pdiet]:checked')].map(i => i.dataset.pdiet);
   ui.diet = u.diets[0] || '';
-  if (u.role === 'client') u.allergies = [...document.querySelectorAll('#acctForm [data-pal]:checked')].map(i => i.dataset.pal);
-  if (u.role === 'client') (S.al = S.al || {})[u.id] = u.allergies;
+  u.allergies = [...document.querySelectorAll('#acctForm [data-pal]:checked')].map(i => i.dataset.pal);
+  (S.al = S.al || {})[u.id] = u.allergies;
   save(); if (document.activeElement) document.activeElement.blur(); render(); toast('Profil enregistré.');
 });
 async function acctAction(a) {
@@ -4133,8 +4139,18 @@ document.addEventListener('submit', e => {
 
 /* ---------- Espace administrateur ---------- */
 const STL = {active:['Actif', 'ok'], pending:['À valider', 'wait'], fix:['À corriger', 'wait'], refused:['Refusé', 'bad'], suspended:['Suspendu', 'bad']};
+/* L'administration redemande le mot de passe : en ligne, c'est la base qui l'exige (deux heures) */
+let admT = 0;
+const admSure = () => NET.on ? S.sure : Date.now() - admT < 72e5;
+document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('[data-door]'); if (d) { ui.tab = d.dataset.door; render(true); scrollTo(0, 0); } });
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'admF') return; e.preventDefault(); const p = $('#admP').value, b = e.target.querySelector('button'), u = me(); b.disabled = true;
+  try { if (NET.on) { await NET.relog(p); await NET.sync(true); if (!S.sure) throw new Error('Le mot de passe n\'a pas été accepté. Réessaie.'); } else { if (hashPw(p, u.salt) !== u.pw) throw new Error('Mot de passe incorrect.'); admT = Date.now(); } if (document.activeElement) document.activeElement.blur(); render(); }
+  catch (x) { $('#admErr').textContent = x.message === 'E-mail ou mot de passe incorrect.' ? 'Mot de passe incorrect.' : x.message; b.disabled = false; }
+});
 function renderAdmin() {
   const u = me(); if (!u || u.role !== 'admin') return;
+  if (!admSure()) { if (!$('#admF')) $('#admin').innerHTML = `<form id="admF" class="group"><div class="it"><h3 style="margin:0 0 4px">Entrer dans l'administration</h3><p class="meta" style="margin:0 0 12px">Redonne ton mot de passe. Il sera demandé de nouveau dans deux heures.</p><input type="email" value="${esc(u.email)}" autocomplete="username" hidden><input id="admP" type="password" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe" aria-describedby="admErr" required style="background:var(--fill);border-radius:10px"><p class="err" id="admErr" aria-live="polite"></p><button class="btn full">Entrer</button></div></form>`; return; }
   const cap = S.res.filter(r => r.pay && r.pay.status === 'captured').reduce((t, r) => t + r.pay.amount, 0)
     + S.res.filter(r => r.status === 'done' && r.pay && r.pay.status === 'counter').reduce((t, r) => t + r.price * r.qty, 0);
   const held = S.res.filter(r => r.status === 'pending' && r.pay && r.pay.status === 'authorized').reduce((t, r) => t + r.pay.amount, 0);
@@ -4209,7 +4225,8 @@ function renderAdmin() {
 }
 function admAction(a, id) {
   if (a === 'cancelnew') { ui.newShop = false; renderPro(); return; }
-  const u = me(); if (!u || u.role !== 'admin') return;
+  const u = me(); if (!u || u.role !== 'admin' || !admSure()) return;
+  { const q = S.res.find(x => x.id === id); if (q && q.userId === u.id) { toast('Tu ne peux pas rembourser ta propre commande. Demande à un autre membre de l\'équipe.'); return; } }
   const s = S.shops.find(x => x.id === id), v = S.reviews.find(x => x.id === id), r = S.res.find(x => x.id === id), x = S.users.find(y => y.id === id);
   let msg = '';
   if (a === 'validate' && s) { s.status = 'active'; msg = `${s.name} est validé et visible par les clients.`; logA(`Commerce validé : ${s.name}`); }
@@ -4252,7 +4269,7 @@ function admAction(a, id) {
 /* ---------- v2.0 : allergènes, alertes, problèmes, programmation, relevé, affiche, parrainage ---------- */
 const sheetRow = (l, v) => `<div class="it kv"><span>${l}</span><span style="text-align:right">${v}</span></div>`;
 const allergNames = a => a.map(k => T(ALLERG[k] || '')).filter(Boolean).join(', ');
-const myConflicts = o => { const u = me(); return u && u.role === 'client' ? (o.allerg || []).filter(k => (u.allergies || []).includes(k)) : []; };
+const myConflicts = o => { const u = me(); return u ? (o.allerg || []).filter(k => (u.allergies || []).includes(k)) : []; };
 const hasAllergies = () => isClient() && (me().allergies || []).length > 0;
 function allergNote(o) {
   const c = myConflicts(o);
@@ -4307,7 +4324,7 @@ function notify(userId, txt, offerId) {
 function published(o) {
   if (NET.on) return;
   const s = shopOf(o.shopId); if ((s.status || 'active') !== 'active' || isClosed(s)) return;
-  S.users.filter(u => u.role === 'client' && (u.alerts || []).includes(o.shopId)).forEach(u => notify(u.id, `${s.name} vient de publier : ${o.title}`, o.id));
+  S.users.filter(u => u.id !== s.owner && (u.alerts || []).includes(o.shopId)).forEach(u => notify(u.id, `${s.name} vient de publier : ${o.title}`, o.id));
 }
 /* Liste d'attente : dès qu'un panier se libère, on prévient ceux qui attendent (appelé à chaque sauvegarde) */
 function stockWatch() {
@@ -4318,7 +4335,7 @@ function stockWatch() {
   });
 }
 function renderBell() {
-  const b = $('#bell'), u = me(); b.hidden = !u || u.role === 'admin'; if (b.hidden) return;
+  const b = $('#bell'), u = me(); b.hidden = !u; if (b.hidden) return;
   const n = (u.inbox || []).filter(x => !x.read).length;
   b.innerHTML = BELL + (n ? `<span class="badge">${n}</span>` : '');
   b.setAttribute('aria-label', 'Messages' + (n ? ' : ' + n : ''));
@@ -4362,8 +4379,8 @@ const SHEETS = {
     const list = u.inbox || [], al = (u.alerts || []).map(shopOf).filter(s => s.id);
     B.innerHTML = `${head('Messages')}
       ${list.length ? `<div class="group">${list.map(m => `<button class="it lnk rowbtn msg" ${m.offerId ? `data-x="msgo" data-v="${esc(m.offerId)}"` : /^Il te reste quelque chose/.test(m.txt) ? 'data-x="msgpub"' : 'disabled'}><span><span class="${m.read ? '' : 'unread'}">${esc(m.txt)}</span><br><span class="meta">${new Date(m.at).toLocaleString(LOC, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:H12})}</span></span></button>`).join('')}</div>`
-        : emptyBox('bag', u.role === 'client' ? 'Aucun message pour l\'instant.<br>Active l\'alerte d\'un commerce pour savoir quand il publie.' : 'Aucun message pour l\'instant.')}
-      ${u.role !== 'client' ? '' : `<h2>Mes alertes</h2>` + (al.length ? `<div class="group">${al.map(s => `<div class="it mine"><div class="title">${esc(s.name)}</div><button class="btn sec sm" data-x="alert" data-v="${esc(s.id)}">Arrêter</button></div>`).join('')}</div>` : '<p class="meta">Ouvre la fiche d\'un commerce, puis touche « M\'alerter ».</p>')}
+        : emptyBox('bag', 'Aucun message pour l\'instant.<br>Active l\'alerte d\'un commerce pour savoir quand il publie.')}
+      ${!u ? '' : `<h2>Mes alertes</h2>` + (al.length ? `<div class="group">${al.map(s => `<div class="it mine"><div class="title">${esc(s.name)}</div><button class="btn sec sm" data-x="alert" data-v="${esc(s.id)}">Arrêter</button></div>`).join('')}</div>` : '<p class="meta">Ouvre la fiche d\'un commerce, puis touche « M\'alerter ».</p>')}
       ${NET.on ? ui.push === 'off' ? '<p style="margin-top:14px"><button class="btn sec full" data-x="push" data-v="1">Activer les notifications</button></p>' : '' : '<p class="dm test">Mode test : les messages s\'affichent seulement dans l\'app, sur ce téléphone.</p>'}`;
     if (list.some(m => !m.read)) { list.forEach(m => { m.read = true; }); save(); renderBell(); }
   },
@@ -4448,7 +4465,7 @@ JARDIN.init({
   get lang() { return LANG; }, id:() => S.session || '', list:() => myBags().map(catBag), prefs:() => ((me() || {}).g || {}).j,
   shops:() => { const m = new Map(); myBags().forEach(r => { const x = m.get(r.shopId) || {cat:catBag(r), name:shopOf(r.shopId).name, n:0}; x.n++; m.set(r.shopId, x); }); return [...m.values()].sort((a, b) => b.n - a.n); },
   save:j => { const u = me(); if (!u) return; u.g = {...(u.g || {}), j}; save(); renderGoal(); },
-  net:async () => NET.on ? NET.call('vd_garden') : JARDIN.demo(), url:APP_URL, client:() => !!me() && me().role === 'client', share:shareText,
+  net:async () => NET.on ? NET.call('vd_garden') : JARDIN.demo(), url:APP_URL, client:() => !!me(), share:shareText,
   alerts:() => !(((me() || {}).g || {}).no || []).includes('j'), setAlerts:on => { const u = me(), l = ((u.g || {}).no || []).filter(x => x !== 'j'); u.g = {...(u.g || {}), no:on ? l : [...l, 'j']}; if (!u.g.no.length) delete u.g.no; save(); },
   qr:async (e, x) => { try { await lib(LIB.qrgen); const q = window.qrcode(0, 'M'); q.addData(x); q.make(); e.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch (z) { e.textContent = T('QR code indisponible sans connexion.'); } },
   pal:async (act, v) => NET.on ? NET.call('vd_pal', {act, v}) : JARDIN.demoPal(act, v)
@@ -4461,7 +4478,7 @@ function refCode(u) {
 const refCount = u => NET.on ? u.refs || 0 : S.users.filter(x => x.refBy === u.id).length;
 function renderGoal() {
   const u = me(); if (!u) return;
-  if (u.role === 'client') {
+  {
     const goal = u.goal || 4, k = myImpact().month;
     $('#goal').innerHTML = `${JARDIN.card()}<h2>Objectif du mois</h2><div class="group"><div class="it goalc">${dropSvg(k / goal)}<div role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k, goal)}" aria-label="Objectif du mois"><strong class="rnd" style="font-size:34px;line-height:1">${k} / ${goal}</strong><div class="meta">${k >= goal ? 'Objectif atteint, bravo !' : goal - k > 1 ? `Encore ${goal - k} paniers à sauver` : 'Encore 1 panier à sauver'}</div>
       <div class="step"><button data-x="goal" data-v="-1" aria-label="Baisser l'objectif">−</button><b>${goal}</b><button data-x="goal" data-v="1" aria-label="Augmenter l'objectif">+</button></div></div></div>
@@ -4469,7 +4486,7 @@ function renderGoal() {
   }
   if (typing('#refBox')) return;
   const n = refCount(u), merch = u.role === 'merchant';
-  $('#refBox').innerHTML = u.role === 'admin' ? '' : `<h2>Parrainage</h2><div class="group"><div class="it">
+  $('#refBox').innerHTML = `<h2>Parrainage</h2><div class="group"><div class="it">
       <p style="margin:0 0 10px">${merch ? 'Parraine un autre commerçant : vous gagnez chacun 1 mois de Boost.' : 'Invite tes amis et gagne le badge Ambassadeur.'}</p>
       <div class="kv"><div class="rnd refcode" data-nt>${esc(refCode(u))}</div><button class="btn sm" data-x="refshare">${ICON.share}Partager</button></div>
       <div class="meta" style="margin-top:6px">${n > 1 ? n + ' filleuls' : n ? '1 filleul' : 'Pas encore de filleul'}</div></div>
@@ -4632,7 +4649,7 @@ function extra(a, v, el) {
   }
   if (a === 'refok') {
     const c = $('#refIn').value.trim().toUpperCase(), p = S.users.find(x => x.code && x.code === c);
-    const err = !c ? 'Entre un code de parrainage.' : !p ? 'Code introuvable. En mode test, le parrain doit être sur ce téléphone.' : p.id === u.id ? 'C\'est ton propre code.' : p.role !== u.role ? 'Ce code est pour un autre type de compte.' : p.refBy === u.id ? 'Vous êtes déjà parrain et filleul.' : '';
+    const err = !c ? 'Entre un code de parrainage.' : !p ? 'Code introuvable. En mode test, le parrain doit être sur ce téléphone.' : p.id === u.id ? 'C\'est ton propre code.' : (p.role === 'merchant') !== (u.role === 'merchant') ? 'Ce code est pour un autre type de compte.' : p.refBy === u.id ? 'Vous êtes déjà parrain et filleul.' : '';
     $('#refErr').textContent = err; if (err) return;
     u.refBy = p.id; if (u.role === 'merchant') { u.credit = (u.credit || 0) + 1; p.credit = (p.credit || 0) + 1; }
     notify(p.id, `${u.name} a utilisé ton code de parrainage.`); if (document.activeElement) document.activeElement.blur(); save(); render(); buzz();
@@ -5036,7 +5053,7 @@ function renderSet() {
     <h2>GPS</h2>${segHtml('gps', S.gps || 'auto', [['auto', 'Auto'], ['apple', 'Plans'], ['google', 'Google Maps']])}
     <div style="height:8px"></div>${segHtml('move', S.move || 'foot', Object.entries(MODES).map(([k, m]) => [k, m.l]))}
     ${pushHtml()}
-    ${isClient() ? `<h2>Alertes</h2><div class="group"><button class="it lnk rowbtn" data-x="inbox" style="justify-content:space-between"><span>Mes alertes et messages</span>${ICON.chev}</button></div><div class="group"><a class="it lnk rowbtn" href="site/#/pro" style="justify-content:space-between;text-decoration:none;color:inherit"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a></div>` : ''}`;
+    ${isClient() ? `<h2>Alertes</h2><div class="group"><button class="it lnk rowbtn" data-x="inbox" style="justify-content:space-between"><span>Mes alertes et messages</span>${ICON.chev}</button></div>${me().role === 'client' ? `<div class="group"><a class="it lnk rowbtn" href="site/#/pro" style="justify-content:space-between;text-decoration:none;color:inherit"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a></div>` : ''}` : ''}`;
 }
 
 /* Feuilles v2.1 */

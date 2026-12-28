@@ -212,6 +212,33 @@ do $$ declare r jsonb; a uuid; b uuid := '00000000-0000-0000-0000-0000000000b1';
   r := public.vd_pal('code', ''); assert r ->> 'code' <> cb, 'même code'; perform set_config('t.uid', c::text, false); begin perform public.vd_pal('add', cb); raise 'oui'; exception when others then assert sqlerrm = 'Code introuvable.', 'ancien code actif'; end;
 end $$;
 
+-- 5.3 : un seul compte pour tout
+do $$ declare r jsonb; a uuid := '00000000-0000-0000-0000-0000000000d1'; m uuid := '00000000-0000-0000-0000-0000000000d2'; c uuid := '00000000-0000-0000-0000-0000000000d3'; j text := vd.today(); begin
+  insert into auth.users (id, email, raw_user_meta_data) values (a, 'chef@x.fr', '{"name":"Chef"}'), (m, 'marchand@x.fr', '{"name":"Momo","role":"merchant"}'), (c, 'zoe53@x.fr', '{"name":"Zoé"}');
+  insert into auth.sessions (id, user_id, created_at) values ('20000000-0000-0000-0000-0000000000d1', a, now()), ('20000000-0000-0000-0000-0000000000d9', a, now() - interval '3 hours');
+  perform set_config('t.sid', '', false); perform set_config('t.uid', a::text, false); perform vd.me(); perform set_config('t.uid', c::text, false); perform vd.me(); perform set_config('t.uid', m::text, false); perform vd.me();
+  update vd.users set role = 'admin', team = 'owner', created = 1 where id = a; update vd.users set created = 1 where id in (m, c); assert (select role from vd.users where id = m) = 'merchant', 'rôle du commerçant perdu';
+  insert into vd.shops (id, owner, name, cat, addr, lat, lng, status, created, win) values ('u1', m, 'Chez Momo', 'boul', '2 rue Haute, 83390 Cuers', 43.2, 6.0, 'active', 1, 60), ('u2', c, 'Chez Zoé', 'boul', '3 rue Haute, 83390 Cuers', 43.2, 6.0, 'active', 1, 60);
+  insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, created) values ('uo1', 'u1', 'boul', 'Pain', '', 6, 3, 9, 9, j, '00:00', '23:59', '[]', '[]', 1), ('uo2', 'u2', 'boul', 'Pain', '', 6, 3, 9, 9, j, '00:00', '23:59', '[]', '[]', 1);
+  -- Un commerçant achète ailleurs, jamais chez lui
+  r := pg_temp.fait('{"o":"book","id":"unique01","code":"UNAA","method":"card","lines":[{"id":"unique01","offer":"uo1","qty":1}]}'); assert r #>> '{0,msg}' = 'Tu ne peux pas acheter dans ton propre commerce.', 'fausse vente possible : ' || r::text;
+  r := pg_temp.fait('{"o":"book","id":"unique02","code":"UNAB","method":"card","lines":[{"id":"unique02","offer":"uo2","qty":1}]}'); assert r = '[]', 'un commerçant ne peut pas acheter : ' || r::text;
+  r := pg_temp.fait('{"o":"offer_qty","id":"uo1","dq":-1}'); assert r = '[]', 'le commerçant perd ses outils : ' || r::text; assert public.vd_garden() ->> 'code' is not null, 'pas de jardin pour un commerçant';
+  insert into vd.bookings (id, offer_id, shop_id, user_id, title, qty, price, old, code, day, t_from, t_to, status, created, done_at, com, amount, pay, method) values ('unique03', 'uo1', 'u1', m, 'Pain', 1, 3, 6, 'UNAC', j, '00:00', '23:59', 'done', vd.ms(), vd.ms(), .15, 3, 'captured', 'card');
+  r := pg_temp.fait('{"o":"review","id":"unavis01","p":{"resId":"unique03","stars":5}}'); assert r #>> '{0,msg}' = 'Tu ne peux pas noter ton propre commerce.', 'faux avis possible : ' || r::text;
+  -- L'équipe achète aussi, mais ne se rembourse pas elle-même
+  perform set_config('t.uid', a::text, false); perform set_config('t.sid', '20000000-0000-0000-0000-0000000000d1', false);
+  r := pg_temp.fait('{"o":"book","id":"unique04","code":"UNAD","method":"card","lines":[{"id":"unique04","offer":"uo1","qty":1}]}'); assert r = '[]', 'l''équipe ne peut pas acheter : ' || r::text;
+  r := pg_temp.fait('{"o":"adm_void","id":"unique04"}'); assert r #>> '{0,msg}' like 'Tu ne peux pas rembourser ta propre commande%', 'remboursement à soi-même : ' || r::text;
+  r := pg_temp.fait('{"o":"issue","id":"unpb0001","p":{"resId":"unique04","reason":"bad","text":"x"}}'); if r = '[]' then r := pg_temp.fait('{"o":"adm_issue","id":"unpb0001","ok":true}'); assert r #>> '{0,msg}' like 'Tu ne peux pas décider%', r::text; end if;
+  r := pg_temp.fait('{"o":"adm_void","id":"unique02"}'); assert r = '[]', 'l''équipe ne peut plus rembourser : ' || r::text;
+  -- Vieille connexion : l'administration reste fermée tant que le mot de passe n'est pas redonné, le reste marche
+  r := public.vd_pull(); assert (r ->> 'sure')::boolean and jsonb_array_length(r -> 'users') > 2, 'administration fermée : ' || (r ->> 'sure') || ' ' || jsonb_array_length(r -> 'users');
+  perform set_config('t.sid', '20000000-0000-0000-0000-0000000000d9', false); r := public.vd_pull(); assert not (r ->> 'sure')::boolean and jsonb_array_length(r -> 'users') = 1 and jsonb_array_length(r -> 'log') = 0 and jsonb_array_length(r -> 'res') = 1, 'une vieille connexion voit l''administration';
+  r := pg_temp.fait('{"o":"adm_void","id":"unique03"}'); assert jsonb_array_length(r) = 1, 'une vieille connexion agit en admin'; r := pg_temp.fait('{"o":"cancel","id":"unique04"}'); assert r = '[]' or r #>> '{0,msg}' like 'Le créneau%', r::text;
+  perform set_config('t.sid', '', false);
+end $$;
+
 -- Un visiteur ne peut appeler que ce qui est public, et ne voit aucune table
 do $$ declare f text; begin
   foreach f in array array['vd_pull()', 'vd_push(text, jsonb)', 'vd_sessions()', 'vd_mail_take()', 'vd_push_take()', 'vd_delete_me()', 'vd_backup()', 'vd_garden()', 'vd_pal(text, text)'] loop assert not has_function_privilege('anon', 'public.' || f, 'execute'), 'ouvert à tous : ' || f; end loop;

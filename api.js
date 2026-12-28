@@ -67,6 +67,8 @@ window.VDNET = (() => {
     } finally { box.remove(); }
   }
   const signIn = async (email, password) => keep(await http('/auth/v1/token?grant_type=password', {email, password, ...await human()}));
+  /* Mot de passe redonné pour l'administration : une session toute neuve remplace l'ancienne */
+  async function relog(password) { const old = auth && auth.at; await signIn(auth.email, password); if (old) try { await http('/auth/v1/logout?scope=local', {}, {token:old}); } catch (e) {} }
   /* Renvoie la session, ou null si un code doit être confirmé par e-mail */
   const signUp = async (email, password, name, role) => keep(await http('/auth/v1/signup', {email, password, data:{name, role, cgu:new Date().toISOString()}, ...await human()}));
   const verify = async (email, code, type) => keep(await http('/auth/v1/verify', {email, token:code, type}));
@@ -105,7 +107,7 @@ window.VDNET = (() => {
     const bu = b.users.get(uid) || {}, ph = id => id && (S.photos || {})[id] || undefined;
     const p = pick(bu, u, ['name', 'quarter', 'diets', 'favs', 'alerts', 'goal', 'g']); if (Object.keys(p).length) out.push({o:'me', p});
     const old = new Map((bu.inbox || []).map(m => [m.id, m.read])); if ((u.inbox || []).some(m => m.read && old.get(m.id) === false)) out.push({o:'read'});
-    if (u.role === 'client') {
+    { /* tout le monde peut acheter */
       const groups = new Map();
       S.res.forEach(r => {
         const a = b.res.get(r.id); if (r.userId !== uid) return;
@@ -119,7 +121,8 @@ window.VDNET = (() => {
       const rv = idx(S.reviews); B.reviews.forEach(v => { if (v.userId === uid && !rv.has(v.id)) out.push({o:'unreview', id:v.id}); });
       S.issues.forEach(i => { if (!b.issues.has(i.id) && i.userId === uid) out.push({o:'issue', id:i.id, p:{resId:i.resId, reason:i.reason, text:i.text, photo:i.photo}, photo:ph(i.photo)}); });
       S.offers.forEach(o => { const a = b.offers.get(o.id); if (!a) return; const x = (a.wait || []).includes(uid), y = (o.wait || []).includes(uid); if (x !== y) out.push({o:'wait', id:o.id, on:y}); });
-    } else if (u.role === 'merchant') {
+    }
+    if (u.role === 'merchant') {
       const own = new Set(u.shopIds || []);
       S.shops.forEach(s => {
         const a = b.shops.get(s.id), F = ['name', 'addr', 'cat', 'hours', 'win', 'note', 'close1', 'vac'];
@@ -139,7 +142,7 @@ window.VDNET = (() => {
       });
       S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && a.status === 'open' && i.status === 'refunded') out.push({o:'issue_ok', id:i.id}); });
       S.res.forEach(r => {
-        const a = b.res.get(r.id); if (!a || a.status === r.status || out.some(x => x.o === 'issue_ok' && (b.issues.get(x.id) || {}).resId === r.id)) return;
+        const a = b.res.get(r.id); if (!a || r.userId === uid || !own.has(r.shopId) || a.status === r.status || out.some(x => x.o === 'issue_ok' && (b.issues.get(x.id) || {}).resId === r.id)) return;
         const k = a.status + '>' + r.status, o = {'pending>done':'done', 'done>pending':'undone', 'pending>cancelled':'mcancel', 'cancelled>pending':'unmcancel'}[k]; if (o) out.push({o, id:r.id});
       });
       S.reviews.forEach(v => { const a = b.reviews.get(v.id); if (!a) return; if ((a.reply || '') !== (v.reply || '')) out.push({o:'reply', id:v.id, text:v.reply || ''}); if (!a.reported && v.reported) out.push({o:'report', id:v.id}); });
@@ -149,7 +152,7 @@ window.VDNET = (() => {
       S.reviews.forEach(v => { const a = b.reviews.get(v.id); if (a && (!!a.hidden !== !!v.hidden || (a.reported && !v.reported))) out.push({o:'adm_review', id:v.id, hidden:!!v.hidden}); });
       const done = new Set();
       S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && a.status === 'open' && i.status !== 'open') { done.add(i.resId); out.push({o:'adm_issue', id:i.id, ok:i.status === 'refunded'}); } });
-      S.res.forEach(r => { const a = b.res.get(r.id); if (!a || done.has(r.id)) return; if ((r.pay || {}).status === 'refunded' && a.pay.status !== 'refunded') out.push({o:'adm_refund', id:r.id}); else if (a.status === 'pending' && r.status === 'cancelled') out.push({o:'adm_void', id:r.id}); });
+      S.res.forEach(r => { const a = b.res.get(r.id); if (!a || r.userId === uid || done.has(r.id)) return; if ((r.pay || {}).status === 'refunded' && a.pay.status !== 'refunded') out.push({o:'adm_refund', id:r.id}); else if (a.status === 'pending' && r.status === 'cancelled') out.push({o:'adm_void', id:r.id}); });
       if (!same(pick({}, B.settings || {}, ['commission', 'boostPrice', 'maxBoost']), pick({}, S.settings || {}, ['commission', 'boostPrice', 'maxBoost']))) out.push({o:'adm_settings', p:S.settings});
     }
     return out;
@@ -167,7 +170,7 @@ window.VDNET = (() => {
         return Object.assign(c, n);
       });
     });
-    ['weekly', 'abos', 'losses', 'fid'].forEach(k => { S[k] = copy(snap[k] || []); }); S.settings = copy(snap.settings); S.log = copy(snap.log || []); S.session = snap.me; S.team = snap.team || null;
+    ['weekly', 'abos', 'losses', 'fid'].forEach(k => { S[k] = copy(snap[k] || []); }); S.settings = copy(snap.settings); S.log = copy(snap.log || []); S.session = snap.me; S.team = snap.team || null; S.sure = snap.sure !== false;
   }
 
   /* ---------- Moteur de synchronisation ---------- */
@@ -273,7 +276,7 @@ window.VDNET = (() => {
   }
   const mode = m => { put(MK, m === 'demo' ? 'demo' : null); location.reload(); };
   const deleteMe = async () => { await rpc('vd_delete_me'); signedOut(); };
-  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
+  return {on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
 
 /* Recherche par produit, la même dans l'app et sur le site : sans accents, début de mot, et « pain » trouve aussi les baguettes */

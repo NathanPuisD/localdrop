@@ -1461,4 +1461,6 @@ VOISI_SITE({
 "{*} a accepté : vos jardins sont ouverts.":"{1} hat zugesagt: Eure Gärten sind offen.",
 "Le jardin":"Der Garten",
 "Graines et demandes d'amis, un message par jour au maximum.":"Samen und Freundschaftsanfragen, höchstens eine Nachricht am Tag.",
+"Tu ne peux pas acheter dans ton propre commerce.":"Du kannst nicht in deinem eigenen Geschäft kaufen.",
+"Tu ne peux pas noter ton propre commerce.":"Du kannst dein eigenes Geschäft nicht bewerten.",
 });

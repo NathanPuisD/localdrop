@@ -63,7 +63,7 @@ async def client(b, errs):
     ck('export', (await d.value).suggested_filename.endswith('.json'))
     await g.click('#who'); await W(200); await g.click('#menu [data-out]'); await W(400); ck('deconnexion', await g.locator('[data-login]').count() and not await E("$('#menu').matches(':popover-open')"))
     await E("location.hash='#/reservations'"); await W(300); ck('porte', await g.locator('#main [data-login]').count()); await E("location.hash='#/reglages'"); await W(300); ck('reglages visiteur', await g.locator('.sets').count())
-    await E("D.session='d-pro';location.hash='#/parametres'"); await W(400); ck('commercant 6 sections', await g.locator('#snav a').count()==6); await E("location.hash='#/pro'"); await W(400); ck('espace pro', await g.locator('.desk').count())
+    await E("D.session='d-pro';location.hash='#/parametres'"); await W(400); ck('commercant : toutes les sections', await g.locator('#snav a').count()>=8); await E("location.hash='#/pro'"); await W(400); ck('espace pro', await g.locator('.desk').count())
     await E("localStorage.setItem('voisidrop.site.lang','en');D.session='d-cli';keepDemo();location.hash='#/reservations'"); await g.reload(); await W(900); ck('anglais', await g.locator('.nxt').count() or await g.locator('.redo').count())
 
 async def pro(b, errs):
@@ -161,8 +161,25 @@ async def tel(b, errs):
     await g.click('#tabs a[href="#/compte/eco"]'); await W(600); ck('potager', await g.locator('.jcard .pg').count() == await E('impact().n'))
     await g.click('[data-impact]')
     await g.wait_for_selector('#dlg img.imp'); await W(300); ck('image du potager', await g.locator('#dlg img.imp').count()); await g.keyboard.press('Escape')
-    await E("D.session='d-pro';keepDemo();location.hash='#/aide'"); await W(500); await g.click('#tabs [data-sec=publier]'); await W(600); ck('publier depuis le menu du bas', await g.locator('.lot').count())
+    await E("D.session='d-pro';keepDemo();location.hash='#/pro'"); await W(500); await g.click('#tabs [data-sec=publier]'); await W(600); ck('publier depuis le menu du bas', await g.locator('.lot').count())
     await g.context.close()
+
+async def roles(b, errs):
+    """Un seul compte : commerçant et équipe achètent comme tout le monde, jamais chez eux ; l'administration redemande le mot de passe"""
+    g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await W(1200)
+    await E("D.session='d-pro';keepDemo();location.hash='#/offres'"); await W(500); ck('site commerçant : menu', await E("[...document.querySelectorAll('#tabs a')].map(x=>x.getAttribute('href')).join()") == '#/offres,#/reservations,#/pro,#/compte')
+    x = await E("tonight().find(o=>o.shopId==='s1').id"); y = await E("tonight().find(o=>o.shopId!=='s1').id")
+    await E(f"offerDlg('{x}')"); await W(400); ck('site : pas chez soi', await g.locator('[data-book]').count() == 0 and 'propre commerce' in await g.inner_text('#dlg')); await g.keyboard.press('Escape'); await W(200)
+    await E(f"offerDlg('{y}')"); await W(400); await g.click('[data-book]'); await W(700); ck('site : achat ailleurs', await E("D.res.some(r=>r.userId==='d-pro'&&r.status==='pending')")); await g.keyboard.press('Escape'); await W(300)
+    await E("location.hash='#/pro'"); await W(400); ck('site : espace commerce', await g.locator('.desk').count() == 1); await E("location.hash='#/compte/eco'"); await W(400); ck('site : jardin du commerçant', await g.locator('.jcard').count() == 1); await g.context.close()
+    g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(6000)
+    async def qui(i):
+        await E("(i=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session=i;S.onboarded=1;localStorage[K]=JSON.stringify(S)})('" + i + "')"); await g.reload(); await W(6000)
+        if await g.get_by_text('Passer', exact=True).first.is_visible(): await g.get_by_text('Passer', exact=True).first.click(); await W(500)
+    vis = "[...document.querySelectorAll('nav [data-tab]')].filter(x=>!x.hidden).map(x=>x.dataset.tab).join()"
+    await qui('u-merch'); ck('app commerçant : pages', await E(vis) == 'client,res,pro,me', await E(vis)); await g.click('[data-tab=me]'); await W(400); ck('app commerçant : jardin', await g.locator('.jcard').is_visible()); await g.click('[data-door=pro]'); await W(400); ck('app : porte du commerce', await g.locator('#v-pro').is_visible())
+    await qui('u-admin'); ck('app admin : pages', await E(vis) == 'client,res,admin,me', await E(vis)); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=admin]'); await W(400); ck('app admin : fermé', await g.locator('#admF').is_visible() and 'Journal' not in await g.inner_text('#v-admin'))
+    await g.fill('#admP', 'faux'); await g.click('#admF button'); await W(300); ck('app admin : mauvais mot de passe', 'incorrect' in await g.inner_text('#admErr')); await g.fill('#admP', 'admin1234'); await g.click('#admF button'); await W(500); ck('app admin : ouvert', 'Journal' in await g.inner_text('#v-admin')); await g.context.close()
 
 async def app(b, errs):
     g = await page(b, 390, 844, errs); await g.goto(BASE + 'index.html?app'); await g.wait_for_timeout(4500); await g.mouse.click(200, 300); await g.wait_for_timeout(1200)
@@ -174,7 +191,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, frais, robot, pages, tel, jardin, app):
+        for f in (client, pro, frais, robot, pages, tel, jardin, roles, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

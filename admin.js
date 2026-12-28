@@ -434,18 +434,19 @@ document.addEventListener('submit', async e => {
   }
   if (f.id === 'loginF') {
     const b = f.querySelector('.btn'); b.disabled = true; $('#lErr').textContent = '';
-    try { await NET.signIn($('#lm').value.trim().toLowerCase(), $('#lp').value); await NET.sync(true); gate(); } catch (z) { const q = $('#lErr'); if (q) q.textContent = z.message; b.disabled = false; }
+    try { const m = $('#lm').value.trim().toLowerCase(); if (NET.user && meU().email === m) await NET.relog($('#lp').value); else await NET.signIn(m, $('#lp').value); await NET.sync(true); gate(); if (b.isConnected) b.disabled = false; } catch (z) { const q = $('#lErr'); if (q) q.textContent = z.message; b.disabled = false; }
   }
 });
 
 /* ---------- Entrée ---------- */
-function login(note) {
+function login(note, mail) {
   $('#app').hidden = true; $('#login').hidden = false;
-  $('#login').innerHTML = `<img src="icons/apple-touch-icon.png" alt=""><h1>Administration</h1><form class="card" id="loginF"><label class="m" for="lm">E-mail</label><input id="lm" type="email" autocomplete="username" required><label class="m" for="lp">Mot de passe</label><input id="lp" type="password" autocomplete="current-password" required><button class="btn">Se connecter</button><p class="err" id="lErr" role="alert">${esc(note || '')}</p></form><p class="m" style="text-align:center"><a href="site/" style="color:inherit">Retour à l'app</a></p>`;
+  $('#login').innerHTML = `<img src="icons/apple-touch-icon.png" alt=""><h1>Administration</h1><form class="card" id="loginF"><label class="m" for="lm">E-mail</label><input id="lm" type="email" autocomplete="username" required value="${esc(mail || '')}"><label class="m" for="lp">Mot de passe</label><input id="lp" type="password" autocomplete="current-password" required><button class="btn">Se connecter</button><p class="err" id="lErr" role="alert">${esc(note || '')}</p></form><p class="m" style="text-align:center"><a href="site/" style="color:inherit">Retour à l'app</a></p>`;
 }
 function gate() {
   if (!NET.user || !meU().id) return;
-  if (meU().role !== 'admin') { NET.signOut(); D = blank(); return login('Ce compte n\'a pas accès à l\'administration.'); }
+  if (meU().role !== 'admin') return login('Ce compte n\'a pas accès à l\'administration.');
+  if (D.sure === false) { const e = meU().email; if ($('#app').hidden && $('#lp')) return; closeD(); return login('Redonne ton mot de passe pour entrer dans l\'administration.', e); }
   if ($('#app').hidden) { $('#login').hidden = true; $('#app').hidden = false; } paint();
 }
 if (NET.on) {

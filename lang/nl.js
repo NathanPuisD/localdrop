@@ -1,5 +1,7 @@
 /* Hopdurab : nl. Textes français => traduction. Les nombres de "p" suivent l'ordre de ENR dans index.html. */
-VOISI_LANG("nl", {d:{"Pas de date":"Geen datum",
+VOISI_LANG("nl", {d:{"Tu ne peux pas acheter dans ton propre commerce.":"Je kunt niet in je eigen winkel kopen.",
+"Tu ne peux pas noter ton propre commerce.":"Je kunt je eigen winkel niet beoordelen.",
+"Pas de date":"Geen datum",
 "À manger le jour même":"Dezelfde dag opeten",
 "Date limite":"Uiterste datum",
 "De préférence avant":"Ten minste houdbaar tot",

@@ -1461,4 +1461,6 @@ VOISI_SITE({
 "{*} a accepté : vos jardins sont ouverts.":"{1} heeft ja gezegd: jullie tuinen zijn open.",
 "Le jardin":"De tuin",
 "Graines et demandes d'amis, un message par jour au maximum.":"Zaadjes en vriendverzoeken, hoogstens één bericht per dag.",
+"Tu ne peux pas acheter dans ton propre commerce.":"Je kunt niet in je eigen winkel kopen.",
+"Tu ne peux pas noter ton propre commerce.":"Je kunt je eigen winkel niet beoordelen.",
 });

@@ -1,5 +1,7 @@
 /* Hopdurab : it. Textes français => traduction. Les nombres de "p" suivent l'ordre de ENR dans index.html. */
-VOISI_LANG("it", {d:{"Pas de date":"Senza data",
+VOISI_LANG("it", {d:{"Tu ne peux pas acheter dans ton propre commerce.":"Non puoi comprare nel tuo negozio.",
+"Tu ne peux pas noter ton propre commerce.":"Non puoi recensire il tuo negozio.",
+"Pas de date":"Senza data",
 "À manger le jour même":"Da mangiare in giornata",
 "Date limite":"Data di scadenza",
 "De préférence avant":"Preferibilmente entro",

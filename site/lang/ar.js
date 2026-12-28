@@ -1461,4 +1461,6 @@ VOISI_SITE({
 "{*} a accepté : vos jardins sont ouverts.":"{1} وافق: حديقتاكما مفتوحتان.",
 "Le jardin":"الحديقة",
 "Graines et demandes d'amis, un message par jour au maximum.":"البذور وطلبات الصداقة، رسالة واحدة في اليوم كحد أقصى.",
+"Tu ne peux pas acheter dans ton propre commerce.":"لا يمكنك الشراء من متجرك.",
+"Tu ne peux pas noter ton propre commerce.":"لا يمكنك تقييم متجرك.",
 });
