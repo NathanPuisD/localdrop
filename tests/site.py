@@ -83,6 +83,26 @@ async def pro(b, errs):
     await g.click('[data-pt=formule]'); await W(200); x = g.locator('[data-pro]'); await x.click(); await x.click(); await W(300); ck('arrêt du Pro', await E("me().pro.on===false&&isPro()")); await E("me().pro.until=1;paint(true)"); ck('page de vente du Pro', await g.locator('.proc').count())
     await E("D.session='d-emp';keepDemo();ui.pro.sec='jour';paint(true)"); await W(300); ck('employé : rien sur les comptes', await g.locator('.desk aside [data-sec]').count() == 3 and 'Encaissé' not in await g.inner_text('#main') and not await g.locator('[data-mcancel]').count())
 
+async def equipe(b, errs):
+    """7.0 : le code est obligatoire et caché, Hopdurab décide des remboursements, équipe invitée, plusieurs entreprises, inscription en 5 étapes"""
+    for w in (1366, 390):
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; n = f'commerce {w} : '; tel = w < 800; await g.goto(B); await g.keyboard.press('a'); await W(1200); await E("D.session='d-pro';keepDemo();location.hash='#/pro'"); await W(500)
+        c = await E("grps(cur())[0].l[0].code"); k = await E("grps(cur()).length"); bx = '#code2' if tel else '#code'; f = 'form[data-f=code]:visible'
+        ck(n + 'pas de bouton sans code', not await g.locator('[data-done]').count() and c not in (await g.inner_text('.ld')).replace('démo : ' + c, '')); await g.fill(bx, 'zzzz'); await g.locator(f + ' [data-val]').click(); await W(300); ck(n + 'mauvais code refusé', 'Aucun panier' in await g.locator('[data-cerr]:visible').inner_text() and await E("grps(cur()).length") == k)
+        await g.fill(bx, c.lower()); await g.locator(f + ' [data-val]').click(); await W(400); ck(n + 'bon code, panier remis', await E("grps(cur()).length") == k - 1 and await g.locator('.kdn:visible').count() == 1); await g.locator('[data-next]:visible').click(); await W(200)
+        await E("ui.pro.sec='avis';paint(true)"); await W(200)
+        if tel: await g.locator('button.li').first.click(); await W(200)
+        await g.fill('#sayT', 'Le sac était complet'); await g.click('[data-say="0"]'); await W(400); ck(n + 'avis envoyé, rien de remboursé', await E("(i=>i.say===false&&i.status==='open'&&i.sayText==='Le sac était complet'&&D.res.find(r=>r.id===i.resId).pay.status==='captured')(D.issues.find(i=>i.id==='di1'))") and 'Hopdurab décide' in await g.locator('.kbx').inner_text())
+        await E("ui.pro.sec='equipe';ui.pro.sel='';ui.pro.det=false;paint(true)"); await g.locator('[data-gsel="d-emp"]').click(); await W(200); await g.click('[data-can=stock]'); await W(300); ck(n + 'accès changé', await E("cur().staff[0].can.includes('stock')"))
+        await E("ui.pro.sel='';ui.pro.det=false;paint(true)"); await g.click('[data-gsel="+"]'); await W(200); await g.fill('#ivm', 'camille@exemple.test'); await g.click('[data-ivc=publier]'); ck(n + 'e-mail gardé', await g.input_value('#ivm') == 'camille@exemple.test'); await g.click('[data-f=inv] .b.y'); await W(400); ck(n + 'invitation en attente', await E("cur().invites.some(v=>v.email==='camille@exemple.test'&&v.can.includes('publier'))"))
+        await E("D.session='d-cli';keepDemo();location.hash='#/offres'"); await W(400); ck(n + 'invitation annoncée', "t'invite dans l'équipe" in await g.inner_text('#bar')); await g.click('#bar a'); await W(400); await g.click('[data-invyes]'); await W(400)
+        ck(n + 'employé, sans l\'argent', await g.locator('.ld').is_visible() and 'Encaissé' not in await g.inner_text('#main') and await E("me().role") == 'client' and not await E("canSec('compta')||canSec('equipe')||canSec('avis')") and await E("canSec('publier')"))
+        await E("D.shops.push({...D.shops[1],id:'zz',name:'Chez moi',owner:'d-cli'});me().shopIds.push('zz');ui.pro.shop='';keepDemo();paint(true)"); await W(200); ck(n + 'choix de l\'entreprise', await g.locator('[data-shopgo]').count() == 2); await g.click('[data-shopgo=zz]'); await W(300); ck(n + 'propriétaire chez lui', await E("canSec('equipe')&&cur().id==='zz'")); await E("ui.pro.pick=true;paint(true)"); await g.click('[data-shopgo=s1]'); await W(300); ck(n + 'employé ailleurs', not await E("canSec('equipe')")); await g.context.close()
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await g.keyboard.press('a'); await W(1200); await E("D.session='d-cli';keepDemo();location.hash='#/pro'"); await W(400); await g.click('[data-step="0"]'); await W(200)
+        go = lambda: g.click('.pmd .b.y'); await go(); ck(n + 'SIRET demandé', '14 chiffres' in await g.inner_text('#fErr')); await g.fill('#fi-siret', '812 345 678 00021'); await g.fill('#fi-name', 'Fournil Test'); await go(); await W(200); await g.fill('#fi-addr', '8 place de la Gare'); await E("ui.fi.pos=[43.2,6]"); await go(); await W(200); await go(); await W(200)
+        await g.fill('#fi-iban', 'FR12'); await go(); ck(n + 'IBAN vérifié', 'IBAN' in await g.inner_text('#fErr')); await g.fill('#fi-iban', 'FR76 1234 5678 9012 3456 7890 189'); await go(); await W(200); await go(); ck(n + 'case à cocher', 'Coche' in await g.inner_text('#fErr')); await g.check('#vrai'); ck(n + 'rien ne dépasse', await E("document.documentElement.scrollWidth<=innerWidth")); await go(); await W(500)
+        ck(n + 'demande envoyée, IBAN coupé', await E("(s=>s&&s.name==='Fournil Test'&&s.ibanEnd==='0189'&&s.status==='pending'&&!JSON.stringify(D).includes('56789012'))(D.shops.find(s=>s.owner==='d-cli'))") and "C'est envoyé" in await g.inner_text('#main')); await g.context.close()
+
 async def jardin(b, errs):
     """Le jardin, sur le site puis dans l'app : décorer, entrer dans le cabanon, offrir une graine, le verger de la ville"""
     for nom, url, vue in [('site', B, "location.hash='#/compte/eco'"), ('app', BASE + 'index.html?app', None)]:
@@ -251,7 +271,7 @@ async def tel(b, errs):
     await g.click('#tabs a[href="#/compte/eco"]'); await W(600); ck('potager', await g.locator('.jcard .pg').count() == await E('impact().n'))
     await g.click('[data-impact]')
     await g.wait_for_selector('#dlg img.imp'); await W(300); ck('image du potager', await g.locator('#dlg img.imp').count()); await g.keyboard.press('Escape')
-    await E("D.session='d-pro';keepDemo();location.hash='#/pro'"); await W(500); await g.click('#tabs [data-sec=publier]'); await W(600); ck('publier depuis le menu du bas', await g.locator('.lot').count())
+    await E("D.session='d-pro';keepDemo();location.hash='#/pro'"); await W(500); await g.locator('.lp [data-sec=publier]').click(); await W(600); ck('publier depuis « Ce soir »', await g.locator('.lot').count())
     await g.context.close()
 
 async def roles(b, errs):
@@ -269,12 +289,7 @@ async def roles(b, errs):
         await E("(i=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session=i;S.onboarded=1;localStorage[K]=JSON.stringify(S)})('" + i + "')"); await g.reload(); await W(6000)
         if await g.get_by_text('Passer', exact=True).first.is_visible(): await g.get_by_text('Passer', exact=True).first.click(); await W(500)
     vis = "[...document.querySelectorAll('nav [data-tab]')].filter(x=>!x.hidden).map(x=>x.dataset.tab).join()"
-    await qui('u-merch'); ck('app commerçant : pages', await E(vis) == 'client,res,jardin,pro,me', await E(vis)); await g.click('[data-tab=jardin]'); await W(400); ck('app commerçant : jardin', await g.locator('.jin .jds').first.is_visible()); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=pro]'); await W(400); ck('app : porte du commerce', await g.locator('#v-pro').is_visible())
-    await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]),r=S.res.find(x=>x.shopId===S.merchant&&x.pay)||S.res.find(x=>x.pay);S.res.push({...r,id:'vieux1',shopId:S.merchant,date:'2026-11-10',status:'done',com:.2,pay:{status:'captured',amount:10}});localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(6000); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=pro]'); await W(400)
-    ck('app : pas de facture avant le virement', await g.locator('[data-x=papier]').count() == 0); await E("(()=>{const s=document.querySelector('#relM');s.value='2026-11';s.dispatchEvent(new Event('change',{bubbles:true}))})()"); await W(300)
-    async with g.expect_download() as dl: await E("document.querySelector('[data-x=papier]').click()")
-    ck('app : facture en PDF', open(await (await dl.value).path(), 'rb').read(5) == b'%PDF-')
-    
+    await qui('u-merch'); ck('app commerçant : pages', await E(vis) == 'client,res,jardin,pro,me', await E(vis)); await g.click('[data-tab=jardin]'); await W(400); ck('app commerçant : jardin', await g.locator('.jin .jds').first.is_visible()); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=pro]'); await W(2500); ck('app : le commerce s\'ouvre', 'site/index.html' in g.url and await g.locator('.ld').is_visible() and await g.locator('#tabs [data-sec=plus]').is_visible(), g.url); await g.click('#tabs [data-sec=plus]'); await W(300); ck('app : retour au compte client', await g.locator('#main a.b[href="../index.html?app"]').is_visible()); await g.goto(BASE + 'index.html?app'); await W(6000)
     await qui('u-admin'); ck('app admin : pages', await E(vis) == 'client,res,jardin,admin,me', await E(vis)); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=admin]'); await W(400); ck('app admin : fermé', await g.locator('#admF').is_visible() and 'Journal' not in await g.inner_text('#v-admin'))
     await g.fill('#admP', 'faux'); await g.click('#admF button'); await W(300); ck('app admin : mauvais mot de passe', 'incorrect' in await g.inner_text('#admErr')); await g.fill('#admP', 'admin1234'); await g.click('#admF button'); await W(500); ck('app admin : ouvert', 'Journal' in await g.inner_text('#v-admin')); await g.context.close()
     for w in (1366, 390):
@@ -286,7 +301,7 @@ async def double(b, errs):
     """Un administrateur a aussi son commerce : il s'en sert, mais n'y fait aucune action d'administration"""
     for w in (1366, 390):
         g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; nav = '#nav' if w > 900 else '#tabs'; await g.goto(B); await W(1200); await E("D.users.find(u=>u.id==='d-cli').role='admin';D.session='d-cli';keepDemo();location.hash='#/pro';paint(true)"); await W(500)
-        ck(f'double {w} : formulaire ouvert', await g.locator('form[data-f=ask]').is_visible()); await E("location.hash='#/'"); await W(400); ck(f'double {w} : bouton sur l\'accueil', await g.locator('.opc').is_visible())
+        await g.click('.prem [data-step="0"]'); await W(300); ck(f'double {w} : formulaire ouvert', await g.locator('form[data-f=ask]').is_visible()); await E("location.hash='#/'"); await W(400); ck(f'double {w} : bouton sur l\'accueil', await g.locator('.opc').is_visible())
         await E("D.users.find(u=>u.id==='d-pro').role='admin';D.session='d-pro';keepDemo();location.hash='#/pro';paint(true)"); await W(500); ck(f'double {w} : bureau du commerce', await g.locator('.desk').is_visible())
         await E("location.hash='#/offres'"); await W(400); ck(f'double {w} : les deux entrées', await g.locator(nav + ' a[href="#/pro"]').is_visible() and await g.locator(nav + ' a[href="../admin.html"]').is_visible() and await E("document.documentElement.scrollWidth<=innerWidth")); await g.screenshot(path=f'/tmp/dbs{w}.png'); await g.context.close()
         g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'admin.html'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(400)
@@ -298,7 +313,7 @@ async def double(b, errs):
     g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(6000)
     await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session='u-admin';S.onboarded=1;S.users.find(u=>u.id==='u-admin').shopIds=['s1'];S.shops.find(s=>s.id==='s1').owner='u-admin';localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(6000)
     if await g.locator('#onbSkip').is_visible(): await g.click('#onbSkip'); await W(400)
-    x = await E("[...document.querySelectorAll('nav [data-tab]')].filter(x=>!x.hidden).map(x=>x.dataset.tab).join()"); ck('double app : pages', x == 'client,res,pro,admin,me', x); await g.click('nav [data-tab=pro]'); await W(400); ck('double app : espace commerce', await g.locator('#proMain').is_visible())
+    x = await E("[...document.querySelectorAll('nav [data-tab]')].filter(x=>!x.hidden).map(x=>x.dataset.tab).join()"); ck('double app : pages', x == 'client,res,pro,admin,me', x)
     await g.click('nav [data-tab=admin]'); await W(300); await g.fill('#admP', 'admin1234'); await g.click('#admF button'); await W(500); await g.locator('[data-adm=suspend][data-id=s1]').click(); await W(300); ck('double app : suspension refusée', await E("(JSON.parse(localStorage['localdrop.v1']).shops.find(s=>s.id==='s1').status||'active')==='active'")); await g.context.close()
 
 async def simple(b, errs):
@@ -308,13 +323,11 @@ async def simple(b, errs):
         await E("(l=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session='u-merch';S.onboarded=1;S.lang=l;localStorage[K]=JSON.stringify(S)})('" + lg + "')"); await g.reload(); await W(6000)
         if await g.locator('#onbSkip').is_visible(): await g.click('#onbSkip'); await W(400)
         ck(lg + ' : menu lisible', await E("[...document.querySelectorAll('nav button')].filter(x=>!x.hidden).every(x=>x.scrollWidth<=x.clientWidth+1)"), await E("[...document.querySelectorAll('nav button')].filter(x=>!x.hidden).map(x=>x.innerText+x.scrollWidth+'/'+x.clientWidth).join()"))
-        for t in ('client', 'res', 'jardin', 'pro', 'me'): await g.click(f'nav [data-tab={t}]'); await W(350); ck(f'{lg} : {t} ne dépasse pas', await E("document.documentElement.scrollWidth<=innerWidth"))
+        for t in ('client', 'res', 'jardin', 'me'): await g.click(f'nav [data-tab={t}]'); await W(350); ck(f'{lg} : {t} ne dépasse pas', await E("document.documentElement.scrollWidth<=innerWidth"))
     await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.lang='fr';localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(6000)
     await g.click('nav [data-tab=me]'); await W(300); ck('profil sur un écran', await E("document.documentElement.scrollHeight<=innerHeight+10"), await E("document.documentElement.scrollHeight"))
     for k, titre in (('info', 'Mes informations'), ('ref', 'Parrainage'), ('set', 'Paramètres')): await g.click(f'[data-x=sub][data-v={k}]'); await W(300); ck('page ' + k, await g.inner_text('#h1') == titre and await g.locator('#setBack').is_visible()); await g.click('#setBack'); await W(300); ck('retour de ' + k, await g.inner_text('#h1') == 'Profil')
     await g.click('[data-x=sub][data-v=info]'); await g.fill('#p-name', 'Momo'); await g.click('#acctForm button[type=submit]'); await W(300); await g.click('#setBack'); await W(200); ck('prénom enregistré', 'Momo' in await g.inner_text('#account'))
-    await g.click('nav [data-tab=pro]'); await W(300)
-    for k, titre in (('offres', 'Mes offres'), ('ventes', 'Mes ventes'), ('commerce', 'Ma fiche')): await g.click(f'#pmenu [data-v={k}]'); await W(400); ck('commerce ' + k, await g.inner_text('#h1') == titre and not await g.locator('#ptiles').is_visible()); await g.click('#setBack'); await W(300); ck('retour de ' + k, await g.locator('#ptiles').is_visible())
     await g.click('nav [data-tab=client]'); await W(300); await g.click('#mapBtn'); await W(500); ck('carte', await g.locator('#mapView').is_visible() and await g.inner_text('#mapBtn') == 'Liste'); await g.click('#mapBtn'); await W(400); ck('liste', await g.locator('#listView').is_visible()); await g.context.close()
 
 async def gestes(b, errs):
@@ -330,10 +343,10 @@ async def gestes(b, errs):
         for i in range(1, 9): await T('touchMove', [{'x': x + dx * i / 8, 'y': y + dy * i / 8}]); await asyncio.sleep(.016)
         await T('touchEnd', []); await W(450)
     ici = "document.querySelector('nav [aria-current]').dataset.tab"
-    for t in ('res', 'jardin', 'pro', 'me'): await glisse(-200); ck('glisser vers ' + t, await E(ici) == t, await E(ici))
+    for t in ('res', 'jardin', 'me'): await glisse(-200); ck('glisser vers ' + t, await E(ici) == t, await E(ici))
     await glisse(-200); ck('bout du menu', await E(ici) == 'me' and await E("!document.querySelector('#v-me').style.transform"))
     for k in ('info', 'ref', 'set'): await g.click(f'[data-x=sub][data-v={k}]'); await W(300); await glisse(-200); ck(k + ' : à gauche, rien', await g.locator('#setBack').is_visible()); await glisse(200, 650); ck(k + ' : glisser ferme', await g.inner_text('#h1') == 'Profil' and await E(ici) == 'me')
-    await glisse(200, 700); ck('retour au commerce', await E(ici) == 'pro'); await g.click('#pmenu [data-v=ventes]') ; await W(300); await glisse(200, 250); ck('ventes : glisser ferme', await g.locator('#ptiles').is_visible() and await E(ici) == 'pro')
+    await glisse(200, 700); ck('glisser saute le commerce', await E(ici) == 'jardin'); await glisse(-200)
     await glisse(200, 330); ck('jardin', await E(ici) == 'jardin'); await g.click('.jin [data-j=tab][data-v=cab]'); await W(500); await glisse(200, 330); ck('sortir du cabanon', await E(ici) == 'jardin' and not await E("JARDIN.inside()"))
     await g.click('.jin [data-j=deco]'); await W(300); await glisse(-120, 330, 300); ck('décorer garde son geste', await E(ici) == 'jardin' and await E("JARDIN.inside()")); await glisse(200, 700); ck('fin de décoration', not await E("JARDIN.inside()"))
     await glisse(200, 330); await glisse(200, 600); ck('retour aux offres', await E(ici) == 'client')
@@ -358,7 +371,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, frais, robot, google, virements, admin, pages, tel, jardin, roles, double, simple, gestes, app):
+        for f in (client, pro, equipe, frais, robot, google, virements, admin, pages, tel, jardin, roles, double, simple, gestes, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

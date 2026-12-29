@@ -9,9 +9,9 @@ import vm from 'node:vm';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), demo = process.argv.includes('--demo'), OUT = demo ? process.argv.at(-1) : ROOT;
 const BASE = 'https://nathanpuisd.github.io/localdrop/'; /* à changer quand le nom de domaine sera acheté */
 const read = f => readFileSync(join(ROOT, f), 'utf8');
-const ctx = vm.createContext({window:{}, localStorage:{getItem:() => null, setItem() {}}});
-vm.runInContext(read('config.js') + read('site/art.js') + ';window.A = {CATS, MARK, art};' + (demo ? read('site/demo.js') + ';window.D = demoData();' : ''), ctx);
-const {CATS, MARK, art} = ctx.window.A, C = ctx.window.VD_CONFIG;
+const ctx = vm.createContext({window:{VDNET:{}, CAROTTE:{}}, localStorage:{getItem:() => null, setItem() {}}});
+vm.runInContext(read('config.js') + read('site/art.js') + ';window.A = {CATS, art};window.MARK = ' + /window\.MARK = ('.*?');\n/.exec(read('entree.js'))[1] + ';' + (demo ? read('site/demo.js') + ';window.D = demoData();' : ''), ctx);
+const {CATS, art} = ctx.window.A, MARK = ctx.window.MARK, C = ctx.window.VD_CONFIG;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const slug = s => String(s).replace(/œ/gi, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'x';

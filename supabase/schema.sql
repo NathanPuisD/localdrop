@@ -196,6 +196,16 @@ alter table vd.settings add column if not exists saved_at bigint;
 create table if not exists vd.saves (day text primary key, at bigint not null, data jsonb not null);
 alter table vd.saves enable row level security;
 revoke all on vd.saves from public, anon, authenticated;
+-- 7.0 : employés invités par e-mail, avec des accès réglables et dans plusieurs commerces ; avis du commerce sur un remboursement
+do $x$ begin if (select count(*) from information_schema.key_column_usage where table_schema = 'vd' and table_name = 'staff' and constraint_name = 'staff_pkey') = 1 then
+  alter table vd.staff drop constraint staff_pkey; alter table vd.staff add primary key (user_id, shop_id); end if; end $x$;
+alter table vd.staff add column if not exists can jsonb not null default '["scan","ventes","stock","publier"]'; -- les employés déjà là gardent ce qu'ils faisaient
+alter table vd.staff alter column can set default '["scan","ventes"]';
+create table if not exists vd.invites (id text primary key, shop_id text not null references vd.shops (id) on delete cascade, email text not null, can jsonb not null default '["scan","ventes"]', at bigint not null, unique (shop_id, email));
+alter table vd.invites enable row level security; revoke all on vd.invites from public, anon, authenticated;
+alter table vd.issues add column if not exists say boolean; alter table vd.issues add column if not exists say_txt text not null default '';
+alter table vd.issues add column if not exists say_at bigint; alter table vd.issues add column if not exists say_by text not null default '';
+alter table vd.shops add column if not exists phone text not null default ''; alter table vd.shops add column if not exists bill text not null default ''; alter table vd.shops add column if not exists holder text not null default '';
 alter table vd.staff enable row level security;
 alter table vd.losses enable row level security;
 alter table vd.gifts enable row level security;
@@ -284,7 +294,16 @@ end $$;
 -- 4.8 : Pro en cours, droit de travailler dans un commerce, tampons de fidélité
 create or replace function vd.ispro(uid uuid) returns boolean language sql stable as $$ select exists (select 1 from vd.users where id = uid and pro_until > vd.ms()) $$;
 create or replace function vd.works(u vd.users, sid text) returns boolean language sql stable as $$
-  select exists (select 1 from vd.shops s where s.id = sid and (s.owner = u.id or (vd.ispro(s.owner) and exists (select 1 from vd.staff t where t.user_id = u.id and t.shop_id = s.id)))) $$;
+  select exists (select 1 from vd.shops s where s.id = sid and (s.owner = u.id or exists (select 1 from vd.staff t where t.user_id = u.id and t.shop_id = s.id
+    and (vd.ispro(s.owner) or (select count(*) from vd.staff z where z.shop_id = s.id and (z.at, z.user_id) < (t.at, t.user_id)) < 2)))) $$;
+-- 7.0 : ce qu'un employé a le droit de faire. Le propriétaire peut tout. Sans Pro, les deux premiers employés seulement.
+create or replace function vd.allow(u vd.users, sid text, what text) returns boolean language sql stable as $$
+  select exists (select 1 from vd.shops where id = sid and owner = u.id) or (vd.works(u, sid) and exists (select 1 from vd.staff where shop_id = sid and user_id = u.id and can ? what)) $$;
+create or replace function vd.cans(p jsonb) returns jsonb language sql immutable as $$
+  select '["scan"]'::jsonb || coalesce((select jsonb_agg(distinct y) from jsonb_array_elements_text(case when jsonb_typeof(p) = 'array' then p else '[]'::jsonb end) y where y in ('ventes', 'stock', 'publier', 'annuler', 'avis', 'argent', 'fiche')), '[]'::jsonb) $$;
+-- Page du commerce : tout avec Pro, une photo de vitrine sans
+create or replace function vd.xpub(own uuid, x jsonb) returns jsonb language sql stable as $$
+  select case when vd.ispro(own) then x when x -> 'photos' ->> 0 is not null then jsonb_build_object('photos', jsonb_build_array(x -> 'photos' -> 0)) end $$;
 create or replace function vd.stamps(s vd.shops, uid uuid) returns int language sql stable as $$
   select greatest(0, coalesce((select sum(b.qty) from vd.bookings b where b.shop_id = s.id and b.user_id = uid and b.status = 'done' and b.done_at >= coalesce((s.x -> 'fid' ->> 'at')::bigint, 0)), 0)
     - coalesce((select sum(g.n) from vd.gifts g where g.shop_id = s.id and g.user_id = uid), 0))::int $$;
@@ -463,7 +482,7 @@ begin
   for s in select * from vd.to_ask() loop
     update vd.shops set asked = d where id = s.id;
     perform vd.notify(s.owner, 'Il te reste quelque chose ce soir ? Publie-le avant de fermer.');
-    if vd.ispro(s.owner) then for c in select user_id from vd.staff where shop_id = s.id loop perform vd.notify(c.user_id, 'Il te reste quelque chose ce soir ? Publie-le avant de fermer.'); end loop; end if;
+    if exists (select 1 from vd.staff where shop_id = s.id) then for c in select t.user_id from vd.staff t join vd.users y on y.id = t.user_id where t.shop_id = s.id and vd.allow(y, s.id, 'publier') loop perform vd.notify(c.user_id, 'Il te reste quelque chose ce soir ? Publie-le avant de fermer.'); end loop; end if;
   end loop;
   for c in select * from vd.scheds where active and last <> d and at <= h and days @> to_jsonb(w) for update loop
     select * into s from vd.shops where id = c.shop_id;
@@ -520,6 +539,7 @@ begin
   elsif b.pay = 'authorized' and b.status = 'noshow' then update vd.bookings set pay = 'captured', captured_at = vd.ms() where id = b.id; end if;
   update vd.issues set status = case when ok then 'refunded' else 'refused' end, closed_by = who, closed_at = vd.ms(), answer = left(btrim(coalesce(decide.answer, '')), 500) where id = iid;
   perform vd.notify(i.user_id, case when ok then 'Ta demande est acceptée : ' || vd.fr(b.amount) || ' rendus.' else 'Ta demande a été refusée : ' || b.title end);
+  perform vd.notify((select owner from vd.shops where id = i.shop_id), 'Problème ' || b.code || ' : Hopdurab a ' || case when ok then 'remboursé le client, ' || vd.fr(b.amount) || '.' else 'refusé le remboursement.' end);
   if btrim(coalesce(answer, '')) <> '' then perform vd.notify(i.user_id, 'Hopdurab : ' || left(btrim(answer), 500)); end if;
   perform vd.say(u, 'Problème ' || b.code || ' : ' || case when ok then 'remboursé' else 'refusé' end, b.id);
 end $$;
@@ -530,7 +550,7 @@ declare
   k text := o ->> 'o'; i text := o ->> 'id'; p jsonb := coalesce(o -> 'p', '{}'::jsonb);
   d text := vd.today(); h text := vd.hm(); n bigint := vd.ms();
   s vd.shops; f vd.offers; b vd.bookings; j vd.bookings; g text := case when o ->> 'grp' is not null then vd.ident(o ->> 'grp') end; v vd.reviews; x vd.users; l jsonb; c text; q int; t text; hit int := 0;
-  st vd.settings; a vd.abos; dd text;
+  st vd.settings; a vd.abos; dd text; hit_new boolean;
 begin
   select * into st from vd.settings;
 
@@ -592,7 +612,8 @@ begin
     insert into vd.shops (id, owner, name, cat, addr, siret, iban_end, created)
     values (vd.ident(i), u.id, vd.txt(p, 'name', 50), p ->> 'cat', vd.txt(p, 'addr', 120), p ->> 'siret', vd.txt(p, 'ibanEnd', 4), n);
     perform vd.say(u, 'Demande d''inscription : ' || vd.txt(p, 'name', 50), i);
-    if p ? 'lat' then perform vd.shop_patch(i, p); end if; return;
+    if p ? 'lat' then perform vd.shop_patch(i, p); end if; perform vd.shop_pay(i, p);
+    if p ? 'photo' then select * into s from vd.shops where id = i; perform vd.shop_photo(u, s, p ->> 'photo', o ->> 'photo'); end if; return;
   end if;
 
   -- ===== Tout le monde : acheter, noter, signaler, quel que soit le rôle du compte =====
@@ -643,7 +664,7 @@ begin
         update vd.bookings set status = 'cancelled', cancelled_by = 'me', cancelled_at = n, pay = 'released' where id = i;
         update vd.offers set qty = least(999, qty + b.qty) where id = b.offer_id;
         perform vd.freed(b.offer_id);
-        perform vd.notify((select owner from vd.shops where id = b.shop_id), 'Réservation annulée par le client : code ' || b.code);
+        perform vd.notify((select owner from vd.shops where id = b.shop_id), 'Réservation annulée par le client : ' || b.title);
       elsif k = 'uncancel' then
         if b.status = 'pending' then return; end if;
         if b.status <> 'cancelled' or b.cancelled_by <> 'me' or n - b.cancelled_at > 120000 or (b.day = d and b.t_to <= h) then raise exception 'Cette annulation est définitive.'; end if;
@@ -671,7 +692,7 @@ begin
       insert into vd.issues (id, res_id, shop_id, user_id, reason, txt, photo, at)
       values (vd.ident(i), b.id, b.shop_id, u.id, p ->> 'reason', vd.txt(p, 'text', 500), vd.photo(u, p ->> 'photo', o ->> 'photo', 'issue', b.shop_id), n)
       on conflict (res_id) do nothing;
-      perform vd.notify((select owner from vd.shops where id = b.shop_id), 'Un client signale un problème : code ' || b.code);
+      perform vd.notify((select owner from vd.shops where id = b.shop_id), 'Un client signale un problème : ' || b.title || '. Donne ton avis, Hopdurab décide.');
       perform vd.say(u, 'Problème signalé : ' || b.code, b.id); return;
     -- Panier de la semaine : quatre semaines réglées en une fois, puis reconduites tant que le client ne l'arrête pas
     elsif k = 'abo' then
@@ -693,7 +714,7 @@ begin
     end if;
 
   -- ===== Commerçant, ou membre de l'équipe Hopdurab dans son propre commerce =====
-  elsif u.role = 'merchant' or (u.role = 'admin' and k not like 'adm%') then
+  elsif k not like 'adm%' then
     -- Hopdurab Pro : 30 jours offerts une seule fois, puis de mois en mois. Une seule formule pour toutes les boutiques du compte.
     if k = 'pro' then
       if (o ->> 'on')::boolean then
@@ -703,38 +724,63 @@ begin
           pro_until = case when coalesce(pro_until, 0) > n then pro_until else n + 30 * 86400000::bigint end where id = u.id;
         perform vd.say(u, 'Hopdurab Pro activé', u.id::text);
       else update vd.users set pro_on = false where id = u.id and pro_on; perform vd.say(u, 'Hopdurab Pro arrêté', u.id::text); end if; return;
-    -- Un employé rejoint l'équipe avec le code donné par son patron
-    elsif k = 'join' then
-      if exists (select 1 from vd.shops where owner = u.id) then raise exception 'Ce compte a déjà son propre commerce. Utilise un autre compte.'; end if;
-      select * into s from vd.shops where staff_code = upper(btrim(coalesce(o ->> 'code', ''))) and status in ('active', 'pending');
-      if s.id is null or not vd.ispro(s.owner) then raise exception 'Code d''équipe introuvable.'; end if;
-      if (select count(*) from vd.staff where shop_id = s.id and user_id <> u.id) >= 10 then raise exception 'Cette équipe est complète.'; end if;
-      insert into vd.staff (user_id, shop_id, at) values (u.id, s.id, n) on conflict (user_id) do update set shop_id = excluded.shop_id, at = excluded.at;
-      perform vd.notify(s.owner, u.name || ' a rejoint ton équipe.'); return;
-    elsif k = 'leave' then delete from vd.staff where user_id = u.id; return;
+    -- Un employé accepte ou refuse l'invitation reçue sur son e-mail
+    elsif k = 'join' then raise exception 'Le code d''équipe n''existe plus : demande une invitation par e-mail à ton patron.';
+    elsif k in ('inv_yes', 'inv_no') then
+      select z.* into s from vd.shops z join vd.invites y on y.shop_id = z.id where y.id = i and y.email = lower(u.email) and y.at > n - 7 * 86400000::bigint;
+      if s.id is null then raise exception 'Cette invitation n''est plus valable.'; end if;
+      if k = 'inv_yes' then
+        if s.owner = u.id then raise exception 'C''est ton propre commerce.'; end if;
+        if (select count(*) from vd.staff where shop_id = s.id) >= (case when vd.ispro(s.owner) then 30 else 2 end) then raise exception 'Cette équipe est complète.'; end if;
+        insert into vd.staff (user_id, shop_id, at, can) select u.id, s.id, n, y.can from vd.invites y where y.id = i on conflict (user_id, shop_id) do nothing;
+      end if;
+      delete from vd.invites where id = i; perform vd.notify(s.owner, u.name || case when k = 'inv_yes' then ' a rejoint ton équipe : ' else ' a refusé ton invitation : ' end || s.name); return;
+    elsif k = 'leave' then
+      for s in select z.* from vd.shops z join vd.staff t on t.shop_id = z.id where t.user_id = u.id and (i is null or z.id = i) loop perform vd.notify(s.owner, u.name || ' a quitté ton équipe : ' || s.name); end loop;
+      delete from vd.staff where user_id = u.id and (i is null or shop_id = i); return;
     end if;
 
     -- À partir d'ici, il faut posséder le commerce concerné
-    if k in ('shop_set', 'boost', 'boostfree', 'pro_x', 'pro_msg', 'pro_code', 'pro_out', 'pro_boost', 'kit') then select * into s from vd.shops where id = i and owner = u.id;
-    elsif k = 'gift' then select * into s from vd.shops where id = i and vd.works(u, id);
+    if k in ('boost', 'boostfree', 'pro_x', 'shop_ph', 'pro_msg', 'pro_out', 'pro_boost', 'kit', 'team_inv', 'team_uninv', 'team_can') then select * into s from vd.shops where id = i and owner = u.id;
+    elsif k = 'shop_set' then select * into s from vd.shops where id = i and vd.allow(u, id, 'fiche');
+    elsif k = 'gift' then select * into s from vd.shops where id = i and vd.allow(u, id, 'scan');
     elsif k = 'loss_add' then select * into s from vd.shops where id = p ->> 'shopId' and owner = u.id;
     elsif k = 'loss_del' then select z.* into s from vd.shops z join vd.losses y on y.shop_id = z.id where y.id = i and z.owner = u.id;
-    elsif k = 'offer_new' then select * into s from vd.shops where id = p ->> 'shopId' and vd.works(u, id);
-    elsif k = 'sched_new' then select * into s from vd.shops where id = p ->> 'shopId' and owner = u.id;
-    elsif k in ('sched_set', 'sched_del') then select z.* into s from vd.shops z join vd.scheds y on y.shop_id = z.id where y.id = i and z.owner = u.id;
+    elsif k = 'offer_new' then select * into s from vd.shops where id = p ->> 'shopId' and vd.allow(u, id, 'publier');
+    elsif k = 'sched_new' then select * into s from vd.shops where id = p ->> 'shopId' and vd.allow(u, id, 'publier');
+    elsif k in ('sched_set', 'sched_del') then select z.* into s from vd.shops z join vd.scheds y on y.shop_id = z.id where y.id = i and vd.allow(u, z.id, 'publier');
     elsif k in ('offer_qty', 'offer_del') then
-      select z.* into s from vd.shops z join vd.offers y on y.shop_id = z.id where y.id = i and vd.works(u, z.id); select * into f from vd.offers where id = i;
-    elsif k in ('done', 'undone', 'mcancel', 'unmcancel') then
-      select z.* into s from vd.shops z join vd.bookings y on y.shop_id = z.id where y.id = i and (z.owner = u.id or (k in ('done', 'undone') and y.day = d and vd.works(u, z.id))); select * into b from vd.bookings where id = i;
+      select z.* into s from vd.shops z join vd.offers y on y.shop_id = z.id where y.id = i and (vd.allow(u, z.id, 'publier') or k = 'offer_qty' and vd.allow(u, z.id, 'stock')); select * into f from vd.offers where id = i;
+    -- Un retrait se valide avec le code du client, jamais sans
+    elsif k = 'done' then select z.* into s from vd.shops z where z.id = coalesce(o ->> 'shop', (select y.shop_id from vd.bookings y where y.id = i)) and vd.allow(u, z.id, 'scan');
+    elsif k in ('undone', 'mcancel', 'unmcancel') then
+      select z.* into s from vd.shops z join vd.bookings y on y.shop_id = z.id where y.id = i and (z.owner = u.id or y.day = d and vd.allow(u, z.id, case when k = 'undone' then 'scan' else 'annuler' end)); select * into b from vd.bookings where id = i;
     elsif k in ('reply', 'report') then
-      select z.* into s from vd.shops z join vd.reviews y on y.shop_id = z.id where y.id = i and z.owner = u.id;
-    elsif k = 'issue_ok' then select z.* into s from vd.shops z join vd.issues y on y.shop_id = z.id where y.id = i and z.owner = u.id;
+      select z.* into s from vd.shops z join vd.reviews y on y.shop_id = z.id where y.id = i and vd.allow(u, z.id, 'avis');
+    elsif k in ('issue_ok', 'issue_say') then select z.* into s from vd.shops z join vd.issues y on y.shop_id = z.id where y.id = i and vd.allow(u, z.id, 'avis');
     else raise exception 'Action non autorisée.'; end if;
     if s.id is null then raise exception 'Ce commerce n''est pas le tien.'; end if;
 
-    if k in ('pro_x', 'pro_msg', 'pro_code', 'pro_boost', 'kit', 'loss_add', 'gift') and not vd.ispro(s.owner) then raise exception 'Il faut Hopdurab Pro pour ça.'; end if;
+    if k in ('pro_x', 'pro_msg', 'pro_boost', 'kit', 'loss_add', 'gift') and not vd.ispro(s.owner) then raise exception 'Il faut Hopdurab Pro pour ça.'; end if;
 
-    if k = 'shop_set' then perform vd.shop_patch(i, p);
+    if k = 'shop_set' then perform vd.shop_patch(i, p); if s.owner = u.id then perform vd.shop_pay(i, p); end if;
+    -- Une photo de vitrine, sans Pro
+    elsif k = 'shop_ph' then
+      if vd.ispro(s.owner) then raise exception 'Avec Pro, tes photos se changent dans « Ma page ».'; end if; perform vd.shop_photo(u, s, p ->> 'photo', o ->> 'photo');
+    -- Équipe : inviter, changer les accès, annuler une invitation
+    elsif k = 'team_inv' then
+      c := lower(btrim(coalesce(o ->> 'email', ''))); if c !~ '^[^@[:space:]<>"]+@[^@[:space:]<>"]+[.][a-z]{2,}$' or length(c) > 200 then raise exception 'Cet e-mail n''est pas bon.'; end if;
+      if c = lower(u.email) then raise exception 'C''est ton propre e-mail.'; end if;
+      if exists (select 1 from vd.staff t join vd.users y on y.id = t.user_id where t.shop_id = s.id and lower(y.email) = c) then raise exception 'Cette personne est déjà dans ton équipe.'; end if;
+      delete from vd.invites where shop_id = s.id and at < n - 7 * 86400000::bigint;
+      if (select count(*) from vd.staff where shop_id = s.id) + (select count(*) from vd.invites where shop_id = s.id and email <> c) >= (case when vd.ispro(s.owner) then 30 else 2 end) then
+        raise exception '%', case when vd.ispro(s.owner) then 'Cette équipe est complète.' else 'Deux employés sont gratuits. Pour en ajouter, il faut Hopdurab Pro.' end; end if;
+      if (select count(*) from vd.mails where user_id = u.id and kind = 'invite' and at > n - 86400000) >= 15 then raise exception 'Trop d''invitations aujourd''hui. Réessaie demain.'; end if;
+      insert into vd.invites (id, shop_id, email, can, at) values ('i' || replace(gen_random_uuid()::text, '-', ''), s.id, c, vd.cans(o -> 'can'), n) on conflict (shop_id, email) do update set can = excluded.can, at = excluded.at;
+      perform vd.notify(y.id, u.name || ' t''invite dans l''équipe de ' || s.name || '. Touche pour répondre.') from vd.users y where lower(y.email) = c and y.status = 'active';
+      insert into vd.mails (user_id, email, kind, shop, why, at) values (u.id, c, 'invite', s.name, u.name, n); perform vd.wake();
+    elsif k = 'team_uninv' then delete from vd.invites where shop_id = s.id and email = lower(btrim(coalesce(o ->> 'email', '')));
+    elsif k = 'team_can' then update vd.staff set can = vd.cans(o -> 'can') where shop_id = s.id and user_id::text = o ->> 'user';
     -- Page vitrine et carte de fidélité
     elsif k = 'pro_x' then
       l := s.x;
@@ -762,10 +808,7 @@ begin
       for x in select * from vd.users where status = 'active' and id <> u.id and alerts ? s.id loop perform vd.notify(x.id, s.name || ' te dit : ' || t); hit := hit + 1; end loop;
       if hit = 0 then raise exception 'Personne ne te suit encore.'; end if;
       update vd.shops set msg_at = n where id = i; perform vd.say(u, 'Message de ' || s.name || ' à ' || hit || ' abonnés : ' || t, i);
-    elsif k = 'pro_code' then
-      loop c := vd.newcode(8); exit when not exists (select 1 from vd.shops where staff_code = c); end loop;
-      update vd.shops set staff_code = c where id = i;
-    elsif k = 'pro_out' then delete from vd.staff where shop_id = s.id and user_id::text = o ->> 'user';
+    elsif k = 'pro_out' then perform vd.notify(t.user_id, s.name || ' a retiré ton accès à son équipe.') from vd.staff t where t.shop_id = s.id and t.user_id::text = o ->> 'user'; delete from vd.staff where shop_id = s.id and user_id::text = o ->> 'user';
     -- Quatre soirs de Boost compris par mois
     elsif k = 'pro_boost' then
       if s.status <> 'active' then raise exception 'Ton commerce doit d''abord être validé.'; end if;
@@ -817,9 +860,12 @@ begin
       if vd.num(o, 'dq') > 0 then perform vd.freed(i); end if;
     elsif k = 'offer_del' then update vd.offers set gone = true where id = i;
     elsif k = 'done' then
-      if b.status = 'done' then return; end if;
-      if b.status <> 'pending' then raise exception 'Cette réservation ne peut plus être validée.'; end if;
-      update vd.bookings set status = 'done', done_at = n, pay = case when pay = 'authorized' then 'captured' else pay end, captured_at = n where id = i;
+      c := upper(btrim(coalesce(o ->> 'code', ''))); if c = '' then raise exception 'Il faut le code du client pour remettre le panier.'; end if;
+      update vd.bookings set status = 'done', done_at = n, pay = case when pay = 'authorized' then 'captured' else pay end, captured_at = n where shop_id = s.id and code = c and day = d and status = 'pending';
+      if not found then
+        if exists (select 1 from vd.bookings where shop_id = s.id and code = c and day = d and status = 'done') then raise exception 'Ce panier est déjà remis.'; end if;
+        raise exception 'Aucun panier à remettre aujourd''hui avec ce code.';
+      end if;
     elsif k = 'undone' then
       if b.status = 'done' and n - b.done_at < 300000 and b.t_to > h and not exists (select 1 from vd.reviews where res_id = i) then
         update vd.bookings set status = 'pending', done_at = null, pay = 'authorized', captured_at = null where id = i;
@@ -839,7 +885,11 @@ begin
     elsif k = 'report' then
       update vd.reviews set reported = true, kept = false where id = i and not kept;
       perform vd.say(u, 'Avis signalé par ' || s.name, i);
-    elsif k = 'issue_ok' then perform vd.decide(u, i, true, 'shop', '');
+    -- 7.0 : le commerce donne son avis, Hopdurab décide. Rien n'est remboursé ici.
+    elsif k in ('issue_ok', 'issue_say') then
+      select say is null into hit_new from vd.issues where id = i and status = 'open'; if not found then raise exception 'Hopdurab a déjà décidé.'; end if;
+      update vd.issues set say = coalesce((o ->> 'ok')::boolean, k = 'issue_ok'), say_txt = vd.txt(o, 'text', 300), say_at = n, say_by = u.name where id = i;
+      if hit_new then for x in select * from vd.users where role = 'admin' and status = 'active' loop if vd.can(x, 'reviews') and not vd.inshop(x.id, s.id) then perform vd.notify(x.id, s.name || ' a répondu à un problème : à toi de décider.'); end if; end loop; end if;
     elsif k = 'sched_new' then
       if (select count(*) from vd.scheds where shop_id = s.id) >= 30 then raise exception 'Trop de paniers programmés.'; end if;
       if not vd.is_hm(p ->> 'at') or jsonb_typeof(p -> 'days') <> 'array' or jsonb_typeof(p -> 'tpl') <> 'object' or length((p -> 'tpl')::text) > 3000 then raise exception 'Programmation invalide.'; end if;
@@ -973,6 +1023,17 @@ begin
   where id = i;
 end $$;
 
+-- 7.0 : ce que seul le propriétaire change. Jamais l'IBAN entier.
+create or replace function vd.shop_pay(i text, p jsonb) returns void language sql as $$
+  update vd.shops set phone = case when p ? 'phone' then vd.txt(p, 'phone', 20) else phone end, holder = case when p ? 'holder' then vd.txt(p, 'holder', 80) else holder end,
+    bill = case when p ? 'bill' and (p ->> 'bill' = '' or p ->> 'bill' ~* '^[^@[:space:]<>"]+@[^@[:space:]<>"]+[.][a-z]{2,}$') then lower(left(p ->> 'bill', 200)) else bill end,
+    iban_end = case when p ->> 'ibanEnd' ~ '^[0-9A-Za-z]{4}$' then upper(p ->> 'ibanEnd') else iban_end end where id = i $$;
+create or replace function vd.shop_photo(u vd.users, s vd.shops, pid text, d text) returns void language plpgsql as $$
+begin
+  perform vd.photo(u, pid, d, 'offer', s.id);
+  update vd.shops set x = x || jsonb_build_object('photos', (select coalesce(jsonb_agg(ph.id), '[]'::jsonb) from vd.photos ph where ph.id = pid and ph.shop_id = s.id)) where id = s.id;
+end $$;
+
 -- Paniers de la semaine ouverts à tous : seulement les commerces validés
 create or replace function vd.weekly() returns jsonb language sql stable as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'days', c.days, 'cat', c.tpl ->> 'cat', 'title', c.tpl ->> 'title', 'desc', c.tpl ->> 'desc', 'old', c.tpl -> 'old', 'price', c.tpl -> 'price', 'from', c.tpl ->> 'from', 'to', c.tpl ->> 'to', 'allerg', c.tpl -> 'allerg', 'fresh', c.tpl -> 'fresh', 'tags', c.tpl -> 'tags', 'photo', c.tpl ->> 'photo')), '[]'::jsonb)
@@ -981,44 +1042,49 @@ create or replace function vd.weekly() returns jsonb language sql stable as $$
 -- ---------- Ce que chaque personne a le droit de voir ----------
 create or replace function vd.snap(u vd.users) returns jsonb language plpgsql as $$
 declare
-  adm boolean := vd.can(u, 'read'); d text := vd.today(); mine text[]; tm text[]; since text := to_char(vd.loc() - interval '60 days', 'YYYY-MM-DD'); r jsonb; st vd.settings;
+  adm boolean := vd.can(u, 'read'); d text := vd.today(); mine text[]; tm text[]; ta text[]; tv text[]; tp text[]; since text := to_char(vd.loc() - interval '60 days', 'YYYY-MM-DD'); r jsonb; st vd.settings;
 begin
   select * into st from vd.settings;
   select coalesce(array_agg(id), '{}') into mine from vd.shops where owner = u.id;
   -- Employé : le commerce de l'équipe, seulement les retraits du jour, jamais les comptes
   select coalesce(array_agg(t.shop_id), '{}') into tm from vd.staff t where t.user_id = u.id and vd.works(u, t.shop_id);
+  -- 7.0 : selon ses accès, l'argent, les avis ou les offres en plus
+  select coalesce(array_agg(y) filter (where vd.allow(u, y, 'argent')), '{}'), coalesce(array_agg(y) filter (where vd.allow(u, y, 'avis')), '{}'), coalesce(array_agg(y) filter (where vd.allow(u, y, 'publier')), '{}') into ta, tv, tp from unnest(mine || tm) y;
   r := jsonb_build_object('rev', (select n from vd.rev), 'now', vd.ms(), 'me', u.id, 'team', u.team, 'sure', u.role <> 'admin' or vd.sure(),
     'settings', jsonb_build_object('commission', st.commission, 'boostPrice', st.boost_price, 'maxBoost', st.max_boost, 'proPrice', st.pro_price, 'comCmd', st.com_cmd) || case when vd.can(u, 'team') then jsonb_build_object('savedAt', st.saved_at, 'saves', (select count(*) from vd.saves)) else '{}'::jsonb end);
   r := r || jsonb_build_object('users', (select coalesce(jsonb_agg(
       case when x.id = u.id then jsonb_build_object('id', x.id, 'role', x.role, 'team', x.team, 'name', x.name, 'email', x.email, 'providers', '["email"]'::jsonb, 'verified', true, 'status', x.status,
         'quarter', x.quarter, 'diets', x.diets, 'favs', x.favs, 'alerts', x.alerts, 'goal', x.goal, 'g', x.g, 'credit', x.credit, 'code', x.code, 'refBy', x.ref_by,
-        'refs', (select count(*) from vd.users where ref_by = x.id), 'shopIds', to_jsonb(mine || tm), 'staffOf', tm[1], 'created', x.created,
+        'refs', (select count(*) from vd.users where ref_by = x.id), 'shopIds', to_jsonb(mine || tm), 'staffOf', case when mine = '{}' then tm[1] end,
+        'works', (select coalesce(jsonb_object_agg(t.shop_id, t.can), '{}'::jsonb) from vd.staff t where t.user_id = x.id and t.shop_id = any (tm)), 'off', (select coalesce(jsonb_agg(z.name), '[]'::jsonb) from vd.staff t join vd.shops z on z.id = t.shop_id where t.user_id = x.id and not t.shop_id = any (tm)),
+        'invites', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'shop', z.name, 'by', (select name from vd.users where id = z.owner), 'can', v.can, 'at', v.at) order by v.at), '[]'::jsonb) from vd.invites v join vd.shops z on z.id = v.shop_id where v.email = lower(x.email) and v.at > vd.ms() - 7 * 86400000::bigint), 'created', x.created,
         'pro', case when x.pro_since is not null then jsonb_build_object('on', x.pro_on, 'until', x.pro_until, 'since', x.pro_since, 'paid', x.pro_paid, 'boosts', case when split_part(x.pro_b, ':', 1) = left(d, 7) then split_part(x.pro_b, ':', 2)::int else 0 end) end,
         'inbox', (select coalesce(jsonb_agg(jsonb_build_object('id', 'm' || m.id, 'at', m.at, 'txt', m.txt, 'offerId', m.offer_id, 'read', m.read) order by m.id desc), '[]'::jsonb) from vd.messages m where m.user_id = x.id))
       when adm then jsonb_build_object('id', x.id, 'role', x.role, 'team', x.team, 'name', x.name, 'email', case when u.team = 'reader' then '' else x.email end, 'providers', '["email"]'::jsonb, 'verified', true, 'status', x.status,
         'quarter', x.quarter, 'credit', x.credit, 'created', x.created, 'seen', x.seen, 'pro', case when x.pro_since is not null then jsonb_build_object('on', x.pro_on, 'until', x.pro_until, 'paid', x.pro_paid) end, 'shopIds', (select coalesce(jsonb_agg(id), '[]'::jsonb) from vd.shops where owner = x.id))
       else jsonb_build_object('id', x.id, 'role', x.role, 'name', x.name, 'email', '', 'providers', '["email"]'::jsonb) end), '[]'::jsonb)
-    from vd.users x where x.id = u.id or adm or (u.role <> 'client' and exists (select 1 from vd.bookings b where b.user_id = x.id and (b.shop_id = any (mine) and b.day >= since or b.shop_id = any (tm) and b.day = d)))));
+    from vd.users x where x.id = u.id or adm or exists (select 1 from vd.bookings b where b.user_id = x.id and (b.shop_id = any (mine || ta) and b.day >= since or b.shop_id = any (tm) and b.day = d))));
   r := r || jsonb_build_object('shops', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'cat', s.cat, 'addr', s.addr, 'lat', s.lat, 'lng', s.lng, 'fixed', s.lat is not null,
-        'hours', s.hours, 'win', s.win, 'note', s.note, 'vac', s.vac, 'close1', s.close1, 'boost', s.boost, 'boostUntil', s.boost_until, 'status', s.status, 'created', s.created, 'x', case when vd.ispro(s.owner) then s.x end)
-      || case when adm or s.owner = u.id then jsonb_build_object('owner', s.owner, 'siret', s.siret, 'ibanEnd', s.iban_end, 'why', s.why) else '{}'::jsonb end
-      || case when s.owner = u.id then jsonb_build_object('followers', (select count(*) from vd.users y where y.id <> u.id and y.status = 'active' and y.alerts ? s.id), 'msgAt', s.msg_at, 'kitAt', s.kit_at, 'staffCode', s.staff_code,
-        'staff', (select coalesce(jsonb_agg(jsonb_build_object('id', y.id, 'name', y.name, 'at', t.at) order by t.at), '[]'::jsonb) from vd.staff t join vd.users y on y.id = t.user_id where t.shop_id = s.id)) else '{}'::jsonb end order by s.created), '[]'::jsonb)
+        'hours', s.hours, 'win', s.win, 'note', s.note, 'vac', s.vac, 'close1', s.close1, 'boost', s.boost, 'boostUntil', s.boost_until, 'status', s.status, 'created', s.created, 'x', vd.xpub(s.owner, s.x))
+      || case when adm or s.owner = u.id then jsonb_build_object('owner', s.owner, 'siret', s.siret, 'ibanEnd', s.iban_end, 'why', s.why, 'phone', s.phone, 'bill', s.bill, 'holder', s.holder) else '{}'::jsonb end
+      || case when s.owner = u.id then jsonb_build_object('followers', (select count(*) from vd.users y where y.id <> u.id and y.status = 'active' and y.alerts ? s.id), 'msgAt', s.msg_at, 'kitAt', s.kit_at, 'ispro', vd.ispro(s.owner),
+        'staff', (select coalesce(jsonb_agg(jsonb_build_object('id', y.id, 'name', y.name, 'email', y.email, 'at', t.at, 'can', t.can, 'seen', y.seen, 'on', vd.works(y, s.id)) order by t.at), '[]'::jsonb) from vd.staff t join vd.users y on y.id = t.user_id where t.shop_id = s.id),
+        'invites', (select coalesce(jsonb_agg(jsonb_build_object('email', v.email, 'can', v.can, 'at', v.at) order by v.at), '[]'::jsonb) from vd.invites v where v.shop_id = s.id and v.at > vd.ms() - 7 * 86400000::bigint)) else '{}'::jsonb end order by s.created), '[]'::jsonb)
     from vd.shops s where adm or s.owner = u.id or s.id = any (tm) or s.status = 'active' or exists (select 1 from vd.bookings b where b.user_id = u.id and b.shop_id = s.id)));
   r := r || jsonb_build_object('offers', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'shopId', o.shop_id, 'cat', o.cat, 'title', o.title, 'desc', o.descr, 'old', o.old, 'price', o.price, 'qty', o.qty, 'qty0', o.qty0,
         'date', o.day, 'from', o.t_from, 'to', o.t_to, 'tags', o.tags, 'allerg', o.allerg, 'fresh', o.fresh, 'photo', o.photo, 'created', o.created, 'kind', o.kind, 'seed', false,
         'wait', (select coalesce(jsonb_agg(case when w.user_id = u.id then w.user_id::text else 'x' end), '[]'::jsonb) from vd.waits w where w.offer_id = o.id and (w.user_id = u.id or adm or o.shop_id = any (mine)))) order by o.created), '[]'::jsonb)
-    from vd.offers o join vd.shops s on s.id = o.shop_id where not o.gone and ((o.day >= d and (s.status = 'active' or o.shop_id = any (tm))) or ((adm or o.shop_id = any (mine)) and o.day >= since))));
+    from vd.offers o join vd.shops s on s.id = o.shop_id where not o.gone and ((o.day >= d and (s.status = 'active' or o.shop_id = any (tm))) or ((adm or o.shop_id = any (mine || ta || tp)) and o.day >= since))));
   r := r || jsonb_build_object('res', (select coalesce(jsonb_agg(j), '[]'::jsonb) from (select jsonb_build_object('id', b.id, 'userId', b.user_id, 'shopId', b.shop_id, 'offerId', b.offer_id, 'title', b.title, 'price', b.price, 'old', b.old, 'qty', b.qty,
-        'code', b.code, 'grp', b.grp, 'date', b.day, 'from', b.t_from, 'to', b.t_to, 'status', b.status, 'cancelledBy', b.cancelled_by, 'coming', b.coming, 'created', b.created, 'doneAt', b.done_at,
+        'code', case when b.status = 'pending' and b.user_id is distinct from u.id and b.shop_id = any (mine || tm) then '' else b.code end, 'grp', b.grp, 'date', b.day, 'from', b.t_from, 'to', b.t_to, 'status', b.status, 'cancelledBy', b.cancelled_by, 'coming', b.coming, 'created', b.created, 'doneAt', b.done_at,
         'mine', b.user_id = u.id, 'com', b.com, 'kind', b.kind, 'abo', b.abo, 'pay', jsonb_build_object('status', b.pay, 'method', b.method, 'amount', b.amount, 'at', b.created, 'capturedAt', b.captured_at, 'refundedAt', b.refunded_at)) j
-    from vd.bookings b where b.user_id = u.id or adm or b.shop_id = any (mine) or (b.shop_id = any (tm) and b.day = d) order by b.created desc limit 8000) q));
+    from vd.bookings b where b.user_id = u.id or adm or b.shop_id = any (mine || ta) or (b.shop_id = any (tm) and b.day = d) order by b.created desc limit 8000) q));
   r := r || jsonb_build_object('reviews', (select coalesce(jsonb_agg(j), '[]'::jsonb) from (select jsonb_build_object('id', v.id, 'shopId', v.shop_id, 'resId', case when v.user_id = u.id or adm then v.res_id end, 'stars', v.stars, 'tags', v.tags, 'text', v.txt,
         'name', v.name, 'reply', v.reply, 'replyAt', v.reply_at, 'reported', v.reported, 'kept', v.kept, 'hidden', v.hidden, 'at', v.at, 'userId', case when v.user_id = u.id or adm then v.user_id end) j
-    from vd.reviews v join vd.shops s on s.id = v.shop_id where adm or v.user_id = u.id or s.owner = u.id or (s.status = 'active' and not v.hidden) order by v.at desc limit 3000) q));
+    from vd.reviews v join vd.shops s on s.id = v.shop_id where adm or v.user_id = u.id or s.id = any (mine || tv) or (s.status = 'active' and not v.hidden) order by v.at desc limit 3000) q));
   r := r || jsonb_build_object('issues', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'resId', i.res_id, 'shopId', i.shop_id, 'userId', i.user_id, 'reason', i.reason, 'text', i.txt, 'photo', i.photo, 'at', i.at,
-        'status', i.status, 'answer', i.answer, 'closedBy', i.closed_by, 'closedAt', i.closed_at) order by i.at), '[]'::jsonb) from vd.issues i where adm or i.user_id = u.id or i.shop_id = any (mine)));
-  r := r || jsonb_build_object('scheds', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'tpl', c.tpl, 'days', c.days, 'at', c.at, 'on', c.active, 'last', c.last)), '[]'::jsonb) from vd.scheds c where c.shop_id = any (mine)));
+        'status', i.status, 'answer', i.answer, 'closedBy', i.closed_by, 'closedAt', i.closed_at) || case when adm or i.shop_id = any (mine || tv) then jsonb_build_object('say', i.say, 'sayText', i.say_txt, 'sayAt', i.say_at, 'sayBy', i.say_by) else '{}'::jsonb end order by i.at), '[]'::jsonb) from vd.issues i where adm or i.user_id = u.id or i.shop_id = any (mine || tv)));
+  r := r || jsonb_build_object('scheds', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'tpl', c.tpl, 'days', c.days, 'at', c.at, 'on', c.active, 'last', c.last)), '[]'::jsonb) from vd.scheds c where c.shop_id = any (mine || tp)));
   r := r || jsonb_build_object('weekly', vd.weekly(),
     'abos', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'shopId', a.shop_id, 'sched', a.sched_id, 'dow', a.dow, 'title', a.title, 'price', a.price, 'left', a.left_n, 'paid', a.paid_n, 'renew', a.renew, 'userId', a.user_id, 'created', a.created) order by a.created), '[]'::jsonb) from vd.abos a where a.user_id = u.id or a.shop_id = any (mine)),
     'losses', (select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'shopId', z.shop_id, 'day', z.day, 'title', z.title, 'qty', z.qty, 'cost', z.cost) order by z.at), '[]'::jsonb) from vd.losses z where z.shop_id = any (mine) and z.day >= since),
@@ -1071,7 +1137,7 @@ begin
   if u.status = 'suspended' then return '{}'::jsonb; end if;
   return (select coalesce(jsonb_object_agg(q.id, q.data), '{}'::jsonb) from (select p.id, p.data from vd.photos p
     where p.id in (select jsonb_array_elements_text(vd.words(ids, 20)))
-      and (p.kind = 'offer' or p.user_id = u.id or vd.can(u, 'read') or exists (select 1 from vd.shops s where s.id = p.shop_id and s.owner = u.id))) q);
+      and (p.kind = 'offer' or p.user_id = u.id or vd.can(u, 'read') or exists (select 1 from vd.shops s where s.id = p.shop_id and vd.allow(u, s.id, 'avis')))) q);
 end $$;
 
 -- Droit à l'effacement : supprime le compte, rend l'argent bloqué, garde les ventes sans nom
@@ -1119,7 +1185,7 @@ begin
     'settings', (select jsonb_build_object('commission', cfg.commission, 'boostPrice', cfg.boost_price, 'maxBoost', cfg.max_boost, 'proPrice', cfg.pro_price, 'comCmd', cfg.com_cmd) from vd.settings cfg),
     'weekly', vd.weekly(),
     'shops', (select coalesce(jsonb_agg(jsonb_build_object('id', sh.id, 'name', sh.name, 'cat', sh.cat, 'addr', sh.addr, 'lat', sh.lat, 'lng', sh.lng, 'fixed', true, 'hours', sh.hours, 'win', sh.win,
-      'note', sh.note, 'vac', sh.vac, 'close1', sh.close1, 'boost', sh.boost, 'status', sh.status, 'created', sh.created, 'x', case when vd.ispro(sh.owner) then sh.x end) order by sh.created), '[]'::jsonb)
+      'note', sh.note, 'vac', sh.vac, 'close1', sh.close1, 'boost', sh.boost, 'status', sh.status, 'created', sh.created, 'x', vd.xpub(sh.owner, sh.x)) order by sh.created), '[]'::jsonb)
       from vd.shops sh where sh.status = 'active' and sh.lat is not null),
     'offers', (select coalesce(jsonb_agg(jsonb_build_object('id', ofr.id, 'shopId', ofr.shop_id, 'cat', ofr.cat, 'title', ofr.title, 'desc', ofr.descr, 'old', ofr.old, 'price', ofr.price, 'qty', ofr.qty, 'qty0', ofr.qty0,
       'date', ofr.day, 'from', ofr.t_from, 'to', ofr.t_to, 'tags', ofr.tags, 'allerg', ofr.allerg, 'fresh', ofr.fresh, 'photo', ofr.photo, 'created', ofr.created, 'kind', ofr.kind) order by ofr.created), '[]'::jsonb)
@@ -1133,7 +1199,7 @@ create or replace function public.vd_public_photos(ids jsonb) returns jsonb lang
   select coalesce(jsonb_object_agg(ph.id, ph.data), '{}'::jsonb) from vd.photos ph
   where ph.kind = 'offer' and ph.id in (select jsonb_array_elements_text(vd.words(ids, 20)))
     and (exists (select 1 from vd.offers ofr join vd.shops sh on sh.id = ofr.shop_id where ofr.photo = ph.id and not ofr.gone and ofr.day >= vd.today() and sh.status = 'active')
-      or exists (select 1 from vd.shops sh where sh.id = ph.shop_id and sh.status = 'active' and vd.ispro(sh.owner) and sh.x -> 'photos' ? ph.id)
+      or exists (select 1 from vd.shops sh where sh.id = ph.shop_id and sh.status = 'active' and vd.xpub(sh.owner, sh.x) -> 'photos' ? ph.id)
       or exists (select 1 from vd.scheds c join vd.shops sh on sh.id = c.shop_id where c.active and coalesce((c.tpl ->> 'abo')::boolean, false) and c.tpl ->> 'photo' = ph.id and sh.status = 'active')) $$;
 
 -- ---------- Notifications quand l'app est fermée ----------
@@ -1197,6 +1263,11 @@ create table if not exists vd.mails (
   at bigint not null, taken bigint, tries int not null default 0
 );
 alter table vd.mails enable row level security;
+create or replace function vd.wake() returns void language plpgsql security definer set search_path = vd, pg_temp as $$
+begin
+  perform net.http_post(url := 'https://ihtflfmzudcapspaaisy.supabase.co/functions/v1/notif', body := '{}'::jsonb,
+    headers := '{"Content-Type": "application/json", "apikey": "sb_publishable_Sn-_89F__ZVZhwvH-tn-wA_rddFdu7n"}'::jsonb, timeout_milliseconds := 8000);
+exception when others then raise warning 'réveil des e-mails : %', sqlerrm; end $$;
 create or replace function vd.shop_mail() returns trigger language plpgsql security definer set search_path = vd, pg_temp as $$
 begin
   if new.owner is null or new.status = 'suspended' then return null; end if;
@@ -1214,6 +1285,8 @@ exception when others then raise warning 'e-mails : %', sqlerrm; return null; --
 end $$;
 drop trigger if exists shop_mail on vd.shops;
 create trigger shop_mail after insert or update of status on vd.shops for each row execute function vd.shop_mail();
+-- 7.0 : invitation d'un employé, envoyée à son adresse même s'il n'a pas encore de compte
+alter table vd.mails add column if not exists email text;
 -- 4.6 : e-mails des clients. « ref » désigne une réservation (commerce|jour|code) : un seul e-mail pour plusieurs paniers pris ensemble.
 alter table vd.mails add column if not exists ref text not null default '';
 create index if not exists mails_ref on vd.mails (ref) where ref <> '';
@@ -1248,14 +1321,14 @@ begin
   with m as (
     update vd.mails x set taken = vd.ms(), tries = x.tries + 1 where x.id in (select y.id from vd.mails y
       where y.tries < 3 and y.at > vd.ms() - case when y.kind = 'remind' then 1800000 else 86400000 end and coalesce(y.taken, 0) < vd.ms() - 600000 order by y.id limit 50 for update skip locked)
-    returning x.id, x.user_id, x.kind, x.shop, x.why, x.ref),
+    returning x.id, x.user_id, x.kind, x.shop, x.why, x.ref, x.email),
   d as (select m.*, case when m.kind = 'payout' then (select jsonb_build_object('num', p.num, 'month', p.month, 'vol', p.vol, 'com', p.com, 'net', p.net, 'iban', p.shop ->> 'ibanEnd', 'pdf', p.pdf) from vd.payouts p where 'payout|' || p.id = m.ref and p.pdf is not null)
     when m.ref <> '' then (select jsonb_build_object('code', min(b.code), 'day', min(b.day), 'from', min(b.t_from), 'to', min(b.t_to), 'total', sum(b.amount), 'addr', min(s.addr), 'note', min(s.note),
         'lines', jsonb_agg(jsonb_build_object('n', b.qty, 't', b.title, 'a', b.amount) order by b.created, b.id))
       from vd.bookings b join vd.shops s on s.id = b.shop_id
       where b.user_id = m.user_id and b.shop_id || '|' || b.day || '|' || b.code = m.ref and case when m.kind in ('booked', 'remind') then b.status = 'pending' when m.kind = 'refund' then b.pay = 'refunded' else b.status = 'cancelled' end
       having count(*) > 0) end as det from m)
-  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'to', w.email, 'name', w.name, 'kind', d.kind, 'shop', d.shop, 'why', d.why, 'd', d.det) order by d.id), '[]'::jsonb) into r
+  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'to', coalesce(d.email, case when d.kind = 'payout' then (select nullif(z.bill, '') from vd.payouts p join vd.shops z on z.id = p.shop_id where 'payout|' || p.id = d.ref) end, w.email), 'name', case when d.email is null then w.name else '' end, 'kind', d.kind, 'shop', d.shop, 'why', d.why, 'd', d.det) order by d.id), '[]'::jsonb) into r
   from d join vd.users w on w.id = d.user_id and w.status = 'active' where w.email <> '' and (d.ref = '' or d.det is not null);
   return r;
 end $$;
@@ -1518,12 +1591,12 @@ end $$;
 create or replace function public.vd_payouts() returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
 declare u vd.users := vd.me(); a boolean := vd.can(u, 'read');
 begin
-  return jsonb_build_object('live', (select live from vd.settings), 'l', (select coalesce(jsonb_agg(vd.payout_json(p, false) order by p.paid_at desc), '[]'::jsonb) from vd.payouts p where a or p.owner = u.id));
+  return jsonb_build_object('live', (select live from vd.settings), 'l', (select coalesce(jsonb_agg(vd.payout_json(p, false) order by p.paid_at desc), '[]'::jsonb) from vd.payouts p where a or p.owner = u.id or vd.allow(u, p.shop_id, 'argent')));
 end $$;
 create or replace function public.vd_payout(id text) returns jsonb language plpgsql security definer set search_path = vd, pg_temp as $$
 declare u vd.users := vd.me(); v vd.payouts;
 begin
-  select * into v from vd.payouts p where p.id = vd_payout.id and (p.owner = u.id or vd.can(u, 'read')); if not found then raise exception 'Virement introuvable.'; end if;
+  select * into v from vd.payouts p where p.id = vd_payout.id and (p.owner = u.id or vd.can(u, 'read') or vd.allow(u, p.shop_id, 'argent')); if not found then raise exception 'Virement introuvable.'; end if;
   return vd.payout_json(v, true);
 end $$;
 revoke all on function vd.payout_json(vd.payouts, boolean), public.vd_pay(text, text), public.vd_pay_pdf(text, text), public.vd_payouts(), public.vd_payout(text) from public, anon, authenticated;
@@ -1538,3 +1611,5 @@ begin
 end $$;
 revoke all on function public.vd_reach() from public, anon, authenticated;
 grant execute on function public.vd_reach() to authenticated;
+-- 7.0
+revoke all on function vd.works(vd.users, text), vd.allow(vd.users, text, text), vd.cans(jsonb), vd.xpub(uuid, jsonb), vd.shop_pay(text, jsonb), vd.shop_photo(vd.users, vd.shops, text, text), vd.wake() from public, anon, authenticated;

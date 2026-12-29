@@ -71,7 +71,6 @@ async function issueSend(f, b) {
 }
 /* Côté commerçant */
 const openIss = s => (D.issues || []).filter(i => i.status === 'open' && i.shopId === s.id);
-const issuesBox = s => { const l = openIss(s); return l.length ? `<h2>Problèmes signalés</h2><div class="isl">${l.map(i => { const r = D.res.find(x => x.id === i.resId); return r ? `<div class="is1">${i.photo && D.photos[i.photo] ? `<img class="isi" src="${esc(D.photos[i.photo])}" alt="Photo du problème">` : ''}<div><h3>${WHY[i.reason]}</h3><p class="m"><span data-nt>${esc(cli(i.userId))}, ${esc(r.code)}</span> · <span>${r.qty} × ${esc(r.title)}</span></p>${i.text ? `<p data-nt>${esc(i.text)}</p>` : ''}<div class="row"><button class="b sm" data-issok="${esc(i.id)}">Rembourser ${eur(r.pay.amount)}</button><span class="m">Si tu n'es pas d'accord, ne fais rien : Hopdurab tranchera.</span></div></div></div>` : ''; }).join('')}</div>` : ''; };
 
 /* ---------- Comme la dernière fois ---------- */
 const same0 = s => String(s).trim().toLowerCase();
@@ -258,7 +257,6 @@ window.suiteClick = (d, t) => {
   if ('mydata' in d) return yes(myData());
   if ('del' in d) return yes(delDlg());
   if (!s) return false;
-  if (d.issok) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Confirmer le remboursement'; return true; } return yes(go(t, {o:'issue_ok', id:d.issok}, 'Client remboursé (simulation).')); }
   if (d.rdq) { const [id, n] = d.rdq.split(':'), o = D.offers.find(x => x.id === id); if (o) { ui.redo = {...ui.redo, [id]:Math.max(0, Math.min(99, redoN(o) + +n))}; paint(true); } return true; }
   if ('redo' in d) { ui.redoOk = null; return yes(redo(t, s)); }
   if (d.gd) {

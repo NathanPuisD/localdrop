@@ -71,7 +71,7 @@ insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-00
 do $$ declare r jsonb; v jsonb; j text := vd.today(); j2 text := to_char(vd.loc() + interval '2 days', 'YYYY-MM-DD'); w int := extract(dow from vd.loc())::int; c text; k text; begin
   perform pg_temp.moi(4); perform public.vd_pull(); perform pg_temp.moi(5); perform public.vd_pull(); perform pg_temp.moi(2);
   -- Sans Pro : aucun outil Pro, mais la vente marche
-  foreach k in array array['{"o":"pro_msg","id":"s1","text":"Coucou les voisins"}', '{"o":"pro_x","id":"s1","p":{"story":"x"}}', '{"o":"pro_code","id":"s1"}', '{"o":"pro_boost","id":"s1"}', '{"o":"kit","id":"s1"}', '{"o":"loss_add","id":"perte001","p":{"shopId":"s1","title":"Pain","qty":1,"cost":1,"day":"' || j || '"}}'] loop
+  foreach k in array array['{"o":"pro_msg","id":"s1","text":"Coucou les voisins"}', '{"o":"pro_x","id":"s1","p":{"story":"x"}}', '{"o":"pro_boost","id":"s1"}', '{"o":"pro_boost","id":"s1"}', '{"o":"kit","id":"s1"}', '{"o":"loss_add","id":"perte001","p":{"shopId":"s1","title":"Pain","qty":1,"cost":1,"day":"' || j || '"}}'] loop
     r := pg_temp.fait(k::jsonb); assert r #>> '{0,msg}' = 'Il faut Hopdurab Pro pour ça.', 'outil Pro ouvert sans Pro : ' || k || r::text; end loop;
   r := pg_temp.fait(jsonb_build_object('o', 'offer_new', 'id', 'gratuit1', 'p', jsonb_build_object('id', 'gratuit1', 'shopId', 's1', 'cat', 'boul', 'title', 'Pain', 'old', 3, 'price', 1, 'qty', 5, 'from', '00:00', 'to', '23:59'))); assert r = '[]', 'publier demande le Pro : ' || r::text;
   -- Mois offert, une seule fois
@@ -93,17 +93,20 @@ do $$ declare r jsonb; v jsonb; j text := vd.today(); j2 text := to_char(vd.loc(
   for i in 1..4 loop perform pg_temp.fait('{"o":"pro_boost","id":"s1"}'); assert (select boost and boost_until > vd.ms() from vd.shops where id = 's1'); update vd.shops set boost = false, boost_until = null where id = 's1'; end loop;
   r := pg_temp.fait('{"o":"pro_boost","id":"s1"}'); assert jsonb_array_length(r) = 1, 'un cinquième Boost compris';
   -- Équipe : l'employé remet un panier, mais ne voit pas les comptes et ne touche pas à la fiche
-  perform pg_temp.fait('{"o":"pro_code","id":"s1"}'); select staff_code into c from vd.shops where id = 's1';
+  select email into c from vd.users where id = '00000000-0000-0000-0000-000000000004'; if c is null then perform pg_temp.moi(4); perform vd.me(); select email into c from vd.users where id = '00000000-0000-0000-0000-000000000004'; perform pg_temp.moi(2); end if;
+  r := pg_temp.fait(jsonb_build_object('o', 'team_inv', 'id', 's1', 'email', c, 'can', '["ventes","publier","patron"]'::jsonb)); assert r = '[]' and (select can from vd.invites where email = c) @> '["scan","ventes","publier"]' and not (select can ? 'patron' from vd.invites where email = c), 'invitation refusée : ' || r::text;
   perform pg_temp.moi(3); r := pg_temp.fait('{"o":"book","id":"resb0001","code":"FIDE","method":"card","lines":[{"id":"resb0001","offer":"gratuit1","qty":3}]}'); assert r = '[]', r::text;
   insert into vd.bookings (id, user_id, shop_id, offer_id, title, price, old, qty, code, day, t_from, t_to, status, pay, amount, com, created) values ('resvieux', null, 's1', 'x', 'Vieux', 1, 2, 1, 'OLDD', '2026-12-01', '10:00', '11:00', 'done', 'captured', 1, 0.15, 1);
-  perform pg_temp.moi(5); r := pg_temp.fait('{"o":"done","id":"resb0001"}'); assert jsonb_array_length(r) = 1, 'un inconnu valide un retrait';
-  perform pg_temp.moi(4); r := pg_temp.fait(jsonb_build_object('o', 'join', 'code', c)); assert r = '[]', 'code d''équipe refusé : ' || r::text;
+  perform pg_temp.moi(5); r := pg_temp.fait('{"o":"done","shop":"s1","code":"FIDE"}'); assert jsonb_array_length(r) = 1, 'un inconnu valide un retrait';
+  perform pg_temp.moi(4); v := public.vd_pull(); assert v #>> '{users,0,invites,0,shop}' = 'Chez Karim', 'invitation invisible'; r := pg_temp.fait(jsonb_build_object('o', 'inv_yes', 'id', v #>> '{users,0,invites,0,id}')); assert r = '[]', 'invitation non acceptée : ' || r::text;
   v := public.vd_pull(); assert v -> 'res' @> '[{"id":"resb0001"}]' and not v -> 'res' @> '[{"id":"resvieux"}]', 'l''employé voit les anciennes ventes';
   assert not exists (select 1 from jsonb_array_elements(v -> 'shops') q where q ? 'ibanEnd' or q ? 'staffCode'), 'l''employé voit l''IBAN ou le code';
-  foreach k in array array['{"o":"shop_set","id":"s1","p":{"name":"Volé"}}', '{"o":"mcancel","id":"resb0001"}', '{"o":"pro_code","id":"s1"}', '{"o":"pro_x","id":"s1","p":{"story":"x"}}'] loop r := pg_temp.fait(k::jsonb); assert jsonb_array_length(r) = 1, 'l''employé peut : ' || k; end loop;
+  foreach k in array array['{"o":"shop_set","id":"s1","p":{"name":"Volé"}}', '{"o":"mcancel","id":"resb0001"}', '{"o":"team_inv","id":"s1","email":"x@y.fr"}', '{"o":"pro_x","id":"s1","p":{"story":"x"}}'] loop r := pg_temp.fait(k::jsonb); assert jsonb_array_length(r) = 1, 'l''employé peut : ' || k; end loop;
   -- Carte de fidélité : pas avant d'être complète, et une seule fois
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert jsonb_array_length(r) = 1, 'cadeau remis trop tôt';
-  update vd.shops set x = jsonb_set(x, '{fid,at}', '1') where id = 's1'; r := pg_temp.fait('{"o":"done","id":"resb0001"}'); assert r = '[]', 'l''employé ne peut pas remettre : ' || r::text;
+  update vd.shops set x = jsonb_set(x, '{fid,at}', '1') where id = 's1'; r := pg_temp.fait('{"o":"done","id":"resb0001"}'); assert r #>> '{0,msg}' like 'Il faut le code%', 'panier remis sans code : ' || r::text; r := pg_temp.fait('{"o":"done","shop":"s1","code":"ZZZZ"}'); assert r #>> '{0,msg}' like 'Aucun panier%', 'mauvais code accepté : ' || r::text;
+  assert (select q ->> 'code' from jsonb_array_elements(public.vd_pull() -> 'res') q where q ->> 'id' = 'resb0001') = '', 'le commerce voit le code avant le retrait';
+  r := pg_temp.fait('{"o":"done","shop":"s1","code":"fide "}'); assert r = '[]' and (select status from vd.bookings where id = 'resb0001') = 'done', 'l''employé ne peut pas remettre : ' || r::text;
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert r = '[]', 'cadeau refusé : ' || r::text;
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert jsonb_array_length(r) = 1, 'cadeau remis deux fois';
   -- Commande pour un autre jour : prix normal, même commission, annulable avant la veille au soir
@@ -125,9 +128,9 @@ do $$ declare r jsonb; v jsonb; j text := vd.today(); j2 text := to_char(vd.loc(
     select id into c from vd.bookings where abo = 'abo00001'; r := pg_temp.fait(jsonb_build_object('o', 'cancel', 'id', c)); assert r = '[]' and (select left_n from vd.abos where id = 'abo00001') = 4, 'semaine non reportée : ' || r::text;
   end if;
   r := pg_temp.fait('{"o":"abo_end","id":"abo00001"}'); assert not exists (select 1 from vd.abos), 'panier de la semaine non arrêté';
-  -- Fin du Pro : l'employé perd l'accès, la page redevient simple
+  -- Fin du Pro : les deux premiers employés restent, la page redevient simple
   update vd.users set pro_on = false, pro_until = 1 where email = 'pro@x.fr'; perform pg_temp.moi(4); v := public.vd_pull();
-  assert v #>> '{users,0,shopIds}' = '[]' and public.vd_public() #>> '{shops,0,x}' is null, 'le Pro reste actif après la fin';
+  assert v #>> '{users,0,shopIds}' = '["s1"]' and public.vd_public() #>> '{shops,0,x}' is null, 'le Pro reste actif après la fin';
 end $$;
 
 -- 5.0 : dates limites, boucheries et épiceries, question avant la fermeture, comptes tout neufs, sauvegardes
@@ -159,7 +162,7 @@ do $$ declare r jsonb; j text := vd.today(); dem text := vd.next_day(); hier tex
     update vd.shops set asked = '', hours = (select jsonb_agg(case when i = w then jsonb_build_array('00:00', to_char(vd.loc() + interval '45 minutes', 'HH24:MI')) else 'null'::jsonb end order by i) from generate_series(0, 6) i) where id = 's1';
     delete from vd.messages where txt like 'Il te reste%'; perform vd.tick(); assert not exists (select 1 from vd.messages where txt like 'Il te reste%'), 'question posée alors qu''un panier est en ligne';
     update vd.offers set day = '2026-01-01' where shop_id = 's1' and kind = 'soir'; update vd.users set g = '{"no":["v"]}' where email = 'pro@x.fr'; perform vd.tick(); assert not exists (select 1 from vd.messages where txt like 'Il te reste%'), 'question posée alors qu''elle est coupée';
-    update vd.users set g = '{}' where email = 'pro@x.fr'; perform vd.tick(); perform vd.tick(); assert (select count(*) from vd.messages where txt like 'Il te reste%') = 1, 'il faut une seule question';
+    update vd.users set g = '{}' where email = 'pro@x.fr'; perform vd.tick(); perform vd.tick(); assert (select count(*) from vd.messages where txt like 'Il te reste%') = 2 and (select count(distinct user_id) from vd.messages where txt like 'Il te reste%') = 2, 'il faut une seule question';
   end if;
   -- Sauvegarde : au propriétaire seulement ; une copie par nuit, sept au plus ; et on sait la remettre
   begin perform public.vd_backup(); raise 'ouverte'; exception when others then assert sqlerrm = 'Réservé au propriétaire.', 'sauvegarde ouverte à un commerçant : ' || sqlerrm; end;
@@ -321,8 +324,41 @@ do $$ declare r jsonb; q jsonb; a uuid := '00000000-0000-0000-0000-0000000000d1'
   -- Un autre membre de l'équipe s'en occupe, et une connexion ancienne garde le commerce sans l'administration
   perform set_config('t.uid', b::text, false); r := pg_temp.fait('{"o":"adm_issue","id":"chpb0001","ok":true}'); assert r = '[]', r::text; q := public.vd_pay('chef0001', mo); assert (q ->> 'net')::numeric = 8, q::text;
   perform set_config('t.uid', a::text, false); perform set_config('t.sid', '20000000-0000-0000-0000-0000000000d9', false); q := public.vd_pull(); assert not (q ->> 'sure')::boolean and q -> 'res' @> '[{"id":"chres001"}]' and q -> 'users' @> jsonb_build_array(jsonb_build_object('id', c, 'email', '')), 'son commerce ou les prénoms de ses clients manquent';
-  r := pg_temp.fait('{"o":"done","id":"chres001"}'); assert r = '[]', 'il ne peut pas remettre un panier : ' || r::text; perform set_config('t.sid', '', false);
+  r := pg_temp.fait('{"o":"done","shop":"chef0001","code":"CHFA"}'); assert r = '[]', 'il ne peut pas remettre un panier : ' || r::text; perform set_config('t.sid', '', false);
   -- Retiré de l'équipe, il garde son commerce
   perform set_config('t.uid', b::text, false); r := pg_temp.fait('{"o":"adm_team","email":"chef@x.fr","team":"none"}'); assert r = '[]' and (select role from vd.users where id = a) = 'merchant', 'retiré de l''équipe : ' || r::text;
+end $$;
+-- 7.0 : équipe à accès réglables, plusieurs commerces, avis du commerce sur un problème
+do $$ declare r jsonb; v jsonb; m uuid := '00000000-0000-0000-0000-0000000000d2'; c uuid := '00000000-0000-0000-0000-0000000000d3'; b uuid := '00000000-0000-0000-0000-0000000000f2'; e uuid[] := array['00000000-0000-0000-0000-0000000000f3', '00000000-0000-0000-0000-0000000000f4', '00000000-0000-0000-0000-0000000000f5']; k int; j text := vd.today(); begin
+  perform set_config('t.sid', '', false); delete from vd.staff; update vd.users set pro_until = null where id in (m, c); update vd.users set role = 'merchant', status = 'active' where id = m; delete from vd.mails;
+  for k in 1..3 loop insert into auth.users (id, email, raw_user_meta_data) values (e[k], 'emp' || k || '@x.fr', '{"name":"Emp"}'); perform set_config('t.uid', e[k]::text, false); perform vd.me(); end loop;
+  perform set_config('t.uid', m::text, false);
+  r := pg_temp.fait('{"o":"team_inv","id":"u1","email":"pas-un-mail"}'); assert jsonb_array_length(r) = 1, 'faux e-mail accepté'; r := pg_temp.fait('{"o":"team_inv","id":"u2","email":"emp1@x.fr"}'); assert jsonb_array_length(r) = 1, 'il invite chez un autre';
+  r := pg_temp.fait('{"o":"team_inv","id":"u1","email":"EMP1@x.fr","can":["avis","argent"]}'); assert r = '[]', r::text; r := pg_temp.fait('{"o":"team_inv","id":"u1","email":"emp2@x.fr"}'); assert r = '[]', r::text;
+  r := pg_temp.fait('{"o":"team_inv","id":"u1","email":"emp3@x.fr"}'); assert r #>> '{0,msg}' like 'Deux employés sont gratuits%', 'un troisième employé gratuit : ' || r::text;
+  v := public.vd_mail_take(); assert v @> '[{"kind":"invite","to":"emp1@x.fr","shop":"Chez Momo","name":""}]', 'e-mail d''invitation : ' || v::text;
+  -- L'invitation d'un autre ne s'accepte pas ; la sienne oui, et le compte reste client
+  perform set_config('t.uid', e[3]::text, false); r := pg_temp.fait(jsonb_build_object('o', 'inv_yes', 'id', (select id from vd.invites where email = 'emp1@x.fr'))); assert jsonb_array_length(r) = 1, 'invitation volée';
+  for k in 1..2 loop perform set_config('t.uid', e[k]::text, false); r := pg_temp.fait(jsonb_build_object('o', 'inv_yes', 'id', (select id from vd.invites where email = 'emp' || k || '@x.fr'))); assert r = '[]', r::text; end loop;
+  assert (select role from vd.users where id = e[1]) = 'client', 'le rôle change';
+  -- Un problème : l'employé qui a l'accès donne son avis, rien n'est remboursé, l'équipe Hopdurab est prévenue
+  insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, created) values ('sept1', 'u1', 'boul', 'Pain', '', 6, 3, 9, 9, j, '00:00', '23:59', '[]', '[]', 1);
+  insert into vd.bookings (id, offer_id, shop_id, user_id, title, qty, price, old, code, day, t_from, t_to, status, created, done_at, com, amount, pay, method) values ('sept0001', 'sept1', 'u1', c, 'Pain', 1, 3, 6, 'SEPA', j, '00:00', '23:59', 'done', vd.ms(), vd.ms(), .2, 3, 'captured', 'card'), ('sept0002', 'sept1', 'u1', c, 'Pain', 1, 3, 6, 'SEPB', to_char(vd.loc() - interval '9 days', 'YYYY-MM-DD'), '00:00', '23:59', 'done', vd.ms(), vd.ms(), .2, 3, 'captured', 'card'), ('sept0003', 'sept1', 'u1', c, 'Pain', 1, 3, 6, 'SEPC', j, '00:00', '23:59', 'pending', vd.ms(), null, .2, 3, 'authorized', 'card');
+  insert into vd.issues (id, res_id, shop_id, user_id, reason, txt, at) values ('septpb1', 'sept0001', 'u1', c, 'bad', 'x', vd.ms()); delete from vd.messages where user_id = b;
+  perform set_config('t.uid', e[2]::text, false); r := pg_temp.fait('{"o":"issue_say","id":"septpb1","ok":true}'); assert jsonb_array_length(r) = 1, 'un employé sans accès répond';
+  v := public.vd_pull(); assert v -> 'issues' = '[]' and v -> 'res' @> '[{"id":"sept0001"}]' and not v -> 'res' @> '[{"id":"sept0002"}]', 'l''employé voit trop'; r := pg_temp.fait('{"o":"offer_qty","id":"sept1","dq":1}'); assert jsonb_array_length(r) = 1, 'stock changé sans accès';
+  perform set_config('t.uid', e[1]::text, false); v := public.vd_pull(); assert v -> 'res' @> '[{"id":"sept0002"}]' and v -> 'issues' @> '[{"id":"septpb1"}]', 'accès argent ou avis sans effet';
+  r := pg_temp.fait('{"o":"issue_say","id":"septpb1","ok":false,"text":"Le sac était complet"}'); assert r = '[]' and (select status = 'open' and not say and say_txt = 'Le sac était complet' from vd.issues where id = 'septpb1') and (select pay from vd.bookings where id = 'sept0001') = 'captured', 'avis : ' || r::text;
+  perform set_config('t.uid', m::text, false); r := pg_temp.fait('{"o":"issue_ok","id":"septpb1"}'); assert r = '[]' and (select status = 'open' and say from vd.issues where id = 'septpb1'), 'l''ancien bouton rembourse encore';
+  assert (select count(*) from vd.messages where user_id = b and txt like 'Chez Momo a répondu%') = 1, 'équipe pas prévenue une seule fois';
+  r := pg_temp.fait(jsonb_build_object('o', 'team_can', 'id', 'u1', 'user', e[2], 'can', '["stock"]'::jsonb)); assert r = '[]', r::text; perform set_config('t.uid', e[2]::text, false); r := pg_temp.fait('{"o":"offer_qty","id":"sept1","dq":1}'); assert r = '[]', r::text; r := pg_temp.fait('{"o":"offer_del","id":"sept1"}'); assert jsonb_array_length(r) = 1, 'offre retirée sans accès'; r := pg_temp.fait('{"o":"mcancel","id":"sept0003"}'); assert jsonb_array_length(r) = 1, 'commande annulée sans accès';
+  perform set_config('t.uid', b::text, false); r := pg_temp.fait('{"o":"adm_issue","id":"septpb1","ok":true}'); assert r = '[]' and (select pay from vd.bookings where id = 'sept0001') = 'refunded' and exists (select 1 from vd.messages where user_id = m and txt like 'Problème SEPA : Hopdurab a remboursé%'), 'décision : ' || r::text;
+  -- Deux commerces pour la même personne, puis le départ d'un seul
+  insert into vd.staff (user_id, shop_id, at) values (e[1], 'u2', 1); perform set_config('t.uid', e[1]::text, false); assert jsonb_array_length(public.vd_pull() #> '{users,0,shopIds}') = 2 or exists (select 1 from jsonb_array_elements(public.vd_pull() -> 'users') q where q ->> 'id' = e[1]::text and jsonb_array_length(q -> 'shopIds') = 2), 'deux commerces';
+  r := pg_temp.fait('{"o":"leave","id":"u2"}'); assert r = '[]' and (select count(*) from vd.staff where user_id = e[1]) = 1, 'départ';
+  -- Fiche : coordonnées, IBAN et photo de vitrine sans Pro ; un employé avec l'accès fiche ne touche pas à l'IBAN
+  perform set_config('t.uid', m::text, false); r := pg_temp.fait('{"o":"shop_set","id":"u1","p":{"phone":"0600000000","bill":"compta@x.fr","ibanEnd":"77aa"}}'); assert r = '[]' and (select phone || bill || iban_end from vd.shops where id = 'u1') = '0600000000compta@x.fr77AA', 'fiche : ' || r::text;
+  r := pg_temp.fait('{"o":"shop_ph","id":"u1","p":{"photo":"pvitrine1"},"photo":"data:image/png;base64,AAAA"}'); assert r = '[]' and public.vd_public_photos('["pvitrine1"]') ? 'pvitrine1', 'photo de vitrine : ' || r::text;
+  update vd.staff set can = '["scan","fiche"]' where user_id = e[1]; perform set_config('t.uid', e[1]::text, false); r := pg_temp.fait('{"o":"shop_set","id":"u1","p":{"note":"Sonner","ibanEnd":"9999"}}'); assert r = '[]' and (select note || iban_end from vd.shops where id = 'u1') = 'Sonner77AA', 'IBAN changé par un employé';
 end $$;
 select 'BASE OK';

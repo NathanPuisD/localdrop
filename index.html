@@ -1051,7 +1051,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '6.9';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '7.0';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1666,6 +1666,7 @@ const EN = {
   "Nom du produit":"Product name",
   "Montre ton QR code au comptoir.":"Show your QR code at the counter.",
   "Ton compte et tes réglages.":"Your account and settings.",
+  'Répondre à une invitation':'Answer an invitation',
   "Mon commerce":"My shop",
   "Publie, valide les retraits, encaisse.":"Post, confirm pickups, get paid.",
   "Administration":"Administration",
@@ -3028,11 +3029,13 @@ const HEADS = {
   admin:['Administration', 'Vue d\'ensemble de Hopdurab.']
 };
 /* Commerçant, ou membre de l'équipe Hopdurab qui a aussi un commerce */
-const trader = u => !!u && (u.role === 'merchant' || u.role === 'admin' && (u.shopIds || []).length > 0);
+const trader = u => !!u && (u.role === 'merchant' || (u.shopIds || []).length > 0);
+/* 7.0 : un seul espace commerçant, celui du site, ouvert depuis l'app */
+const goPro = () => { save(); location.href = 'site/index.html?app#/pro'; };
 const ROLE_TABS = {client:['client', 'res', 'jardin', 'me'], merchant:['client', 'res', 'jardin', 'pro', 'me'], admin:['client', 'res', 'jardin', 'admin', 'me']};
 const HOME = {client:'client', merchant:'client', admin:'client'};
 function applyRole() {
-  const u = me(), role = u ? u.role : 'client', tabs = role === 'admin' && trader(u) ? ['client', 'res', 'pro', 'admin', 'me'] : ROLE_TABS[role];
+  const u = me(), role = u ? u.role : 'client', tabs = role === 'admin' && trader(u) ? ['client', 'res', 'pro', 'admin', 'me'] : ROLE_TABS[trader(u) ? 'merchant' : role];
   if (!tabs.includes(ui.tab)) ui.tab = HOME[role];
   const nav = document.querySelector('nav');
   const cur = [...nav.children].filter(b => !b.hidden).map(b => b.dataset.tab).join();
@@ -3042,12 +3045,13 @@ function applyRole() {
   nav.style.gridTemplateColumns = `repeat(${tabs.length},1fr)`;
 }
 function render(anim) {
+  if (ui.tab === 'pro') { ui.tab = 'client'; return goPro(); }
   applyRole(); document.body.dataset.page = ui.tab;
   for (const t of ['client', 'res', 'jardin', 'me', 'pro', 'admin']) $('#v-' + t).hidden = ui.tab !== t;
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#h1').textContent = HEADS[ui.tab][0]; $('#barTitle').textContent = HEADS[ui.tab][0];
   $('#hsub').textContent = HEADS[ui.tab][1] || '';
-  renderChips(); renderClient(anim); renderRes(); renderMe(); renderPro(); renderAdmin(); renderBell(); renderSet(); renderJardin();
+  renderChips(); renderClient(anim); renderRes(); renderMe(); renderAdmin(); renderBell(); renderSet(); renderJardin();
   { const b = $('#mapBtn'), m = ui.view === 'map'; b.hidden = ui.tab !== 'client' || WIDE.matches; b.textContent = m ? 'Liste' : 'Carte'; }
   if (ui.tab !== 'pro') $('#fab').hidden = true;
   wideMap();
@@ -3456,7 +3460,7 @@ document.addEventListener('click', e => {
   if (d.qr) return openQrBig(d.qr);
   if (d.share) { const o = S.offers.find(x => x.id === d.share); if (o) share(o); return; }
   if (d.tab) {
-    ui.set = false; if (d.tab === 'pro' && !WIDE.matches) ui.pt = 'retraits';
+    ui.set = false; if (d.tab === 'pro') return goPro();
     const tabs = [...document.querySelectorAll('nav button')].filter(b => !b.hidden).map(b => b.dataset.tab);
     const dir = tabs.indexOf(d.tab) >= tabs.indexOf(ui.tab) ? 'r' : 'l', same = d.tab === ui.tab;
     ui.tab = d.tab; closeSheet(); render(d.tab === 'client'); scrollTo(0, 0); if (d.tab === 'client' && ui.view === 'map') showMap();
@@ -3563,7 +3567,7 @@ function stepBack() {
   if (isSub()) { $('#setBack').click(); return true; }
   return false;
 }
-const pages = () => [...document.querySelectorAll('nav button')].filter(b => !b.hidden);
+const pages = () => [...document.querySelectorAll('nav button')].filter(b => !b.hidden && b.dataset.tab !== 'pro');
 const beside = d => { const l = pages(), i = l.findIndex(b => b.dataset.tab === ui.tab); return l[i + d]; };
 {
   let sx = 0, sy = 0, t0 = 0, mode = '', pull = 0, dy = 0, dx = 0, el = null, no = false;
@@ -3900,7 +3904,7 @@ function finishLogin(u, isNew) {
 function setSession(u) {
   S.session = u ? u.id : null; ui.delArm = false; ui.newShop = false;
   if (u) {
-    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; ui.tab = u.role === 'merchant' && !(u.shopIds || []).length ? 'pro' : HOME[u.role]; ui.cat = 'all'; ui.shopF = S.shops.some(s => s.id === ui.deep) ? ui.deep : null; ui.deep = null;
+    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; if (u.role === 'merchant' && !(u.shopIds || []).length) setTimeout(goPro, 600); ui.tab = HOME[u.role]; ui.cat = 'all'; ui.shopF = S.shops.some(s => s.id === ui.deep) ? ui.deep : null; ui.deep = null;
     if (u.role === 'admin') logA('Connexion administrateur', u.email);
   }
   save();
@@ -3914,7 +3918,7 @@ async function netEnter(isNew) {
   await NET.sync(true);
   const u = me(); if (!u) throw new Error('Ton compte ne se charge pas. Réessaie dans un instant.');
   setSession(u); ENTREE.hide();
-  if (isNew && u.role === 'merchant') { const d = $('nav [data-tab=pro]'); if (d && !d.hidden) d.click(); }
+  if (isNew && u.role === 'merchant') goPro();
 }
 /* Fin de session en ligne : on vide la copie locale, sauf les préférences de l'appareil */
 function offline2(note) {
@@ -4063,7 +4067,7 @@ setInterval(() => {
 /* ---------- Profil et compte ---------- */
 function renderAccount() {
   const u = me(); if (!u) return;
-  $('#account').innerHTML = `<div class="pcard slim"><div class="avatar" aria-hidden="true" data-nt>${esc((u.name || '?').charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="pname">${esc(u.name)}</div><div class="psub">${esc(u.email)}</div></div></div>${u.role === 'client' ? '' : `<button class="btn full" data-door="${u.role === 'admin' ? 'admin' : 'pro'}" style="margin:0 0 12px">${u.role === 'admin' ? 'Administration' : 'Mon commerce'}</button>`}`;
+  $('#account').innerHTML = `<div class="pcard slim"><div class="avatar" aria-hidden="true" data-nt>${esc((u.name || '?').charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="pname">${esc(u.name)}</div><div class="psub">${esc(u.email)}</div></div></div>${(u.invites || []).length ? `<button class="btn full" data-door="pro" style="margin:0 0 12px">Répondre à une invitation</button>` : ''}${trader(u) ? '<button class="btn full" data-door="pro" style="margin:0 0 12px">Mon commerce</button>' : ''}${u.role === 'admin' ? '<button class="btn full" data-door="admin" style="margin:0 0 12px">Administration</button>' : ''}`;
   if (!typing('#acctForm')) {
     const cl = true;
     $('#acctForm').innerHTML = gi(`<input id="p-name" placeholder="Prénom" aria-label="Prénom" value="${esc(u.name)}">`)
@@ -4171,7 +4175,7 @@ const STL = {active:['Actif', 'ok'], pending:['À valider', 'wait'], fix:['À co
 /* L'administration redemande le mot de passe : en ligne, c'est la base qui l'exige (deux heures) */
 let admT = 0;
 const admSure = () => NET.on ? S.sure : Date.now() - admT < 72e5;
-document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('[data-door]'); if (d) { ui.tab = d.dataset.door; render(true); scrollTo(0, 0); } });
+document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('[data-door]'); if (d && d.dataset.door === 'pro') return goPro(); if (d) { ui.tab = d.dataset.door; render(true); scrollTo(0, 0); } });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'admF') return; e.preventDefault(); const p = $('#admP').value, b = e.target.querySelector('button'), u = me(); b.disabled = true;
   try { if (NET.on) { await NET.relog(p); await NET.sync(true); if (!S.sure) throw new Error('Le mot de passe n\'a pas été accepté. Réessaie.'); } else { if (hashPw(p, u.salt) !== u.pw) throw new Error('Mot de passe incorrect.'); admT = Date.now(); } if (document.activeElement) document.activeElement.blur(); render(); }
@@ -5098,7 +5102,7 @@ function renderSet() {
   $('#proMain').classList.toggle('psub', !!ps);
   if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(SUBS[sub], 'Profil');
   if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;
-    $('#meMenu').innerHTML = mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="inbox"', 'Messages et alertes', n || '') + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (!trader(u) ? `<a class="it lnk rowbtn mrow" href="site/#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
+    $('#meMenu').innerHTML = mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="inbox"', 'Messages et alertes', n || '') + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (!trader(u) ? `<a class="it lnk rowbtn mrow" href="site/index.html?app#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
   if (!on) return;
   const cur = LANGS[S.lang] ? S.lang : 'auto', sel = $('#langSel');
   if (document.activeElement !== sel) sel.innerHTML = `<option value="auto">${T('Langue du téléphone')} (${LANGS[phoneLang()][0]})</option>` + Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');

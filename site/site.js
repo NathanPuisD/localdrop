@@ -313,13 +313,13 @@ function chrome() {
   $('#nav').innerHTML = [['offres', 'Offres'], ...(u ? [['reservations', 'Mes réservations']] : []), canOpen() ? ['partenaire', 'Ouvrir un commerce'] : ['pro', 'Mon commerce'], ...(u && u.role === 'admin' ? [['../admin.html', 'Administration']] : []), ['aide', 'Aide']].map(([k, l]) => `<a ${k === 'partenaire' ? 'class="opn"' : ''} href="${k[0] === '.' ? k : '#/' + k}" ${ui.page === k ? 'aria-current="page"' : ''}>${l}</a>`).join('');
   const ac = u ? menuBtn(u) : `<button class="b s sm" data-login>Se connecter</button><button class="b sm hide" data-signup="client">Créer un compte</button>`; if (ac !== acts) { acts = ac; $('#acts').innerHTML = ac; }
   $('#adm').hidden = !(u && u.role === 'admin');
-  const nw = u ? (u.inbox || []).filter(m => !m.read).length : 0, inPro = ui.page === 'pro', sec = ui.pro.sec;
-  const T = pro && inPro ? [[inPro && cur() ? 'jour' : '#/pro', 'home', 'Commerce', inPro && sec !== 'publier'], ...(cur() ? [['publier', 'plus', 'Publier', inPro && sec === 'publier']] : []), ['#/offres', 'food', 'Offres', ui.page === 'offres'], ['#/compte/msg', 'mail', 'Messages', ui.page === 'compte', nw]]
-    : u ? [['#/offres', 'food', 'Offres', ['offres', 'offre', 'commerce'].includes(ui.page)], ['#/reservations', 'tick', 'Réservations', ui.page === 'reservations', perGrp(myRes().filter(r => r.status === 'pending')).length], ...(pro ? [['#/pro', 'home', 'Commerce', false]] : []), ...(u.role === 'admin' ? [['../admin.html', 'lock', 'Admin', false]] : []), ...(pro || u.role === 'admin' ? [] : [['#/compte/eco', 'leaf', 'Mon impact', ui.page === 'compte' && ui.acc === 'eco']]), ['#/compte', 'user', 'Compte', ui.page === 'compte' && (pro || ui.acc !== 'eco') || ui.page === 'parametres', nw]]
+  const nw = u ? (u.inbox || []).filter(m => !m.read).length : 0;
+  const T = u ? [['#/offres', 'food', 'Offres', ['offres', 'offre', 'commerce'].includes(ui.page)], ['#/reservations', 'tick', 'Réservations', ui.page === 'reservations', perGrp(myRes().filter(r => r.status === 'pending')).length], ...(pro ? [['#/pro', 'home', 'Commerce', false]] : []), ...(u.role === 'admin' ? [['../admin.html', 'lock', 'Admin', false]] : []), ...(pro || u.role === 'admin' ? [] : [['#/compte/eco', 'leaf', 'Mon impact', ui.page === 'compte' && ui.acc === 'eco']]), ['#/compte', 'user', 'Compte', ui.page === 'compte' && (pro || ui.acc !== 'eco') || ui.page === 'parametres', nw]]
     : [['#/', 'home', 'Accueil', !ui.page], ['#/offres', 'food', 'Offres', ['offres', 'offre', 'commerce'].includes(ui.page)], ['#/partenaire', 'work', 'Commerçants', ui.page === 'partenaire'], ['in', 'user', 'Connexion', false]];
-  const tb = T.map(([h, i, l, on, n]) => { const x = `${IC[i]}<span>${l}</span>${n ? `<b data-nt>${n}</b>` : ''}`; return /^[#.]/.test(h) ? `<a href="${h}" ${on ? 'aria-current="page"' : ''}>${x}</a>` : `<button ${h === 'in' ? 'data-login' : `data-sec="${h}"`} ${on ? 'aria-current="page"' : ''}>${x}</button>`; }).join(''); if (tb !== tabs1) { tabs1 = tb; $('#tabs').innerHTML = tb; }
+  const tb = deskOn() ? deskTabs() : T.map(([h, i, l, on, n]) => { const x = `${IC[i]}<span>${l}</span>${n ? `<b data-nt>${n}</b>` : ''}`; return /^[#.]/.test(h) ? `<a href="${h}" ${on ? 'aria-current="page"' : ''}>${x}</a>` : `<button ${h === 'in' ? 'data-login' : `data-sec="${h}"`} ${on ? 'aria-current="page"' : ''}>${x}</button>`; }).join(''); if (tb !== tabs1) { tabs1 = tb; $('#tabs').innerHTML = tb; }
   const off = !DEMO && NET.state().offline;
-  $('#bar').innerHTML = DEMO ? `<div class="bar warn"><div class="wrap row sp"><span><b>Démo.</b> Commerces, clients et ventes inventés. Rien n'est envoyé.</span>${NET.configured ? '<button class="ln" data-real>Quitter la démo</button>' : ''}</div></div>` : off ? '<div class="bar"><div class="wrap">Pas de connexion. Les derniers chiffres reçus restent affichés.</div></div>' : NET.user && !u && netMsg ? `<div class="bar warn"><div class="wrap row sp"><span>Ton compte ne se charge pas : ${esc(netMsg)}</span><button class="ln" data-out>Se déconnecter</button></div></div>` : '';
+  const inv = u && ui.page !== 'pro' && (u.invites || [])[0];
+  $('#bar').innerHTML = inv ? `<div class="bar warn"><div class="wrap row sp"><span>${esc(inv.by || 'Un commerçant')} t'invite dans l'équipe de ${esc(inv.shop)}.</span><a class="b sm" href="#/pro">Répondre</a></div></div>` : DEMO ? `<div class="bar warn"><div class="wrap row sp"><span><b>Démo.</b> Commerces, clients et ventes inventés. Rien n'est envoyé.</span>${NET.configured ? '<button class="ln" data-real>Quitter la démo</button>' : ''}</div></div>` : off ? '<div class="bar"><div class="wrap">Pas de connexion. Les derniers chiffres reçus restent affichés.</div></div>' : NET.user && !u && netMsg ? `<div class="bar warn"><div class="wrap row sp"><span>Ton compte ne se charge pas : ${esc(netMsg)}</span><button class="ln" data-out>Se déconnecter</button></div></div>` : '';
   $('#demoLink').hidden = DEMO;
 }
 /* Redessine sans déranger quelqu'un qui écrit */
@@ -329,8 +329,9 @@ function paint(force) {
   document.title = ui.page ? `${VDL.t(typeof p.t === 'function' ? p.t() : p.t)} - Hopdurab` : 'Hopdurab';
   if (!force && (ui.dirty || a && $('#main').contains(a) && a.matches('input:not([type=radio],[type=checkbox],[type=range]),textarea,select'))) { ui.late = true; return; }
   ui.late = false; if (!force && ui.page === 'offres' && $('#list')) return drawList();
-  const h = p.html(); if (!force && h === shown) return; shown = h; $('#main').innerHTML = h; if (p.after) p.after();
+  const h = p.html(); dress(); if (!force && h === shown) return; shown = h; $('#main').innerHTML = h; if (p.after) p.after();
 }
+const dress = () => { document.body.dataset.k = ui.page === 'pro' ? ui.kind || '' : ''; };
 function route() {
   const [path, q] = location.hash.replace(/^#\/?/, '').split('?'), [page, arg] = path.split('/'), x = new URLSearchParams(q || '');
   const was = ui.page + '/' + ui.arg; ui.page = PAGES[page] ? page : ''; ui.arg = arg ? decodeURIComponent(arg) : ''; ui.dirty = false;
@@ -338,7 +339,7 @@ function route() {
   /* Anciennes adresses : réservations, profil et réglages ont maintenant leur page */
   if (ui.page === 'compte' && {res:1, prof:1, set:1}[ui.arg]) return location.replace({res:'#/reservations', prof:'#/parametres', set:'#/parametres/affichage'}[ui.arg]);
   if (ui.page === 'reglages' && me()) return location.replace('#/parametres/affichage');
-  if (ui.page === 'pro' && {jour:1, compta:1, commandes:1, avis:1, fiche:1}[ui.arg]) ui.pro.sec = ui.arg;
+  if (ui.page === 'pro' && {jour:1, compta:1, commandes:1, avis:1, fiche:1, equipe:1, publier:1, atout:1}[ui.arg]) ui.pro.sec = ui.arg;
   if (ui.page === 'pro') virLoad();
   if (ui.page === 'compte') ui.acc = ACC[ui.arg] ? ui.arg : 'vue';
   if (ui.page === 'offres' && x.has('cmd')) ui.f.cmd = '1';
@@ -432,7 +433,7 @@ function boot() {
   if (VDL.code !== 'fr') JOURS.forEach((_, i) => { JOURS[i] = VDL.day(i); });
   VDL.start();
   $('#brand').innerHTML = $('#fbrand').innerHTML = MARK;
-  if (DEMO) { let s = null; try { s = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {} D = s && s.day === today() && s.D && s.D.weekly ? s.D : {...demoData(), session:s && s.D ? s.D.session : null}; keepDemo(); }
+  if (DEMO) { let s = null; try { s = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {} D = s && s.day === today() && s.D && s.D.weekly ? s.D : {...demoData(), session:s && s.D ? s.D.session : null}; if (!D.session && inApp() && location.hash.startsWith('#/pro')) D.session = 'd-pro'; keepDemo(); }
   addEventListener('hashchange', route); route();
   /* Position déjà autorisée : on la remet à jour sans rien demander */
   if (navigator.permissions && (!ui.pos || ui.posName === 'Ma position')) navigator.permissions.query({name:'geolocation'}).then(p => { if (p.state === 'granted') locate(true); }).catch(() => {});
