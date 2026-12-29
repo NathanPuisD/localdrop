@@ -251,6 +251,9 @@ async def admin(b, errs):
 
 async def pages(b, errs):
     """Toutes les pages, sur téléphone et ordinateur : rien ne dépasse, rien ne plante"""
+    for th, sombre in (('light', True), ('dark', False)):
+        g = await page(b, 390, 850, errs); await g.emulate_media(color_scheme=th); await g.goto(B); await g.keyboard.press('a'); await g.wait_for_timeout(1500); await g.evaluate("location.hash='#/offre/'+tonight()[0].id"); await g.wait_for_timeout(900)
+        x = await g.evaluate("(()=>{const e=document.querySelector('.bki h1'),r=e.getBoundingClientRect();return [getComputedStyle(e).color.match(/\\d+/g).slice(0,3).reduce((a,b)=>a+ +b,0)/3,r.left]})()"); ck('page panier lisible en ' + th, (x[0] < 90) == sombre and x[1] >= 12, x); await g.context.close()
     for w in (390, 1366):
         g = await page(b, w, 850, errs); await g.goto(B); await g.keyboard.press('a'); await g.wait_for_timeout(1500)
         for who, L in (('d-cli', ['', 'offres', 'reservations', 'compte', 'compte/eco', 'compte/fav', 'compte/alertes', 'compte/msg', 'aide', 'mission', 'partenaire', 'tournee', 'commerce/s1'] + ['parametres/' + x for x in ('profil', 'alimentation', 'notifications', 'affichage', 'trajets', 'securite', 'donnees', 'parrainage')]), ('d-pro', ['pro', 'parametres'])):
