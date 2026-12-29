@@ -56,17 +56,23 @@ window.VDNET = (() => {
     });
   }
   function signedOut() { auth = null; put(AK, null); put(BK, null); base = null; }
-  /* Contrôle « pas un robot » (Cloudflare Turnstile), seulement si une clé publique est dans config.js. Invisible pour presque tout le monde. */
+  /* Contrôle « pas un robot » (Cloudflare Turnstile), seulement si une clé publique est dans config.js. Une petite fenêtre dit qu'il est en cours. */
+  const VERIF = {fr:['Vérification anti-robot en cours…', 'C\'est vérifié.'], en:['Checking you\'re not a robot…', 'All checked.'], es:['Comprobando que no eres un robot…', 'Comprobado.'], it:['Verifica anti-robot in corso…', 'Verificato.'], de:['Roboterprüfung läuft…', 'Geprüft.'], pt:['A verificar que não és um robô…', 'Verificado.'], nl:['Robotcontrole bezig…', 'Gecontroleerd.'], pl:['Sprawdzamy, czy nie jesteś robotem…', 'Sprawdzone.'], tr:['Robot kontrolü yapılıyor…', 'Doğrulandı.'], ar:['جارٍ التحقق من أنك لست روبوتًا…', 'تم التحقق.']};
   let tsLoad = null;
   async function human() {
     if (!C.robot) return {};
     const lost = () => new Err('Le contrôle anti-robot n\'a pas pu se charger. Vérifie ta connexion, puis réessaie.', 'robot');
     tsLoad = tsLoad || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.onload = ok; s.onerror = () => { tsLoad = null; s.remove(); no(lost()); }; document.head.append(s); });
-    await tsLoad;
-    const box = document.createElement('div'), top = document.querySelector('dialog[open]') || document.body; box.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999'; top.append(box);
+    tsLoad.catch(() => {});
+    const l = VERIF[(document.documentElement.lang || 'fr').slice(0, 2)] || VERIF.fr, top = document.querySelector('dialog[open]') || document.body, w = document.createElement('div'), t0 = Date.now();
+    w.className = 'vrf'; w.innerHTML = '<style>.vrf{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgb(18 58 42/.55);font:600 18px/1.3 Urbanist,system-ui,sans-serif;color:#123a2a;color-scheme:light}.vrf>div{background:#fbfdf6;border-radius:24px;padding:26px 28px;width:100%;max-width:360px;box-sizing:border-box;text-align:center}.vrf i{display:block;width:44px;height:44px;margin:0 auto 14px;box-sizing:border-box;border:5px solid #cfe3bb;border-top-color:#f07a2c;border-radius:50%;animation:vrf .8s linear infinite}.vrf.ok i{animation:none;border:0;background:#1f7a47 url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 44 44\'%3E%3Cpath d=\'M13 23l6 6 12-13\' fill=\'none\' stroke=\'%23fff\' stroke-width=\'5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")}.vrf p{margin:0;color:inherit}.vrf small{display:block;margin-top:6px;font-size:14px;color:#4d6858}.vrf .bx:not(:empty){margin-top:14px}@keyframes vrf{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.vrf i{animation-duration:3s}}</style><div><i></i><p role="status"></p><small>Cloudflare</small><div class="bx"></div></div>';
+    const p = w.querySelector('p'), box = w.querySelector('.bx'); top.append(w); p.textContent = l[0];
     try {
-      return {gotrue_meta_security:{captcha_token:await new Promise((ok, no) => { const t = setTimeout(() => no(lost()), 60000), end = f => v => { clearTimeout(t); f(v); }; window.turnstile.render(box, {sitekey:C.robot, appearance:'interaction-only', callback:end(ok), 'error-callback':() => end(no)(lost())}); })}};
-    } finally { box.remove(); }
+      await tsLoad; const jeton = await new Promise((ok, no) => { const t = setTimeout(() => no(lost()), 60000), end = f => v => { clearTimeout(t); f(v); }; window.turnstile.render(box, {sitekey:C.robot, appearance:'interaction-only', callback:end(ok), 'error-callback':() => end(no)(lost())}); });
+      /* Assez longtemps pour être lu, jamais plus */
+      const z = ms => new Promise(r => setTimeout(r, ms)); await z(Math.max(0, 900 - (Date.now() - t0))); w.classList.add('ok'); p.textContent = l[1]; await z(450);
+      return {gotrue_meta_security:{captcha_token:jeton}};
+    } finally { w.remove(); }
   }
   const signIn = async (email, password) => keep(await http('/auth/v1/token?grant_type=password', {email, password, ...await human()}));
   /* Mot de passe redonné pour l'administration : une session toute neuve remplace l'ancienne */

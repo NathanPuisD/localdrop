@@ -138,7 +138,8 @@ async def robot(b, errs):
             await r.fulfill(json={'access_token': '', 'user': {}}, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'})
         async def conf(r): await r.fulfill(body=f"window.VD_CONFIG={{url:'https://ihtflfmzudcapspaaisy.supabase.co',key:'sb_publishable_x',robot:'{cle}'}}", content_type='text/javascript')
         await g.route('**/config.js*', conf); await g.route('https://challenges.cloudflare.com/**', cf); await g.route('https://ihtflfmzudcapspaaisy.supabase.co/**', su); await g.goto(BASE + 'index.html?app'); await g.wait_for_timeout(500); vu.clear()
-        await g.evaluate("VDNET.signUp('a@b.fr','motdepasse','Zoé','client')"); x = (vu[0].get('gotrue_meta_security') or {}).get('captcha_token') if vu else 'rien'
+        await g.evaluate("void(window.fini=VDNET.signUp('a@b.fr','motdepasse','Zoé','client'))"); await g.wait_for_timeout(400); v = g.locator('.vrf')
+        ck('anti-robot, fenêtre ' + ('affichée' if cle else 'absente'), ('anti-robot en cours' in await v.inner_text()) if cle else await v.count() == 0); await g.screenshot(path='/tmp/vrf.png'); await g.evaluate('fini'); ck('anti-robot, fenêtre refermée', await v.count() == 0); x = (vu[0].get('gotrue_meta_security') or {}).get('captcha_token') if vu else 'rien'
         ck('anti-robot ' + ('activé' if cle else 'coupé'), x == ('jeton-ok' if cle else None), x); await g.context.close()
 
 async def google(b, errs):
