@@ -9,6 +9,7 @@ const CATS = {
   fruit: {l:'Primeur', c:'#7cbf4a'},
   bouch: {l:'Boucherie', c:'#d9584f'},
   epic: {l:'Épicerie', c:'#6fa8c9'},
+  fleur: {l:'Fleuriste', c:'#e889a8'},
   autre: {l:'Autre', c:'#a58bd8'}
 };
 /* Illustrations v1.8 : même style partout (aplats, ombre douce, reflets) */
@@ -27,10 +28,8 @@ const ART = {
     + '<rect x="40" y="44" width="26" height="12" rx="6" fill="#d9913c"/><rect x="40" y="41" width="26" height="7" rx="3.5" fill="#6b3d22"/><path d="M45 44h16" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>'
     + '<circle cx="56" cy="62" r="6" fill="#f2c06b"/><circle cx="56" cy="62" r="3" fill="#e5533c"/>',
   bouch: SH + '<path d="M16 50c-4-14 8-29 25-28 16 1 26 11 23 23-2 8-9 9-14 13-6 5-11 9-19 7-8-1-13-7-15-15z" fill="#d9584f"/><path d="M21 49c-3-10 6-21 20-21 12 0 20 8 18 16-2 6-8 7-13 11-5 4-9 6-14 5-6-1-9-5-11-11z" fill="#ef8f86"/><path d="M32 38q8-5 16-2M29 47q9-5 19-2M34 54q6-3 10-2" stroke="#fbe3dd" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="54" cy="36" r="4.5" fill="#fbe3dd"/><circle cx="54" cy="36" r="2" fill="#d9584f"/>',
+  fleur: SH + '<path d="M40 40L31 62M40 40v24M40 40l9 22" stroke="#4f9a3a" stroke-width="3.5" stroke-linecap="round"/><path d="M22 41h36L46 68H34z" fill="#fff3dc"/><path d="M22 41h36l-3 7H25z" fill="#f0dcb4"/><path d="M33 56h14l-2 5H35z" fill="#e56736"/><path d="M15 38q6-9 13-4-3 9-13 4zM65 38q-6-9-13-4 3 9 13 4z" fill="#4f9a3a"/><g fill="#e2496b"><circle cx="28" cy="28" r="5"/><circle cx="35" cy="28" r="5"/><circle cx="25" cy="34" r="5"/><circle cx="38" cy="34" r="5"/><circle cx="31.5" cy="38" r="5"/></g><circle cx="31.5" cy="32.5" r="4" fill="#ffd45c"/><g fill="#f4a340"><circle cx="46" cy="29" r="5"/><circle cx="53" cy="29" r="5"/><circle cx="43.5" cy="35" r="5"/><circle cx="55.5" cy="35" r="5"/><circle cx="49.5" cy="39" r="5"/></g><circle cx="49.5" cy="33.5" r="4" fill="#fff3dc"/><g fill="#8f7bd0"><circle cx="37" cy="16" r="4.5"/><circle cx="44" cy="16" r="4.5"/><circle cx="35" cy="22" r="4.5"/><circle cx="46" cy="22" r="4.5"/><circle cx="40.5" cy="25" r="4.5"/></g><circle cx="40.5" cy="20" r="3.6" fill="#ffd45c"/>',
   autre: SH + '<path d="M28 30v-6a12 12 0 0 1 24 0v6" fill="none" stroke="#7a62b0" stroke-width="4" stroke-linecap="round"/><path d="M18 29h44l4 33a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#a58bd8"/><path d="M18 29h44l1 8H17z" fill="#8d72c4"/><path d="M40 58c-8-5-12-9-12-13.500a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 4.500-4 8.500-12 13.500z" fill="#fdf4df"/>',
   epic: SH + '<rect x="14" y="30" width="22" height="34" rx="4" fill="#6fa8c9"/><path d="M14 38h22v16H14z" fill="#fdf4df"/><circle cx="25" cy="46" r="5" fill="#e34b3a"/><rect x="13" y="28" width="24" height="5" rx="2.500" fill="#4d7f9c"/><path d="M44 24h14v7l5 6v23a4 4 0 0 1-4 4H43a4 4 0 0 1-4-4V37l5-6z" fill="#f6f1e4"/><path d="M39 44h24v11H39z" fill="#7cbf4a"/><rect x="43" y="19" width="16" height="6" rx="2" fill="#4f9a3a"/><path d="M45 49.500h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'
 };
 const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;
-/* Logo Hopdurab : une goutte avec une maison */
-const LOGO = '<svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#ffb9c8"/><g transform="translate(48 48) scale(0.42) translate(-102 -97)"><g transform="rotate(9 100 100)"><path d="M100 52C84 34 82 20 88 8M100 52C99 32 102 16 112 6M100 52C108 38 118 30 130 28" stroke="#123a2a" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M70 66C70 48 84 44 100 44S130 48 130 66C130 92 118 124 109 138Q100 150 91 138C82 124 70 92 70 66z" fill="#f07a2c"/><path d="M71 74h22M128 88h-18M80 104h14" stroke="#ffb9c8" stroke-width="6.5" stroke-linecap="round"/><circle cx="100" cy="173" r="17" fill="#f07a2c"/></g></g></svg>';
-/* Le nom complet : la carotte est le point d'exclamation de « hop ! » */

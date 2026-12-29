@@ -17,6 +17,7 @@ VOISI_SITE({
 "À consommer":"Tüketim",
 "Boucherie":"Kasap",
 "Autre":"Diğer",
+"Fleuriste":"Çiçekçi",
 "Épicerie":"Bakkal",
 "Ajoute un 2e panier ?":"2. paketi ekle?",
 "Le même, à partager":"Aynısından, paylaşmak için",
@@ -1721,4 +1722,6 @@ VOISI_SITE({
 "Étape {} sur {}":"Adım {} / {}",
 "Toute ton équipe":"Tüm ekibin",
 "Plus de deux employés, chacun avec ses accès.":"İkiden fazla çalışan, her biri kendi yetkileriyle.",
+"Réservée à l'équipe Hopdurab.":"Yalnızca Hopdurab ekibi için.",
+"Cette page est réservée à l'équipe Hopdurab":"Bu sayfa yalnızca Hopdurab ekibi için",
 });

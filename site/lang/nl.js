@@ -17,6 +17,7 @@ VOISI_SITE({
 "À consommer":"Te gebruiken",
 "Boucherie":"Slagerij",
 "Autre":"Overig",
+"Fleuriste":"Bloemist",
 "Épicerie":"Kruidenier",
 "Ajoute un 2e panier ?":"Een 2e pakket erbij?",
 "Le même, à partager":"Dezelfde, om te delen",
@@ -1721,4 +1722,6 @@ VOISI_SITE({
 "Étape {} sur {}":"Stap {} van {}",
 "Toute ton équipe":"Je hele team",
 "Plus de deux employés, chacun avec ses accès.":"Meer dan twee medewerkers, elk met eigen rechten.",
+"Réservée à l'équipe Hopdurab.":"Alleen voor het Hopdurab-team.",
+"Cette page est réservée à l'équipe Hopdurab":"Deze pagina is alleen voor het Hopdurab-team",
 });

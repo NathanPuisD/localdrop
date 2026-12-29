@@ -141,7 +141,7 @@ async function tourCalc() {
   try { const j = await askJson(`${OSRM}${mode}/route/v1/driving/${ll(R.path)}?overview=full&geometries=geojson`); R.geo = j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]); if (ui.rt === R && ui.page === 'tournee') tourMap(); } catch (e) {}
 }
 const tourMap = () => { const R = ui.rt; if (R && R.best) mapIn('tour', '#tmap', (map, lay, m) => {
-  if (R.geo.length > 1) { L.polyline(R.geo, {color:'#fff', weight:9, opacity:.9}).addTo(lay); L.polyline(R.geo, {color:'#123a2a', weight:5, lineCap:'round', dashArray:R.approx ? '2 9' : null}).addTo(lay); }
+  if (R.geo.length > 1) { L.polyline(R.geo, {color:'#fff', weight:9, opacity:.9}).addTo(lay); L.polyline(R.geo, {color:'#163c31', weight:5, lineCap:'round', dashArray:R.approx ? '2 9' : null}).addTo(lay); }
   R.best.at.forEach((a, k) => { const s = R.stops[a.i].shop; L.marker([s.lat, s.lng], {icon:pin(k + 1), title:s.name}).addTo(lay); });
   if (R.from) L.circleMarker(R.from, {radius:8, color:'#fff', weight:3, fillColor:'#1a6fd6', fillOpacity:1}).addTo(lay);
   if (m.sig !== R.sig) { m.sig = R.sig; map.fitBounds(L.latLngBounds([...R.geo, ...R.path]).pad(.15), {maxZoom:17, animate:false}); }
@@ -162,15 +162,15 @@ const tourBtn = () => { const n = myStops().length; return n ? `<a class="b sm" 
 /* ---------- Niveau, badges, objectif et impact : mêmes règles que l'app ---------- */
 const LEVELS = [[0, 'Nouveau sauveur'], [1, 'Sauveur débutant'], [5, 'Sauveur confirmé'], [10, 'Héros anti-gaspi'], [25, 'Légende du quartier']];
 const BADGE = {
-  first:'<path d="M14 20h20l-2 18H16z" fill="#fff"/><path d="M19 20v-3a5 5 0 0 1 10 0v3" fill="none" stroke="#123a2a" stroke-width="2.4" stroke-linecap="round"/><path d="M20 29l3 3 6-6" fill="none" stroke="#123a2a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  explorer:'<circle cx="24" cy="24" r="12" fill="#fff"/><path d="M24 14l4 10-4 10-4-10z" fill="#123a2a"/><path d="M24 14l4 10h-8z" fill="#e5533c"/><circle cx="24" cy="24" r="2" fill="#fff"/>',
+  first:'<path d="M14 20h20l-2 18H16z" fill="#fff"/><path d="M19 20v-3a5 5 0 0 1 10 0v3" fill="none" stroke="#163c31" stroke-width="2.4" stroke-linecap="round"/><path d="M20 29l3 3 6-6" fill="none" stroke="#163c31" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  explorer:'<circle cx="24" cy="24" r="12" fill="#fff"/><path d="M24 14l4 10-4 10-4-10z" fill="#163c31"/><path d="M24 14l4 10h-8z" fill="#e5533c"/><circle cx="24" cy="24" r="2" fill="#fff"/>',
   loyal:'<path d="M24 36c-9-6-12-11-10-15 2-4 7-4 10 0 3-4 8-4 10 0 2 4-1 9-10 15z" fill="#fff"/><path d="M10 15l3 2M38 15l-3 2M24 8v4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
   night:'<path d="M29 12a12 12 0 1 0 8 19 10 10 0 0 1-8-19z" fill="#fff"/><circle cx="16" cy="15" r="1.6" fill="#fff"/><circle cx="35" cy="12" r="1.2" fill="#fff"/><circle cx="12" cy="27" r="1.2" fill="#fff"/>',
-  saver:'<ellipse cx="24" cy="31" rx="10" ry="3.4" fill="#fff" opacity=".7"/><ellipse cx="24" cy="26" rx="10" ry="3.4" fill="#fff" opacity=".85"/><ellipse cx="24" cy="21" rx="10" ry="3.4" fill="#fff"/><path d="M22 17.5h5" stroke="#123a2a" stroke-width="1.6" stroke-linecap="round"/>',
-  kg:'<path d="M15 20h18l3 16H12z" fill="#fff"/><circle cx="24" cy="16" r="3" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M18 27h12M18 31h8" stroke="#123a2a" stroke-width="2.2" stroke-linecap="round"/>',
-  regular:'<path d="M13 22l11-9 11 9v13H13z" fill="#fff"/><rect x="21" y="27" width="6" height="8" fill="#123a2a"/><path d="M24 22.5c-2.4-1.6-3-3-2.4-4 .5-.9 1.7-.9 2.4 0 .7-.9 1.9-.9 2.4 0 .6 1-.1 2.4-2.4 4z" fill="#e5533c"/>',
-  critic:'<path d="M12 14h24a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H22l-6 5v-5h-4a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2z" fill="#fff"/><path d="M24 17l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5z" fill="#ffb9c8"/>',
-  amb:'<path d="M12 21v7h5l12 7V14l-12 7z" fill="#fff"/><path d="M17 28l2 8h4l-2-6" fill="#123a2a"/><path d="M33 19q4 5 0 11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
+  saver:'<ellipse cx="24" cy="31" rx="10" ry="3.4" fill="#fff" opacity=".7"/><ellipse cx="24" cy="26" rx="10" ry="3.4" fill="#fff" opacity=".85"/><ellipse cx="24" cy="21" rx="10" ry="3.4" fill="#fff"/><path d="M22 17.5h5" stroke="#163c31" stroke-width="1.6" stroke-linecap="round"/>',
+  kg:'<path d="M15 20h18l3 16H12z" fill="#fff"/><circle cx="24" cy="16" r="3" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M18 27h12M18 31h8" stroke="#163c31" stroke-width="2.2" stroke-linecap="round"/>',
+  regular:'<path d="M13 22l11-9 11 9v13H13z" fill="#fff"/><rect x="21" y="27" width="6" height="8" fill="#163c31"/><path d="M24 22.5c-2.4-1.6-3-3-2.4-4 .5-.9 1.7-.9 2.4 0 .7-.9 1.9-.9 2.4 0 .6 1-.1 2.4-2.4 4z" fill="#e5533c"/>',
+  critic:'<path d="M12 14h24a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H22l-6 5v-5h-4a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2z" fill="#fff"/><path d="M24 17l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5z" fill="#e56736"/>',
+  amb:'<path d="M12 21v7h5l12 7V14l-12 7z" fill="#fff"/><path d="M17 28l2 8h4l-2-6" fill="#163c31"/><path d="M33 19q4 5 0 11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
 };
 const addUp = (l, f) => l.reduce((t, r) => t + f(r), 0), spare = r => (r.old - r.price) * r.qty;
 const impact = () => { const l = myRes().filter(r => r.status !== 'cancelled'), kg = addUp(l, r => r.qty) * .3; return {l, n:l.length, kg, co2:kg * 2.5, eur:addUp(l, spare), month:l.filter(r => r.date.slice(0, 7) === today().slice(0, 7)).length}; };
@@ -205,12 +205,13 @@ async function impactImg() {
   const k = impact(); if (!k.n) return toast('Sauve d\'abord ton premier panier.');
   const T = VDL.t, c = document.createElement('canvas'), g = c.getContext('2d'), F = '"Baloo 2",Urbanist,system-ui,sans-serif', im = new Image(), pot = gardenOf(k); c.width = 1080; c.height = 1350;
   try { await document.fonts.load('800 80px "Baloo 2"'); } catch (e) {}
-  await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(CAROTTE.potager(pot, LEVELS.findLastIndex(x => k.n >= x[0]), 1000, 380).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="821"')); });
+  const pj = await CAROTTE.dedans(CAROTTE.potager(pot, LEVELS.findLastIndex(x => k.n >= x[0]), 1000, 380));
+  await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pj.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="821"')); });
   const put = (t, y, z, max, w = 800) => { do { g.font = `${w} ${z}px ${F}`; z -= 2; } while (g.measureText(t).width > max && z > 16); g.fillText(t, 540, y); };
-  g.fillStyle = '#dff0d0'; g.fillRect(0, 0, 1080, 1350); g.textAlign = 'center'; g.fillStyle = '#123a2a';
+  g.fillStyle = '#dff0d0'; g.fillRect(0, 0, 1080, 1350); g.textAlign = 'center'; g.fillStyle = '#163c31';
   put(T('J\'ai sauvé'), 150, 84, 960); put(String(pot.length), 450, 330, 900); put(T(pot.length > 1 ? 'paniers de la poubelle' : 'panier de la poubelle'), 550, 70, 960); g.drawImage(im, 0, 600, 1080, 410);
-  g.fillStyle = '#a4c979'; g.fillRect(0, 1008, 1080, 342); g.fillStyle = '#123a2a'; g.beginPath(); g.roundRect(90, 1040, 900, 130, 65); g.fill(); g.fillStyle = '#e8f0d9'; put(`≈ ${k.kg.toLocaleString(VDL.loc, {maximumFractionDigits:1})} kg  ·  ${eur(k.eur)} ${T('économisés')}`, 1122, 50, 820, 700);
-  g.fillStyle = '#123a2a'; put('Hopdurab', 1255, 76, 900); put(T('Les invendus de ton quartier'), 1310, 36, 900, 600);
+  g.fillStyle = '#a4c979'; g.fillRect(0, 1008, 1080, 342); g.fillStyle = '#163c31'; g.beginPath(); g.roundRect(90, 1040, 900, 130, 65); g.fill(); g.fillStyle = '#fff8ea'; put(`≈ ${k.kg.toLocaleString(VDL.loc, {maximumFractionDigits:1})} kg  ·  ${eur(k.eur)} ${T('économisés')}`, 1122, 50, 820, 700);
+  g.fillStyle = '#163c31'; put('Hopdurab', 1255, 76, 900); put(T('Les invendus de ton quartier'), 1310, 36, 900, 600);
   const b = await new Promise(ok => c.toBlob(ok, 'image/png')); ui.img = new File([b], 'mon-impact-hopdurab.png', {type:'image/png'});
   dlg(`<h2>Mon impact</h2><img src="${URL.createObjectURL(b)}" alt="Mon impact" class="imp"><button class="b" data-imgok style="width:100%">${IC.dl}Partager ou enregistrer l'image</button>`);
 }

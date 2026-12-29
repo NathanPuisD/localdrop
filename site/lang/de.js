@@ -17,6 +17,7 @@ VOISI_SITE({
 "À consommer":"Verzehr",
 "Boucherie":"Metzgerei",
 "Autre":"Andere",
+"Fleuriste":"Blumenladen",
 "Épicerie":"Lebensmittelladen",
 "Ajoute un 2e panier ?":"Eine 2. Tüte dazu?",
 "Le même, à partager":"Dieselbe, zum Teilen",
@@ -1721,4 +1722,6 @@ VOISI_SITE({
 "Étape {} sur {}":"Schritt {} von {}",
 "Toute ton équipe":"Dein ganzes Team",
 "Plus de deux employés, chacun avec ses accès.":"Mehr als zwei Mitarbeiter, jeder mit eigenen Rechten.",
+"Réservée à l'équipe Hopdurab.":"Nur für das Hopdurab-Team.",
+"Cette page est réservée à l'équipe Hopdurab":"Diese Seite ist nur für das Hopdurab-Team",
 });

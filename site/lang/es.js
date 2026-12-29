@@ -17,6 +17,7 @@ VOISI_SITE({
 "À consommer":"Consumir",
 "Boucherie":"Carnicería",
 "Autre":"Otro",
+"Fleuriste":"Floristería",
 "Épicerie":"Ultramarinos",
 "Ajoute un 2e panier ?":"¿Añades una 2.ª cesta?",
 "Le même, à partager":"La misma, para compartir",
@@ -1723,4 +1724,6 @@ VOISI_SITE({
 "Étape {} sur {}":"Paso {} de {}",
 "Toute ton équipe":"Todo tu equipo",
 "Plus de deux employés, chacun avec ses accès.":"Más de dos empleados, cada uno con sus accesos.",
+"Réservée à l'équipe Hopdurab.":"Solo para el equipo de Hopdurab.",
+"Cette page est réservée à l'équipe Hopdurab":"Esta página es solo para el equipo de Hopdurab",
 });

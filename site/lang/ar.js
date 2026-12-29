@@ -17,6 +17,7 @@ VOISI_SITE({
 "À consommer":"الاستهلاك",
 "Boucherie":"جزارة",
 "Autre":"أخرى",
+"Fleuriste":"بائع زهور",
 "Épicerie":"بقالة",
 "Ajoute un 2e panier ?":"أضف سلة ثانية؟",
 "Le même, à partager":"نفسها، للمشاركة",
@@ -1721,4 +1722,6 @@ VOISI_SITE({
 "Étape {} sur {}":"الخطوة {} من {}",
 "Toute ton équipe":"فريقك كله",
 "Plus de deux employés, chacun avec ses accès.":"أكثر من موظفين، لكل واحد صلاحياته.",
+"Réservée à l'équipe Hopdurab.":"مخصصة لفريق Hopdurab فقط.",
+"Cette page est réservée à l'équipe Hopdurab":"هذه الصفحة مخصصة لفريق Hopdurab فقط",
 });

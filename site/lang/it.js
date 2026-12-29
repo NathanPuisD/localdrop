@@ -17,6 +17,7 @@ VOISI_SITE({
 "À consommer":"Da consumare",
 "Boucherie":"Macelleria",
 "Autre":"Altro",
+"Fleuriste":"Fioraio",
 "Épicerie":"Alimentari",
 "Ajoute un 2e panier ?":"Aggiungi una 2ª borsa?",
 "Le même, à partager":"La stessa, da condividere",
@@ -1721,4 +1722,6 @@ VOISI_SITE({
 "Étape {} sur {}":"Passo {} di {}",
 "Toute ton équipe":"Tutto il tuo team",
 "Plus de deux employés, chacun avec ses accès.":"Più di due dipendenti, ognuno con i suoi accessi.",
+"Réservée à l'équipe Hopdurab.":"Riservata al team Hopdurab.",
+"Cette page est réservée à l'équipe Hopdurab":"Questa pagina è riservata al team Hopdurab",
 });

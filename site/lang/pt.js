@@ -17,6 +17,7 @@ VOISI_SITE({
 "À consommer":"Consumir",
 "Boucherie":"Talho",
 "Autre":"Outro",
+"Fleuriste":"Florista",
 "Épicerie":"Mercearia",
 "Ajoute un 2e panier ?":"Juntas um 2.º cesto?",
 "Le même, à partager":"O mesmo, para partilhar",
@@ -1721,4 +1722,6 @@ VOISI_SITE({
 "Étape {} sur {}":"Passo {} de {}",
 "Toute ton équipe":"Toda a tua equipa",
 "Plus de deux employés, chacun avec ses accès.":"Mais de dois empregados, cada um com os seus acessos.",
+"Réservée à l'équipe Hopdurab.":"Só para a equipa Hopdurab.",
+"Cette page est réservée à l'équipe Hopdurab":"Esta página é só para a equipa Hopdurab",
 });

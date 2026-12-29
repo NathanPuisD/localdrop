@@ -17,6 +17,7 @@ VOISI_SITE({
 "À consommer":"When to eat",
 "Boucherie":"Butcher",
 "Autre":"Other",
+"Fleuriste":"Florist",
 "Épicerie":"Grocery",
 "Ajoute un 2e panier ?":"Add a 2nd bag?",
 "Le même, à partager":"The same one, to share",
@@ -1723,4 +1724,6 @@ VOISI_SITE({
 "Étape {} sur {}":"Step {} of {}",
 "Toute ton équipe":"Your whole team",
 "Plus de deux employés, chacun avec ses accès.":"More than two employees, each with their own permissions.",
+"Réservée à l'équipe Hopdurab.":"For the Hopdurab team only.",
+"Cette page est réservée à l'équipe Hopdurab":"This page is for the Hopdurab team only",
 });

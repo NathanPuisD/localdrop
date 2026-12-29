@@ -5,7 +5,7 @@ window.FACTURE = (() => {
   const CP = {'€':'\x80', '’':'\x92', '‘':'\x91', '–':'\x96', '—':'\x97', '…':'\x85', 'œ':'\x9c', 'Œ':'\x8c', '•':'\x95', '−':'\x96'};
   const lat = s => String(s == null ? '' : s).normalize('NFC').replace(/[\u202f\u00a0\r\n\t]+/g, ' ').replace(/[^\x20-\x7e\xa1-\xff]/g, c => CP[c] || (/\p{Extended_Pictographic}|\p{M}|\u200d/u.test(c) ? '' : c.normalize('NFD')[0] < '\x7f' ? c.normalize('NFD')[0] : '?')).trim();
   const wide = (s, f, z) => [...lat(s)].reduce((t, c) => t + (F[f].w[c.charCodeAt(0) - 32] || 0), 0) * z / 1000;
-  const K = '.071 .227 .165', M = '.302 .408 .345', PK = '1 .725 .784', OR = '.941 .478 .173', GR = '.910 .941 .851', LN = '.800 .847 .745';
+  const K = '.086 .235 .192', M = '.302 .408 .345', PK = '.871 .918 .773', OR = '.898 .404 .212', GR = '1 .973 .918', LN = '.902 .863 .773';
   const eur = n => (+n || 0).toLocaleString('fr-FR', {style:'currency', currency:'EUR'}), pct = n => (Math.round(n * 1000) / 10).toLocaleString('fr-FR') + ' %';
   const day = (d, o = {day:'numeric', month:'long', year:'numeric'}) => new Date(d + (d.length < 11 ? 'T12:00' : '')).toLocaleDateString('fr-FR', o), first = s => s.replace(/\b1 (?=[a-zéû])/, '1er '), cap = s => s.charAt(0).toUpperCase() + s.slice(1), r2 = n => Math.round(n * 100 + (n < 0 ? -1e-6 : 1e-6)) / 100;
 
@@ -43,8 +43,8 @@ window.FACTURE = (() => {
     const tag = P => { if (!draft) return; const t = 'MODÈLE, SANS VALEUR DE FACTURE', w = wide(t, 'B', 8.5) + 20; P.box(551 - w, 74, w, 20, PK, 10); P.t(551 - w + 10, 87.5, 8.5, t, 'B'); };
 
     /* 1. Le virement */
-    { const P = page(); pages.push(P); P.img('logo', 40, 32, 128); P.r(551, 48, 11, 'Relevé de virement', 'B'); P.r(551, 64, 11, cap(mois), 'R', M);
-      P.box(44, 96, 507, 186, PK, 26); const ch = 168; P.img('crt', 428, 273 - ch, ch * IMG.crt.w / IMG.crt.h);
+    { const P = page(); pages.push(P); P.img('logo', 42, 26, 138); P.r(551, 48, 11, 'Relevé de virement', 'B'); P.r(551, 64, 11, cap(mois), 'R', M);
+      P.box(44, 96, 507, 186, PK, 26); P.img('crt', 398, 140, 140);
       P.t(70, 132, 14, d.open ? 'Ton virement, pour l\'instant' : 'Tu reçois', 'B'); const am = eur(net); let z = 66; while (wide(am, 'T', z) > 335) z -= 2; P.t(68, 198, z, am, 'T');
       P.t(70, 236, 13, 'Un seul virement, le ' + first(day(d.pay)) + '.', 'B'); P.t(70, 255, 12, s.ibanEnd ? 'Sur ton compte •••• ' + s.ibanEnd : 'Ton IBAN n\'est pas encore donné.');
       P.t(44, 322, 22, 'Le calcul', 'T'); P.cut(150, 321, 11, s.name, 401, 'R', M);
@@ -62,7 +62,7 @@ window.FACTURE = (() => {
       foot(P, `La facture de commission est page 2, le détail de tes ventes page 3.`); }
 
     /* 2. La facture de commission */
-    { const P = page(); pages.push(P); P.img('logo', 40, 32, 128); P.r(551, 62, 30, 'Facture', 'T'); tag(P);
+    { const P = page(); pages.push(P); P.img('logo', 42, 26, 138); P.r(551, 62, 30, 'Facture', 'T'); tag(P);
       P.box(44, 112, 507, 58, GR, 18); [['Numéro', d.num || 'Donné à l\'émission', 62], ['Émise le', first(day(d.pay)), 230], ['Service rendu en', mois, 398]].forEach(([a, b, x]) => { P.t(x, 134, 9.5, a, 'R', M); P.t(x, 152, 12.5, b, 'B'); });
       const who = (x, t, l) => { P.t(x, 206, 9.5, t, 'R', M); let y = 224; l.filter(Boolean).forEach((v, i) => { y = P.p(x, y, i ? 10.5 : 13, v, 232, i ? 'R' : 'B', K, 1.4); }); };
       who(44, 'De', [(E.nom || '[TON NOM]') + ' EI', 'Hopdurab', E.adresse || '[TON ADRESSE]', 'SIREN ' + (E.siren || '[À COMPLÉTER]'), E.mail || '']);

@@ -11,12 +11,12 @@ const BASE = 'https://nathanpuisd.github.io/localdrop/'; /* à changer quand le 
 const read = f => readFileSync(join(ROOT, f), 'utf8');
 const ctx = vm.createContext({window:{VDNET:{}, CAROTTE:{}}, localStorage:{getItem:() => null, setItem() {}}});
 vm.runInContext(read('config.js') + read('site/art.js') + ';window.A = {CATS, art};window.MARK = ' + /window\.MARK = ('.*?');\n/.exec(read('entree.js'))[1] + ';' + (demo ? read('site/demo.js') + ';window.D = demoData();' : ''), ctx);
-const {CATS, art} = ctx.window.A, MARK = ctx.window.MARK, C = ctx.window.VD_CONFIG;
+const {CATS, art} = ctx.window.A, MARK0 = ctx.window.MARK, C = ctx.window.VD_CONFIG;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const slug = s => String(s).replace(/œ/gi, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'x';
 const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const TYPE = {boul:'Bakery', patis:'Bakery', pizza:'Restaurant', trait:'FoodEstablishment', fruit:'GroceryStore', bouch:'ButcherShop', epic:'GroceryStore', autre:'FoodEstablishment'}, PLUR = {boul:'boulangeries', patis:'pâtisseries', pizza:'pizzerias', trait:'traiteurs', fruit:'primeurs', bouch:'boucheries', epic:'épiceries', autre:'autres commerces'};
+const TYPE = {boul:'Bakery', patis:'Bakery', pizza:'Restaurant', trait:'FoodEstablishment', fruit:'GroceryStore', bouch:'ButcherShop', epic:'GroceryStore', fleur:'Florist', autre:'FoodEstablishment'}, PLUR = {boul:'boulangeries', patis:'pâtisseries', pizza:'pizzerias', trait:'traiteurs', fruit:'primeurs', bouch:'boucheries', epic:'épiceries', fleur:'fleuristes', autre:'autres commerces'};
 const DAY = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], DAYE = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 async function load() {
@@ -54,7 +54,7 @@ const page = ({path, title, desc, body, data, up, noindex}) => { const f = join(
 ${(data || []).map(ld).join('\n')}
 </head>
 <body>
-<header><a class="brand" href="${up}site/">${MARK}</a><a class="b s" href="${up}site/#/offres">Offres du soir</a></header>
+<header><a class="brand" href="${up}site/">${MARK0.split('@/').join(up)}</a><a class="b s" href="${up}site/#/offres">Offres du soir</a></header>
 <main>
 ${body}
 </main>
