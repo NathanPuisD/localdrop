@@ -6,7 +6,7 @@
 .hd{display:none!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hl{display:none!important}:root:not([data-theme=light]) .hd{display:block!important}}
 :root[data-theme=dark] .hl{display:none!important}:root[data-theme=dark] .hd{display:block!important}
-:root :is(body[data-k=mk],body.adm,.proc,.prhd,.frp,.on-d) .hl{display:none!important}:root :is(body[data-k=mk],body.adm,.proc,.prhd,.frp,.on-d) .hd{display:block!important}
+:root :is(body[data-k=mk],body.adm,.proc,.prhd,.frp,footer,.on-d) .hl{display:none!important}:root :is(body[data-k=mk],body.adm,.proc,.prhd,.frp,footer,.on-d) .hd{display:block!important}
 :root:root:root :is(.en,.prem,.wels,.jdn,.jin,.poster,.on-l) .hl{display:block!important}:root:root:root :is(.en,.prem,.wels,.jdn,.jin,.poster,.on-l) .hd{display:none!important}
 .mark{display:inline-block;vertical-align:middle;height:52px;line-height:0}.mark img{height:100%;width:auto;max-width:none}
 .crt{display:inline-grid;place-items:end center;width:150px;height:150px;flex:none;line-height:0}span.crt .cj{display:block;width:100%}span.crt img{width:100%;height:auto;max-width:none}svg.crt{overflow:visible}
