@@ -85,7 +85,7 @@ function lastBatch(s) {
   return old.filter(o => { const k = key(o); if (o.date !== old[0].date || seen.has(k) || live.has(k)) return false; seen.add(k); return true; });
 }
 /* « Comme hier » : tout le dernier soir en un geste, quantités réglables. Une date écrite sur le produit est à redire. */
-const redoN = o => (ui.redo || {})[o.id] ?? (o.qty0 || o.qty || 1), askDate = o => VDFRAIS.dated((o.fresh || {}).k) || !(o.fresh || {}).k && ['bouch', 'epic'].includes(o.cat);
+const redoN = o => (ui.redo || {})[o.id] ?? (o.qty0 || o.qty || 1), askDate = o => VDFRAIS.dated((o.fresh || {}).k) || !(o.fresh || {}).k && ['bouch', 'epic', 'autre'].includes(o.cat);
 const redoLate = s => { const w = newRow(s); return secs(w.to) - Math.max(secs(w.from), nowS()) < 900; };
 const redoBox = s => { const l = isClosed(s) || redoLate(s) ? [] : lastBatch(s); return l.length ? `<div class="redo rd2"><div><h3>${l[0].date === ago(1) ? 'Comme hier ?' : 'Comme la dernière fois ?'}</h3>${l.map(o => `<div class="rdl"><span><b data-nt>${esc(o.title)}</b> <span class="m">${eur(o.price)}</span></span><span class="q"><button data-rdq="${esc(o.id)}:-1" aria-label="Un de moins">−</button><b>${redoN(o)}</b><button data-rdq="${esc(o.id)}:1" aria-label="Un de plus">+</button></span></div>`).join('')}</div><button class="b" data-redo>Tout remettre en vente ce soir</button></div>` : ''; };
 function redo(btn, s) {

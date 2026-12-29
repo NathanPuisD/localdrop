@@ -16,6 +16,7 @@ VOISI_SITE({
 "À garder au froid":"Manter no frio",
 "À consommer":"Consumir",
 "Boucherie":"Talho",
+"Autre":"Outro",
 "Épicerie":"Mercearia",
 "Ajoute un 2e panier ?":"Juntas um 2.º cesto?",
 "Le même, à partager":"O mesmo, para partilhar",

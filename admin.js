@@ -8,7 +8,7 @@ const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const day = (n = 0) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return key(d); };
 const dfr = k => k ? new Date(k + 'T12:00').toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'}) : '–';
 const at = t => t ? new Date(t).toLocaleString('fr-FR', {day:'numeric', month:'short', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '–';
-const CATS = {boul:'Boulangerie', patis:'Pâtisserie', pizza:'Pizzeria', trait:'Traiteur', fruit:'Primeur', bouch:'Boucherie', epic:'Épicerie'};
+const CATS = {boul:'Boulangerie', patis:'Pâtisserie', pizza:'Pizzeria', trait:'Traiteur', fruit:'Primeur', bouch:'Boucherie', epic:'Épicerie', autre:'Autre'};
 const SST = {active:['Actif', 'ok'], pending:['À valider', 'wait'], fix:['À corriger', 'wait'], refused:['Refusé', 'bad'], suspended:['Suspendu', 'bad']};
 const BST = {pending:['À retirer', 'wait'], done:['Récupéré', 'ok'], cancelled:['Annulé', 'bad'], noshow:['Non récupéré', '']};
 const PST = {authorized:'Bloqué', captured:'Payé', released:'Débloqué', refunded:'Remboursé', counter:'Au comptoir'};

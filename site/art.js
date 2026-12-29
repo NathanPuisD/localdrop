@@ -8,7 +8,8 @@ const CATS = {
   trait: {l:'Traiteur', c:'#c9864f'},
   fruit: {l:'Primeur', c:'#7cbf4a'},
   bouch: {l:'Boucherie', c:'#d9584f'},
-  epic: {l:'Épicerie', c:'#6fa8c9'}
+  epic: {l:'Épicerie', c:'#6fa8c9'},
+  autre: {l:'Autre', c:'#a58bd8'}
 };
 /* Illustrations v1.8 : même style partout (aplats, ombre douce, reflets) */
 const SH = '<ellipse cx="40" cy="66" rx="25" ry="4" fill="#000" opacity=".08"/>';
@@ -26,6 +27,7 @@ const ART = {
     + '<rect x="40" y="44" width="26" height="12" rx="6" fill="#d9913c"/><rect x="40" y="41" width="26" height="7" rx="3.5" fill="#6b3d22"/><path d="M45 44h16" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>'
     + '<circle cx="56" cy="62" r="6" fill="#f2c06b"/><circle cx="56" cy="62" r="3" fill="#e5533c"/>',
   bouch: SH + '<path d="M16 50c-4-14 8-29 25-28 16 1 26 11 23 23-2 8-9 9-14 13-6 5-11 9-19 7-8-1-13-7-15-15z" fill="#d9584f"/><path d="M21 49c-3-10 6-21 20-21 12 0 20 8 18 16-2 6-8 7-13 11-5 4-9 6-14 5-6-1-9-5-11-11z" fill="#ef8f86"/><path d="M32 38q8-5 16-2M29 47q9-5 19-2M34 54q6-3 10-2" stroke="#fbe3dd" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="54" cy="36" r="4.5" fill="#fbe3dd"/><circle cx="54" cy="36" r="2" fill="#d9584f"/>',
+  autre: SH + '<path d="M28 30v-6a12 12 0 0 1 24 0v6" fill="none" stroke="#7a62b0" stroke-width="4" stroke-linecap="round"/><path d="M18 29h44l4 33a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#a58bd8"/><path d="M18 29h44l1 8H17z" fill="#8d72c4"/><path d="M40 58c-8-5-12-9-12-13.500a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 4.500-4 8.500-12 13.500z" fill="#fdf4df"/>',
   epic: SH + '<rect x="14" y="30" width="22" height="34" rx="4" fill="#6fa8c9"/><path d="M14 38h22v16H14z" fill="#fdf4df"/><circle cx="25" cy="46" r="5" fill="#e34b3a"/><rect x="13" y="28" width="24" height="5" rx="2.500" fill="#4d7f9c"/><path d="M44 24h14v7l5 6v23a4 4 0 0 1-4 4H43a4 4 0 0 1-4-4V37l5-6z" fill="#f6f1e4"/><path d="M39 44h24v11H39z" fill="#7cbf4a"/><rect x="43" y="19" width="16" height="6" rx="2" fill="#4f9a3a"/><path d="M45 49.500h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'
 };
 const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;

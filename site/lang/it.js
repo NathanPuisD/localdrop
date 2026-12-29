@@ -16,6 +16,7 @@ VOISI_SITE({
 "À garder au froid":"Da conservare in frigo",
 "À consommer":"Da consumare",
 "Boucherie":"Macelleria",
+"Autre":"Altro",
 "Épicerie":"Alimentari",
 "Ajoute un 2e panier ?":"Aggiungi una 2ª borsa?",
 "Le même, à partager":"La stessa, da condividere",

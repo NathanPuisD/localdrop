@@ -361,7 +361,7 @@ create or replace function vd.fresh(o jsonb, jour text) returns jsonb language p
 declare f jsonb := case when jsonb_typeof(o -> 'fresh') = 'object' then o -> 'fresh' else '{}'::jsonb end; k text := f ->> 'k'; cat text := o ->> 'cat'; q date; n int := vd.num(f, 'n')::int;
 begin
   if k is null then
-    if cat in ('bouch', 'epic') then raise exception 'Indique la date limite du produit.'; end if;
+    if cat in ('bouch', 'epic', 'autre') then raise exception 'Indique la date limite du produit.'; end if;
     return '{}'::jsonb; -- version précédente de l'app : « non indiquée » pour les clients
   end if;
   if k not in ('dlc', 'ddm', 'jour', 'sans') then raise exception 'Indique la date limite du produit.'; end if;
@@ -382,7 +382,7 @@ begin
   if p >= x and not cmd then raise exception 'Le prix Hopdurab doit être plus bas que le prix normal.'; end if;
   if q is null or q < 1 or q > 99 then raise exception 'La quantité doit être entre 1 et 99.'; end if;
   if not vd.is_hm(o ->> 'from') or not vd.is_hm(o ->> 'to') or o ->> 'from' >= o ->> 'to' then raise exception 'L''heure de fin doit être après l''heure de début.'; end if;
-  if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic') then raise exception 'Catégorie inconnue.'; end if;
+  if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic', 'autre') then raise exception 'Catégorie inconnue.'; end if;
   insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, photo, created, kind, fresh)
   values (vd.ident(o ->> 'id'), s.id, o ->> 'cat', vd.txt(o, 'title', 60), vd.txt(o, 'desc', 160), x, p, q, q, d, o ->> 'from', o ->> 'to',
     vd.words(o -> 'tags', 4), vd.words(o -> 'allerg', 14), case when exists (select 1 from vd.photos where id = o ->> 'photo' and kind = 'offer') then o ->> 'photo' end, vd.ms(), case when cmd then 'cmd' else 'soir' end, vd.fresh(o, d));
@@ -608,7 +608,7 @@ begin
     if vd.txt(p, 'name', 50) = '' then raise exception 'Indique le nom du commerce.'; end if;
     if vd.txt(p, 'addr', 120) = '' then raise exception 'Indique l''adresse du commerce.'; end if;
     if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
-    if p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic') then raise exception 'Catégorie inconnue.'; end if;
+    if p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic', 'autre') then raise exception 'Catégorie inconnue.'; end if;
     insert into vd.shops (id, owner, name, cat, addr, siret, iban_end, created)
     values (vd.ident(i), u.id, vd.txt(p, 'name', 50), p ->> 'cat', vd.txt(p, 'addr', 120), p ->> 'siret', vd.txt(p, 'ibanEnd', 4), n);
     perform vd.say(u, 'Demande d''inscription : ' || vd.txt(p, 'name', 50), i);
@@ -1000,7 +1000,7 @@ end $$;
 create or replace function vd.shop_patch(i text, p jsonb) returns void language plpgsql as $$
 declare y jsonb; a numeric := vd.num(p, 'lat'); g numeric := vd.num(p, 'lng');
 begin
-  if p ? 'cat' and p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic') then raise exception 'Catégorie inconnue.'; end if;
+  if p ? 'cat' and p ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic', 'autre') then raise exception 'Catégorie inconnue.'; end if;
   if p ? 'hours' and jsonb_typeof(p -> 'hours') = 'array' then
     if jsonb_array_length(p -> 'hours') <> 7 then raise exception 'Horaires invalides.'; end if;
     for y in select value from jsonb_array_elements(p -> 'hours') loop

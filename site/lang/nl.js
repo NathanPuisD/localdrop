@@ -16,6 +16,7 @@ VOISI_SITE({
 "À garder au froid":"Gekoeld bewaren",
 "À consommer":"Te gebruiken",
 "Boucherie":"Slagerij",
+"Autre":"Overig",
 "Épicerie":"Kruidenier",
 "Ajoute un 2e panier ?":"Een 2e pakket erbij?",
 "Le même, à partager":"Dezelfde, om te delen",

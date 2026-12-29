@@ -16,6 +16,7 @@ VOISI_SITE({
 "À garder au froid":"Gekühlt aufbewahren",
 "À consommer":"Verzehr",
 "Boucherie":"Metzgerei",
+"Autre":"Andere",
 "Épicerie":"Lebensmittelladen",
 "Ajoute un 2e panier ?":"Eine 2. Tüte dazu?",
 "Le même, à partager":"Dieselbe, zum Teilen",

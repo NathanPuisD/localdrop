@@ -16,6 +16,7 @@ VOISI_SITE({
 "À garder au froid":"Soğukta saklanmalı",
 "À consommer":"Tüketim",
 "Boucherie":"Kasap",
+"Autre":"Diğer",
 "Épicerie":"Bakkal",
 "Ajoute un 2e panier ?":"2. paketi ekle?",
 "Le même, à partager":"Aynısından, paylaşmak için",

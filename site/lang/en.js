@@ -16,6 +16,7 @@ VOISI_SITE({
 "À garder au froid":"Keep refrigerated",
 "À consommer":"When to eat",
 "Boucherie":"Butcher",
+"Autre":"Other",
 "Épicerie":"Grocery",
 "Ajoute un 2e panier ?":"Add a 2nd bag?",
 "Le même, à partager":"The same one, to share",

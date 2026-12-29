@@ -16,6 +16,7 @@ VOISI_SITE({
 "À garder au froid":"Conservar en frío",
 "À consommer":"Consumir",
 "Boucherie":"Carnicería",
+"Autre":"Otro",
 "Épicerie":"Ultramarinos",
 "Ajoute un 2e panier ?":"¿Añades una 2.ª cesta?",
 "Le même, à partager":"La misma, para compartir",

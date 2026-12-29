@@ -16,6 +16,7 @@ VOISI_SITE({
 "À garder au froid":"يحفظ باردًا",
 "À consommer":"الاستهلاك",
 "Boucherie":"جزارة",
+"Autre":"أخرى",
 "Épicerie":"بقالة",
 "Ajoute un 2e panier ?":"أضف سلة ثانية؟",
 "Le même, à partager":"نفسها، للمشاركة",
