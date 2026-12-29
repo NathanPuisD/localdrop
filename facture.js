@@ -67,13 +67,20 @@ window.FACTURE = (() => {
       const who = (x, t, l) => { P.t(x, 206, 9.5, t, 'R', M); let y = 224; l.filter(Boolean).forEach((v, i) => { y = P.p(x, y, i ? 10.5 : 13, v, 232, i ? 'R' : 'B', K, 1.4); }); };
       who(44, 'De', [(E.nom || '[TON NOM]') + ' EI', 'Hopdurab', E.adresse || '[TON ADRESSE]', 'SIREN ' + (E.siren || '[À COMPLÉTER]'), E.mail || '']);
       const sr = String(s.siret || '').replace(/\D/g, ''); who(310, 'Pour', [s.firm || s.name, s.firm && s.firm !== s.name ? s.name : '', s.addr, sr ? 'SIREN ' + sr.slice(0, 9).replace(/(\d{3})(?=\d)/g, '$1 ') : 'SIREN [À COMPLÉTER]']);
-      let y = 340; P.t(44, y, 9.5, 'Prestation de services', 'R', M); P.r(400, y, 9.5, 'Quantité', 'R', M); P.r(476, y, 9.5, 'Prix HT', 'R', M); P.r(551, y, 9.5, 'Total HT', 'R', M); P.line(y + 9, 44, 551, K, 1.4); y += 32;
-      const G = new Map(); rows.forEach(r => { const q = G.get(r.rate) || {v:0, c:0, n:0}; q.v += r.amount; q.c += r.com; q.n += r.qty; G.set(r.rate, q); });
-      [...G].sort((a, b) => b[0] - a[0]).forEach(([t, q]) => { P.t(44, y, 12.5, 'Commission sur les ventes, ' + pct(t), 'B'); P.t(44, y + 16, 10.5, `${bg(q.n)}, ${eur(r2(q.v))} de ventes. Frais de carte compris.`, 'R', M); P.r(400, y, 12, '1'); P.r(476, y, 12, eur(r2(q.c))); P.r(551, y, 12, eur(r2(q.c))); y += 32; P.line(y); y += 22; });
-      const T = (a, b, f = 'R', z = 12) => { P.t(330, y, z, a, f); P.r(551, y, z, b, f); y += z + 9; }; T('Total HT', eur(com)); P.t(330, y, 10.5, 'TVA non applicable, art. 293 B du CGI', 'R', M); y += 18; P.box(306, y - 4, 245, 40, K, 14); P.t(322, y + 21, 13, 'Total à payer', 'B', '.984 .992 .965'); P.r(536, y + 23, 19, eur(com), 'T', '.984 .992 .965'); y += 66;
-      P.box(44, y, 507, 56, PK, 18); P.t(62, y + 24, 13, d.open ? 'Rien à payer de ton côté.' : 'Déjà payée, tu n\'as rien à faire.', 'B'); P.t(62, y + 41, 11, `${d.open ? 'Elle sera retenue' : 'Retenue'} sur ton virement du ${first(day(d.pay))}.`); y += 88;
-      y = P.p(44, y, 9.5, `Règlement : ${first(day(d.pay))}, par retenue sur les ventes encaissées. Escompte pour paiement anticipé : néant.`, 507, 'R', M); y = P.p(44, y, 9.5, 'En cas de retard : pénalités au taux annuel de trois fois l\'intérêt légal, exigibles sans rappel, et indemnité forfaitaire de 40\u00a0€ pour frais de recouvrement.', 507, 'R', M);
-      if (draft) P.p(44, y + 8, 9.5, 'Ceci est un modèle : le paiement est simulé pendant la phase de test. La vraie facture portera un numéro définitif et l\'identité complète de l\'entreprise.', 507, 'B');
+      let y = 322; P.t(44, y, 22, 'Ce qu\'il te reste', 'T'); y += 30; const paye = first(day(d.pay));
+      const G = new Map(); rows.forEach(r => { const q = G.get(r.rate) || {v:0, c:0}; q.v += r.amount; q.c += r.com; G.set(r.rate, q); }); const taux = [...G].sort((a, b) => b[0] - a[0]);
+      const L = (a, b, c, f = 'R') => { P.t(44, y, 12.5, a, f); if (b) P.t(258, y, 10.5, b, 'R', M); P.r(551, y, 12.5, c, f); y += 11; P.line(y); y += 19; };
+      L('Tu as vendu', bg(bags), eur(vol), 'B'); taux.forEach(([t, q]) => L('Commission Hopdurab, ' + pct(t), taux.length > 1 ? `sur ${eur(r2(q.v))}` : '', '− ' + eur(r2(q.c)))); if (!taux.length) L('Commission Hopdurab', '', eur(0));
+      L('Frais de carte et de virement', 'compris dans la commission', eur(0)); L('TVA sur la commission', 'non applicable, art. 293 B du CGI', eur(0));
+      P.box(44, y - 6, 507, 60, K, 18); P.t(62, y + 30, 16, 'Il te reste', 'B', '.984 .992 .965'); P.r(533, y + 34, 28, eur(net), 'T', '.984 .992 .965'); y += 74;
+      P.t(44, y, 11, d.open ? `Ce sera viré en une fois, le ${paye}.` : `Viré sur ton compte le ${paye}. Tu n'as rien à payer.`, 'B'); y += 24;
+      y = P.p(44, y, 10, `Tes impôts à toi ne sont pas enlevés ici : la TVA sur tes ventes et tes cotisations, si tu en paies. En général, c'est le total de tes ventes (${eur(vol)}) qui se déclare, pas ce qu'il te reste. Ton comptable te le confirmera.`, 507, 'R', M) + 8;
+      /* La facture elle-même : ces mentions sont obligatoires */
+      const n = Math.max(1, taux.length), H = 54 + n * 17; P.box(44, y, 507, H, GR, 16); let z = y + 20; P.t(60, z, 9.5, 'Pour la comptabilité : facture de commission', 'B'); P.r(400, z, 9, 'Quantité', 'R', M); P.r(468, z, 9, 'Prix HT', 'R', M); P.r(535, z, 9, 'Total HT', 'R', M); z += 18;
+      (taux.length ? taux : [[0, {v:0, c:0}]]).forEach(([t, q]) => { P.t(60, z, 10, `Prestation de services, ${pct(t)} de ${eur(r2(q.v))}`); P.r(400, z, 10, '1'); P.r(468, z, 10, eur(r2(q.c))); P.r(535, z, 10, eur(r2(q.c))); z += 17; });
+      P.t(60, z + 4, 9.5, 'TVA non applicable, art. 293 B du CGI', 'R', M); P.r(535, z + 4, 10.5, `Total ${eur(com)}, déjà réglé`, 'B'); y += H + 16;
+      y = P.p(44, y, 8.5, `Règlement le ${paye}, par retenue sur les ventes encaissées. Escompte pour paiement anticipé : néant. En cas de retard : pénalités au taux annuel de trois fois l'intérêt légal, exigibles sans rappel, et indemnité forfaitaire de 40\u00a0€ pour frais de recouvrement.`, 507, 'R', M);
+      if (draft) P.p(44, y + 4, 8.5, 'Ceci est un modèle : le paiement est simulé pendant la phase de test. La vraie facture portera un numéro définitif et l\'identité complète de l\'entreprise.', 507, 'B');
       foot(P, `Hopdurab, facture de commission, ${mois}`); }
 
     /* 3. Le détail */
