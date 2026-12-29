@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+// L'app ouvre le site en plein écran avec Chrome : elle se met à jour toute seule. Ne change versionCode que si ce dossier change.
+android {
+  namespace 'fr.hopdurab.app'
+  compileSdk 35
+  defaultConfig { applicationId 'fr.hopdurab.app'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+  buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  lint { checkReleaseBuilds false }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
