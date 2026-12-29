@@ -270,7 +270,7 @@ async def tel(b, errs):
     ck('un panier visible sans défiler', await E("$('.o').getBoundingClientRect().bottom<innerHeight+40"))
     await g.click('.fpf'); await W(400); ck('volet ouvert', await E("$('#fsh').matches(':popover-open')")); await g.fill('#fq', 'pizza'); await W(200); ck('compte dans le volet', "l'offre" in await g.inner_text('#fsn')); await g.click('#fsn'); await W(300)
     ck('filtre gardé', await g.locator('.o').count() == 1 and 'pizza' in await g.inner_text('#fpl')); await g.click('[data-map1]'); await W(300); ck('carte', await g.locator('#omap').is_visible() and not await g.locator('#list').is_visible()); await g.click('[data-map1]'); await W(300)
-    await g.click('.o [data-offer]'); await W(300); await g.click('[data-book]'); await W(700); ck('ticket imprimé', await g.locator('.prt .code').count()); await g.keyboard.press('Escape')
+    await g.click('.o [data-offer]'); await W(300); await g.click('[data-book]'); await W(700); ck('ticket livré', await g.locator('.tkt .code').count()); await W(3300); ck('ticket posé, QR visible', await E("(()=>{const k=document.querySelector('.tkt-k'),r=k.getBoundingClientRect(),d=document.querySelector('#dlg').getBoundingClientRect();return !k.style.transform&&r.left>=d.left&&r.right<=d.right+1&&getComputedStyle(document.querySelector('.tkt ~ .b')).opacity==='1'})()")); await g.keyboard.press('Escape')
     await g.click('#tabs a[href="#/compte/eco"]'); await W(600); ck('potager', await g.locator('.jcard .pg').count() == await E('impact().n'))
     await g.click('[data-impact]')
     await g.wait_for_selector('#dlg img.imp'); await W(300); ck('image du potager', await g.locator('#dlg img.imp').count()); await g.keyboard.press('Escape')

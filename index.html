@@ -726,8 +726,8 @@ button:hover,.card:hover{filter:brightness(.97)}
 /* 4.9 : titres ronds, mascotte, accueil */
 h1,h2,h3,.rnd,.saved strong,.level .lv,.big,.tk-code,.stat strong,.title{font-family:var(--t);font-weight:700;letter-spacing:-.02em}
 .empty .crt{width:160px;height:136px;margin:0 auto 14px;display:grid}
-#sheet .prt{margin:0 0 14px}#sheet .prp{text-align:center}#sheet .prp .big{color:#163c31;background:none;margin:8px 0}#sheet .prp .qr{margin:8px auto 0;max-width:100%;white-space:normal}
-.sheet .prp{background:#ffffff}#hsub,.sheet h2,.shead h2{font-family:var(--t);font-weight:700!important}.potc{margin-top:14px;border-radius:28px;overflow:hidden;background:#a4c979;color:#163c31;margin-bottom:14px}.potc .ptg{width:150%;margin-inline-start:-50%}.potc p{margin:0;padding:10px 20px 18px;font-weight:600}.potc b{font:700 22px/1.2 var(--t);display:block;margin-bottom:4px}
+#sheetBody .shead:has(~.tkt) h2{text-align:center;padding-inline-start:44px;font-size:34px!important;font-weight:700}
+#hsub,.sheet h2,.shead h2{font-family:var(--t);font-weight:700!important}.potc{margin-top:14px;border-radius:28px;overflow:hidden;background:#a4c979;color:#163c31;margin-bottom:14px}.potc .ptg{width:150%;margin-inline-start:-50%}.potc p{margin:0;padding:10px 20px 18px;font-weight:600}.potc b{font:700 22px/1.2 var(--t);display:block;margin-bottom:4px}
 #auth:has(.wel){padding:0}#auth:has(.wel) .authin{padding:0;max-width:520px}.wel{min-height:100dvh;display:flex;flex-direction:column}.wels{position:relative;flex:1 1 300px;min-height:280px;max-height:460px;background:#deeac5;border-radius:0 0 48px 48px;overflow:hidden;display:grid;place-items:end center}.wels>.crt{width:min(54vw,230px);height:auto;aspect-ratio:1;margin-bottom:26px;position:relative;z-index:1}.wels::after{content:'';position:absolute;inset:auto -14% -96px;height:170px;border-radius:50%;background:#cbdda9}.wels .fd{position:absolute;width:clamp(74px,21vw,104px)}.wels .fd svg{width:100%;display:block}.welt{padding:26px 22px calc(18px + env(safe-area-inset-bottom,0px));text-align:center}.welt h1{font-size:40px;line-height:1.02;margin:0}.welt .sub{margin:10px auto 22px;max-width:30ch;font-size:17px}
 @media(prefers-reduced-motion:no-preference){.wels .fd{animation:fd 4s ease-in-out infinite}.wels .fd:nth-of-type(2n){animation-delay:-2s}@keyframes fd{50%{transform:translateY(-10px) rotate(5deg)}}}
 
@@ -1058,7 +1058,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '7.5';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '7.6';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1721,7 +1721,7 @@ const EN = {
   "Réponse du commerce":"Reply from the shop",
   "Pas encore d'avis pour ce commerce.":"No reviews for this shop yet.",
   "Les avis arrivent après chaque retrait validé.":"Reviews come in after each confirmed pickup.",
-  "QR code indisponible sans connexion : donne le code ci-dessus.":"QR code unavailable offline: give the code instead.",
+  "QR code indisponible sans connexion : donne le code.":"QR code unavailable offline: give the code instead.",
   "Ce QR code n'est pas un code Hopdurab.":"This QR code is not a Hopdurab code.",
   "Préparation de la caméra…":"Starting the camera…",
   "Le scanner a besoin d'une connexion internet la première fois. Tape le code à la place.":"The scanner needs the internet the first time. Type the code instead.",
@@ -3196,16 +3196,15 @@ function drawSheet() {
   if (ui.sm === 'booked') {
     const r = ui.booked, sh = shopOf(r.shopId);
     const G = groupOf(r), many = myStops().length > 1;
-    B.innerHTML = `${head('')}
-      <h2 style="text-align:center;font-size:34px;margin:0 0 2px">C'est réservé</h2>
-      ${CAROTTE.ticket(`<p class="meta" style="text-align:center;margin:0">${sh.name ? esc(sh.name) : ''} · retrait ${hm(r.from)}–${hm(r.to)}</p>
-      ${G.length > 1 ? `<p class="meta" style="text-align:center;margin:4px 0 0">${G.map(x => `<span>${x.qty} × ${esc(x.title)}</span>`).join(' · ')}</p>` : ''}
-      <div class="big">${esc(r.code)}</div>
-      <div class="qr" id="sheetQr"></div>`)}
+    /* Déjà à l'écran : on ne le redessine pas, l'animation ne repart pas */
+    if (B.querySelector('.tkt') && B.querySelector('.tkt').dataset.r === r.id) return;
+    B.innerHTML = `${head('C\'est réservé')}
+      ${CAROTTE.ticket({head:G.map(x => `<b>${x.qty > 1 ? x.qty + ' × ' : ''}${esc(x.title)}</b>`).join('') + `<span>${esc(sh.name || '')}</span><span>${esc(sh.addr || '')}</span>`, when:`${hm(r.from)} – ${hm(r.to)}`, art:art(sh.cat), tint:(CATS[sh.cat] || CATS.autre).c, body:`<div class="qr" id="sheetQr"></div><span class="code">${esc(r.code)}</span>`})}
       <div class="note">${ICON.lock}<span><b style="color:var(--ink)">${eur(sumOf(G).pay.amount)} bloqués</b> avec ${METHODS[r.pay.method].l}. Ils seront prélevés quand le commerçant scannera ton QR code. Annulation gratuite jusqu'à ${hm(r.from)}.</span></div>
       <div class="row"><button class="btn sec sm" data-x="ics" data-v="${esc(r.id)}">${CAL}Calendrier</button><button class="btn sec sm" data-go="res">Mes réservations</button><button class="btn sec sm" data-close>Continuer</button></div>
       <div class="cta">${many ? '<p class="meta" style="margin:0 0 8px;text-align:center">Tu as plusieurs retraits : le GPS passe par tous, dans l\'ordre le plus rapide.</p>' : ''}${goBtn('full')}</div>`;
-    CAROTTE.vibre();
+    const tk = B.querySelector('.tkt'), vu = ui.livre === r.id; tk.dataset.r = r.id; ui.livre = r.id;
+    CAROTTE.livre(tk, [B.querySelector('.shead h2'), ...B.querySelectorAll('.tkt ~ *')], {still:vu});
     renderQR($('#sheetQr'), r.code, 6);
     return;
   }
@@ -3294,7 +3293,7 @@ async function renderQR(el, code, cell) {
     await lib(LIB.qrgen);
     const q = window.qrcode(0, 'M'); q.addData('VOISIDROP:' + code); q.make();
     el.innerHTML = QRC[key] = q.createSvgTag(cell || 6, 2);
-  } catch (e) { el.innerHTML = '<p class="meta" style="margin:12px;color:#555">QR code indisponible sans connexion : donne le code ci-dessus.</p>'; }
+  } catch (e) { el.innerHTML = '<p class="meta" style="margin:12px;color:#555">QR code indisponible sans connexion : donne le code.</p>'; }
 }
 function openQrBig(id) {
   const r = S.res.find(x => x.id === id); if (!r) return;

@@ -81,7 +81,7 @@
 /* 4.9 : titres ronds, menu du bas, volet de recherche, comptoir, Pro */
 h1,h2,h3,.num,.o b.t,.price,.code,.rst b,.big,.o .pr b{font-family:var(--t)}h1,h2,.num{font-weight:700;letter-spacing:-.022em}h1{line-height:1}h2{line-height:1.1}.verger h1{font-weight:700;letter-spacing:-.03em;line-height:.95}h3{font-weight:700;letter-spacing:-.01em}.num,.kp .num,.goal .num,.bil .num,.calc .num,.sim .num,.prix .num,.sellp .num{letter-spacing:-.025em;line-height:1.05}.o b.t{font-weight:700;line-height:1.15}.code{font-weight:700}
 .empty>.crt{width:170px;height:150px;margin-bottom:12px}
-.okh{font-size:38px!important;text-align:center;padding-inline:44px!important}.prp .tk{background:none;padding:0;display:grid;justify-items:center;text-align:center;gap:16px}.prp .tk .stack{justify-items:center}.prp .tk .qr{width:200px;height:200px}.prp .tk .code{font-size:52px}.prp .row{justify-content:center}.prp .cd i{margin-inline:auto}
+.side .tka{justify-content:center}.okh{font-size:38px!important;text-align:center;padding-inline:44px!important}
 /* Potager */
 .pot{background:#a4c979;border-radius:40px;overflow:hidden;margin-bottom:16px;color:#163c31}.potx{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap;padding:8px 32px 30px}.potx>div{flex:1 1 320px}.potx p{margin-top:6px;max-width:62ch}.potx .b{background:#163c31;color:#fff8ea}
 /* Offres : volet de recherche. Sur grand écran, il reste posé dans la page. */

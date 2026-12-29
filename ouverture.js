@@ -69,6 +69,17 @@ if (t < 11) { /* l'entrée : la même foulée que la suivante, et la vitesse dé
       g.fillStyle = G; g.fill(S.body); g.fillStyle = g.strokeStyle = O; g.fill(S.rim); g.lineWidth = 3; g.stroke(S.rim); g.restore();
     };
   }
+  /* Le panier seul, pour les autres animations : x au milieu, y sous les pieds, k sa taille */
+  function basket(g, x, y, k, {ink = '#163c31', a1 = 0, a2 = 0, phi = 0, sx = 1, sy = 1, lines = 0, food = null} = {}) {
+    g.save(); g.translate(x, y); g.rotate(phi); g.scale(k * sx, k * sy); g.translate(-CX, -1133); g.fillStyle = ink;
+    const leg = (p, h, a) => { g.save(); g.translate(h[0], h[1]); g.rotate(a); g.translate(-h[0], -h[1]); g.fill(p); g.restore(); };
+    leg(S.back, D.hb, a1); leg(S.front, D.hf, a2);
+    if (food) { const [x0, y0, x1, y1] = D.fb; g.drawImage(food, x0, y0, x1 - x0, y1 - y0); g.fillStyle = ink; }
+    g.fill(S.body); g.fillStyle = g.strokeStyle = O; g.fill(S.rim); g.lineWidth = 3; g.stroke(S.rim);
+    if (lines > 0) { g.globalAlpha = lines; g.fill(S.l1); g.fill(S.l2); } g.restore();
+  }
+  /* Sa foulée à la seconde s : jambes, penché, hauteur, écrasement */
+  const stride = s => { const v = at(16 + (s * 60 % 21.8 + 21.8) % 21.8); return {a1:v[6], a2:v[7], phi:-v[2] * .8, dy:v[1] - 664, sq:v[4] / KS}; };
   let food = null; const getFood = () => food || (food = new Promise(ok => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => { food = null; ok(null); }; i.src = base + 'img/produits.webp'; }));
 
   /* Joue l'ouverture dans box. from : autre que 0, c'est un retour dans l'app, on ne montre que la fin. */
@@ -99,5 +110,5 @@ if (t < 11) { /* l'entrée : la même foulée que la suivante, et la vitesse dé
     getFood().then(i => { o.food = i; }); ready.then(() => { if (!over && !left) raf = requestAnimationFrame(tick); });
     return {quit, skip};
   }
-  return {play, scene, pose, getFood, BACK};
+  return {play, scene, pose, basket, stride, isDark, getFood, BACK};
 })();
