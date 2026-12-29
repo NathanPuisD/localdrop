@@ -290,4 +290,39 @@ do $$ declare r jsonb; q jsonb; a uuid := '00000000-0000-0000-0000-0000000000d1'
   perform set_config('t.uid', a::text, false); q := public.vd_reach(); assert (q ->> 'client')::int = 1 and (q ->> 'merchant')::int = 1, 'téléphones comptés : ' || q::text;
   update vd.users set g = '{"no":["h"]}' where id = c; q := public.vd_reach(); assert (q ->> 'client')::int = 0, 'notifications coupées mais comptées';
 end $$;
+-- 6.9 : un administrateur a son commerce, mais n'y fait aucune action d'administration
+do $$ declare r jsonb; q jsonb; a uuid := '00000000-0000-0000-0000-0000000000d1'; m uuid := '00000000-0000-0000-0000-0000000000d2'; c uuid := '00000000-0000-0000-0000-0000000000d3'; e uuid := '00000000-0000-0000-0000-0000000000f1'; b uuid := '00000000-0000-0000-0000-0000000000f2'; j text := vd.today(); mo text := to_char(vd.loc() - interval '2 months', 'YYYY-MM'); refus text := 'Tu fais partie de ce commerce%'; o jsonb; begin
+  insert into auth.users (id, email, raw_user_meta_data) values (b, 'second@x.fr', '{"name":"Second"}'); perform set_config('t.sid', '', false);
+  perform set_config('t.uid', b::text, false); perform vd.me(); perform set_config('t.uid', a::text, false);
+  r := pg_temp.fait('{"o":"adm_team","email":"second@x.fr","team":"owner"}'); assert r = '[]', r::text;
+  -- Il demande son commerce, mais ne peut pas le valider lui-même
+  r := pg_temp.fait('{"o":"shop_new","id":"chef0001","p":{"name":"Chez Chef","addr":"9 rue Haute, 83390 Cuers","cat":"boul","siret":"12345678901234","ibanEnd":"4821","lat":43.2,"lng":6.0}}'); assert r = '[]', 'un admin ne peut pas créer de commerce : ' || r::text;
+  r := pg_temp.fait('{"o":"adm_shop","id":"chef0001","status":"active"}'); assert r #>> '{0,msg}' like refus, 'il valide son propre commerce : ' || r::text;
+  perform set_config('t.uid', b::text, false); r := pg_temp.fait('{"o":"adm_shop","id":"chef0001","status":"active"}'); assert r = '[]', 'un autre admin ne peut pas valider : ' || r::text;
+  assert (select role from vd.users where id = a) = 'admin', 'il perd ses droits en devenant commerçant';
+  -- Il s'en sert comme un commerçant
+  perform set_config('t.uid', a::text, false);
+  r := pg_temp.fait('{"o":"shop_set","id":"chef0001","p":{"note":"Sonner"}}'); assert r = '[]', r::text; r := pg_temp.fait('{"o":"pro","on":true}'); assert r = '[]', r::text;
+  r := pg_temp.fait('{"o":"shop_set","id":"u1","p":{"note":"x"}}'); assert r #>> '{0,msg}' like 'Ce commerce n%', 'il agit en patron chez un autre : ' || r::text;
+  insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, created) values ('cho1', 'chef0001', 'boul', 'Pain', '', 6, 3, 9, 9, j, '00:00', '23:59', '[]', '[]', 1);
+  insert into vd.bookings (id, offer_id, shop_id, user_id, title, qty, price, old, code, day, t_from, t_to, status, created, done_at, com, amount, pay, method) values
+    ('chres001', 'cho1', 'chef0001', c, 'Pain', 1, 3, 6, 'CHFA', j, '00:00', '23:59', 'pending', vd.ms(), null, .2, 3, 'authorized', 'card'), ('chres002', 'cho1', 'chef0001', c, 'Pain', 1, 3, 6, 'CHFB', j, '00:00', '23:59', 'done', vd.ms(), vd.ms(), .2, 3, 'captured', 'card'), ('chres003', 'cho1', 'chef0001', c, 'Pain', 1, 10, 20, 'CHFC', mo || '-10', '10:00', '11:00', 'done', 1, 2, .2, 10, 'captured', 'card');
+  insert into vd.reviews (id, shop_id, user_id, res_id, stars, tags, txt, name, at) values ('chavis01', 'chef0001', c, 'chres002', 1, '[]', 'Bof', 'Zoé', vd.ms()); insert into vd.issues (id, res_id, shop_id, user_id, reason, txt, at) values ('chpb0001', 'chres002', 'chef0001', c, 'bad', 'x', vd.ms());
+  -- Aucune action d'administration, quelle qu'elle soit
+  for o in select value from jsonb_array_elements('[{"o":"adm_shop","id":"chef0001","status":"suspended"},{"o":"adm_shop_edit","id":"chef0001","p":{"name":"X"}},{"o":"adm_boost","id":"chef0001","on":true},{"o":"adm_offer_del","id":"cho1"},{"o":"adm_void","id":"chres001"},{"o":"adm_refund","id":"chres002"},{"o":"adm_issue","id":"chpb0001","ok":false},{"o":"adm_review","id":"chavis01","hidden":true}]') loop
+    r := pg_temp.fait(o); assert r #>> '{0,msg}' like refus, 'action admin sur son commerce : ' || o::text || ' ' || r::text; end loop;
+  begin perform public.vd_pay('chef0001', mo); assert false, 'il se verse son argent'; exception when raise_exception then assert sqlerrm like refus, sqlerrm; end;
+  assert not (select gone from vd.offers where id = 'cho1') and not (select hidden from vd.reviews where id = 'chavis01') and (select pay from vd.bookings where id = 'chres002') = 'captured', 'refusé mais fait quand même';
+  -- Employé : même règle, et ni son patron ni ses collègues
+  insert into auth.users (id, email, raw_user_meta_data) values (e, 'employe@x.fr', '{"name":"Emp"}'); perform set_config('t.uid', e::text, false); perform vd.me(); update vd.users set role = 'admin', team = 'owner' where id = e; insert into vd.staff (user_id, shop_id, at) values (e, 'u1', 1);
+  r := pg_temp.fait('{"o":"adm_shop","id":"u1","status":"suspended"}'); assert r #>> '{0,msg}' like refus, 'un employé suspend son commerce : ' || r::text;
+  r := pg_temp.fait(jsonb_build_object('o', 'adm_user', 'id', m, 'status', 'suspended')); assert r #>> '{0,msg}' like refus, 'un employé suspend son patron : ' || r::text;
+  r := pg_temp.fait(jsonb_build_object('o', 'adm_user', 'id', c, 'status', 'active')); assert r = '[]', 'il ne gère plus les autres : ' || r::text;
+  -- Un autre membre de l'équipe s'en occupe, et une connexion ancienne garde le commerce sans l'administration
+  perform set_config('t.uid', b::text, false); r := pg_temp.fait('{"o":"adm_issue","id":"chpb0001","ok":true}'); assert r = '[]', r::text; q := public.vd_pay('chef0001', mo); assert (q ->> 'net')::numeric = 8, q::text;
+  perform set_config('t.uid', a::text, false); perform set_config('t.sid', '20000000-0000-0000-0000-0000000000d9', false); q := public.vd_pull(); assert not (q ->> 'sure')::boolean and q -> 'res' @> '[{"id":"chres001"}]' and q -> 'users' @> jsonb_build_array(jsonb_build_object('id', c, 'email', '')), 'son commerce ou les prénoms de ses clients manquent';
+  r := pg_temp.fait('{"o":"done","id":"chres001"}'); assert r = '[]', 'il ne peut pas remettre un panier : ' || r::text; perform set_config('t.sid', '', false);
+  -- Retiré de l'équipe, il garde son commerce
+  perform set_config('t.uid', b::text, false); r := pg_temp.fait('{"o":"adm_team","email":"chef@x.fr","team":"none"}'); assert r = '[]' and (select role from vd.users where id = a) = 'merchant', 'retiré de l''équipe : ' || r::text;
+end $$;
 select 'BASE OK';

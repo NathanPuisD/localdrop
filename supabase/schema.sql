@@ -242,6 +242,9 @@ create or replace function vd.sure() returns boolean language sql stable securit
 -- Le commerce de cette personne, ou celui où elle travaille : elle n'y achète pas et ne le note pas
 create or replace function vd.inshop(uid uuid, sid text) returns boolean language sql stable as $$
   select exists (select 1 from vd.shops where id = sid and owner = uid) or exists (select 1 from vd.staff where shop_id = sid and user_id = uid) $$;
+-- 6.9 : un membre de l'équipe peut avoir un commerce ou y travailler, mais il n'y fait aucune action d'administration
+create or replace function vd.not_mine(u vd.users, sid text) returns void language plpgsql stable as $$
+begin if vd.inshop(u.id, sid) then raise exception 'Tu fais partie de ce commerce : une autre personne de l''équipe doit s''en occuper.'; end if; end $$;
 create or replace function vd.can(u vd.users, what text) returns boolean language sql stable as $$
   select coalesce(u.role = 'admin' and u.status = 'active' and vd.sure() and case u.team
     when 'owner' then true
@@ -570,7 +573,7 @@ begin
     delete from vd.subs y where y.user_id = u.id and y.endpoint not in (select g.endpoint from vd.subs g where g.user_id = u.id order by g.at desc limit 8); return;
   elsif k = 'push_off' then delete from vd.subs y where y.endpoint = p ->> 'endpoint' and y.user_id = u.id; return;
   -- Fiche corrigée après une remarque de l'équipe : elle repart en vérification
-  elsif k = 'shop_fix' and u.role in ('client', 'merchant') then
+  elsif k = 'shop_fix' then
     select * into s from vd.shops where id = i and owner = u.id and status = 'fix';
     if not found then raise exception 'Cette fiche n''attend pas de correction.'; end if;
     if coalesce(p ->> 'siret', '') !~ '^[0-9]{14}$' then raise exception 'Le SIRET doit faire 14 chiffres.'; end if;
@@ -578,7 +581,7 @@ begin
     update vd.shops set siret = p ->> 'siret', iban_end = coalesce(nullif(vd.txt(p, 'ibanEnd', 4), ''), iban_end), status = 'pending', why = '' where id = i;
     perform vd.say(u, 'Fiche corrigée : ' || s.name, i); return;
   -- Demande d'espace commerçant : ouverte à tout compte, invisible des clients tant que l'équipe n'a pas validé
-  elsif k = 'shop_new' and u.role in ('client', 'merchant') then
+  elsif k = 'shop_new' then
     if exists (select 1 from vd.shops where id = i and owner = u.id) then return; end if;
     if u.role = 'client' and exists (select 1 from vd.shops where owner = u.id and status <> 'refused') then raise exception 'Ta demande est déjà en cours de vérification.'; end if;
     if (select count(*) from vd.shops where owner = u.id) >= (case when u.role = 'client' then 4 else 10 end) then raise exception 'Nombre de commerces maximum atteint.'; end if;
@@ -689,8 +692,8 @@ begin
       else delete from vd.waits where offer_id = i and user_id = u.id; end if; return;
     end if;
 
-  -- ===== Commerçant =====
-  elsif u.role = 'merchant' then
+  -- ===== Commerçant, ou membre de l'équipe Hopdurab dans son propre commerce =====
+  elsif u.role = 'merchant' or (u.role = 'admin' and k not like 'adm%') then
     -- Hopdurab Pro : 30 jours offerts une seule fois, puis de mois en mois. Une seule formule pour toutes les boutiques du compte.
     if k = 'pro' then
       if (o ->> 'on')::boolean then
@@ -858,13 +861,15 @@ begin
     if k in ('adm_shop', 'adm_shop_edit', 'adm_offer_del', 'adm_boost') then
       if not vd.can(u, 'shops') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
       if k = 'adm_offer_del' then
-        update vd.offers set gone = true where id = i returning * into f;
+        select * into f from vd.offers where id = i;
         if not found then raise exception 'Offre introuvable.'; end if;
+        perform vd.not_mine(u, f.shop_id); update vd.offers set gone = true where id = i;
         perform vd.say(u, 'Offre retirée : ' || f.title, f.shop_id);
         perform vd.notify((select owner from vd.shops where id = f.shop_id), 'Hopdurab a retiré ton offre : ' || f.title); return;
       end if;
       select * into s from vd.shops where id = i;
       if not found then raise exception 'Commerce introuvable.'; end if;
+      perform vd.not_mine(u, i);
       if k = 'adm_shop_edit' then perform vd.shop_patch(i, p); perform vd.say(u, 'Fiche modifiée : ' || s.name, i); return; end if;
       if k = 'adm_boost' then update vd.shops set boost = (o ->> 'on')::boolean, boost_until = null where id = i;
         perform vd.say(u, 'Boost ' || case when (o ->> 'on')::boolean then 'activé' else 'arrêté' end || ' : ' || s.name, i); return; end if;
@@ -883,6 +888,7 @@ begin
       select * into x from vd.users where id::text = i;
       if not found then raise exception 'Compte introuvable.'; end if;
       if x.role = 'admin' then raise exception 'Un membre de l''équipe se gère dans Sécurité.'; end if;
+      perform vd.not_mine(u, z.id) from vd.shops z where vd.inshop(x.id, z.id); -- ni son patron, ni ses employés
       update vd.users set status = case when o ->> 'status' = 'suspended' then 'suspended' else 'active' end where id = x.id;
       perform vd.say(u, case when o ->> 'status' = 'suspended' then 'Compte suspendu : ' else 'Compte réactivé : ' end || x.email, i); return;
     elsif k in ('adm_refund', 'adm_void') then
@@ -890,6 +896,7 @@ begin
       select * into b from vd.bookings where id = i;
       if not found then raise exception 'Réservation introuvable.'; end if;
       if b.user_id = u.id then raise exception 'Tu ne peux pas rembourser ta propre commande. Demande à un autre membre de l''équipe.'; end if;
+      perform vd.not_mine(u, b.shop_id);
       if b.pay in ('refunded', 'released') then return; end if;
       if exists (select 1 from vd.issues where res_id = i and status = 'open') then
         perform vd.decide(u, (select id from vd.issues where res_id = i), true, 'admin', ''); return; end if;
@@ -901,6 +908,8 @@ begin
     elsif k in ('adm_review', 'adm_issue') then
       if not vd.can(u, 'reviews') then raise exception 'Ton rôle ne permet pas cette action.'; end if;
       if k = 'adm_issue' and exists (select 1 from vd.issues where id = i and user_id = u.id) then raise exception 'Tu ne peux pas décider de ton propre problème. Demande à un autre membre de l''équipe.'; end if;
+      perform vd.not_mine(u, y.shop_id) from vd.issues y where k = 'adm_issue' and y.id = i;
+      perform vd.not_mine(u, y.shop_id) from vd.reviews y where k = 'adm_review' and y.id = i;
       if k = 'adm_issue' then perform vd.decide(u, i, (o ->> 'ok')::boolean, 'admin', o ->> 'answer'); return; end if;
       update vd.reviews set hidden = (o ->> 'hidden')::boolean, reported = false, kept = not (o ->> 'hidden')::boolean where id = i returning * into v;
       if not found then raise exception 'Avis introuvable.'; end if;
@@ -927,10 +936,9 @@ begin
       if x.id = u.id then raise exception 'Tu ne peux pas changer tes propres droits.'; end if;
       if o ->> 'team' = 'none' then
         if x.role <> 'admin' then return; end if;
-        update vd.users set role = 'client', team = null where id = x.id;
+        update vd.users set team = null, role = case when exists (select 1 from vd.shops z where vd.inshop(x.id, z.id) and z.status in ('active', 'suspended')) then 'merchant' else 'client' end where id = x.id;
       else
         if o ->> 'team' not in ('owner', 'manager', 'support', 'reader') then raise exception 'Rôle inconnu.'; end if;
-        if exists (select 1 from vd.shops where owner = x.id) then raise exception 'Ce compte possède un commerce : utilise un autre e-mail.'; end if;
         update vd.users set role = 'admin', team = o ->> 'team' where id = x.id;
       end if;
       perform vd.say(u, 'Équipe : ' || x.email || ' → ' || case o ->> 'team' when 'owner' then 'propriétaire' when 'manager' then 'gestionnaire' when 'support' then 'support' when 'reader' then 'lecture seule' else 'retiré' end, x.id::text); return;
@@ -990,7 +998,7 @@ begin
       when adm then jsonb_build_object('id', x.id, 'role', x.role, 'team', x.team, 'name', x.name, 'email', case when u.team = 'reader' then '' else x.email end, 'providers', '["email"]'::jsonb, 'verified', true, 'status', x.status,
         'quarter', x.quarter, 'credit', x.credit, 'created', x.created, 'seen', x.seen, 'pro', case when x.pro_since is not null then jsonb_build_object('on', x.pro_on, 'until', x.pro_until, 'paid', x.pro_paid) end, 'shopIds', (select coalesce(jsonb_agg(id), '[]'::jsonb) from vd.shops where owner = x.id))
       else jsonb_build_object('id', x.id, 'role', x.role, 'name', x.name, 'email', '', 'providers', '["email"]'::jsonb) end), '[]'::jsonb)
-    from vd.users x where x.id = u.id or adm or (u.role = 'merchant' and exists (select 1 from vd.bookings b where b.user_id = x.id and (b.shop_id = any (mine) and b.day >= since or b.shop_id = any (tm) and b.day = d)))));
+    from vd.users x where x.id = u.id or adm or (u.role <> 'client' and exists (select 1 from vd.bookings b where b.user_id = x.id and (b.shop_id = any (mine) and b.day >= since or b.shop_id = any (tm) and b.day = d)))));
   r := r || jsonb_build_object('shops', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'cat', s.cat, 'addr', s.addr, 'lat', s.lat, 'lng', s.lng, 'fixed', s.lat is not null,
         'hours', s.hours, 'win', s.win, 'note', s.note, 'vac', s.vac, 'close1', s.close1, 'boost', s.boost, 'boostUntil', s.boost_until, 'status', s.status, 'created', s.created, 'x', case when vd.ispro(s.owner) then s.x end)
       || case when adm or s.owner = u.id then jsonb_build_object('owner', s.owner, 'siret', s.siret, 'ibanEnd', s.iban_end, 'why', s.why) else '{}'::jsonb end
@@ -1094,7 +1102,6 @@ declare a record;
 begin
   select id, email, raw_user_meta_data ->> 'name' nom into a from auth.users where lower(email) = lower(btrim(mail));
   if not found then return 'Aucun compte avec cet e-mail : crée-le d''abord dans l''app.'; end if;
-  if exists (select 1 from vd.shops where owner = a.id) then return 'Ce compte possède un commerce : utilise un autre e-mail.'; end if;
   insert into vd.users (id, role, team, name, email, created, code) values (a.id, 'admin', 'owner', coalesce(nullif(a.nom, ''), 'Admin'), a.email, vd.ms(), vd.newcode(7))
   on conflict (id) do update set role = 'admin', team = 'owner', status = 'active';
   insert into vd.log (at, who, what, ref) values (vd.ms(), 'système', 'Équipe : ' || a.email || ' → propriétaire', a.id::text);
@@ -1479,7 +1486,7 @@ begin
   perform pg_advisory_xact_lock(620);
   select * into v from vd.payouts p where p.shop_id = vd_pay.shop and p.month = vd_pay.month; if found then return vd.payout_json(v, true); end if;
   if vd_pay.month >= left(vd.today(), 7) then raise exception 'Ce mois n''est pas fini : tu pourras verser à partir du 1er.'; end if;
-  select * into s from vd.shops where id = vd_pay.shop; if not found then raise exception 'Commerce introuvable.'; end if;
+  select * into s from vd.shops where id = vd_pay.shop; if not found then raise exception 'Commerce introuvable.'; end if; perform vd.not_mine(u, s.id);
   if s.iban_end = '' then raise exception '% n''a pas encore donné son IBAN.', s.name; end if;
   if exists (select 1 from vd.issues i join vd.bookings b on b.id = i.res_id where b.shop_id = s.id and left(b.day, 7) = vd_pay.month and i.status = 'open') then raise exception 'Un problème client de ce mois est encore ouvert chez %. Règle-le avant de verser.', s.name; end if;
   select coalesce(jsonb_agg(jsonb_build_object('date', b.day, 'code', b.code, 'title', b.title, 'qty', b.qty, 'amount', b.amount, 'rate', b.com) order by b.day, b.created, b.id), '[]'::jsonb), coalesce(sum(b.amount), 0), coalesce(sum(round(b.amount * b.com, 2)), 0)

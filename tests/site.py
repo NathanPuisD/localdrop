@@ -282,6 +282,25 @@ async def roles(b, errs):
         ck(f'site admin en {w} : lien visible', await g.locator(('#nav' if w > 900 else '#tabs') + ' a[href="../admin.html"]').is_visible()); await E("offerDlg(tonight()[0].id)"); await W(400); n = await E("D.res.filter(r=>r.userId==='d-cli').length"); await g.click('[data-book]'); await W(700)
         ck(f'site admin en {w} : achète', await E("D.res.filter(r=>r.userId==='d-cli').length") == n + 1); await g.context.close()
 
+async def double(b, errs):
+    """Un administrateur a aussi son commerce : il s'en sert, mais n'y fait aucune action d'administration"""
+    for w in (1366, 390):
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; nav = '#nav' if w > 900 else '#tabs'; await g.goto(B); await W(1200); await E("D.users.find(u=>u.id==='d-cli').role='admin';D.session='d-cli';keepDemo();location.hash='#/pro';paint(true)"); await W(500)
+        ck(f'double {w} : formulaire ouvert', await g.locator('form[data-f=ask]').is_visible()); await E("location.hash='#/'"); await W(400); ck(f'double {w} : bouton sur l\'accueil', await g.locator('.opc').is_visible())
+        await E("D.users.find(u=>u.id==='d-pro').role='admin';D.session='d-pro';keepDemo();location.hash='#/pro';paint(true)"); await W(500); ck(f'double {w} : bureau du commerce', await g.locator('.desk').is_visible())
+        await E("location.hash='#/offres'"); await W(400); ck(f'double {w} : les deux entrées', await g.locator(nav + ' a[href="#/pro"]').is_visible() and await g.locator(nav + ' a[href="../admin.html"]').is_visible() and await E("document.documentElement.scrollWidth<=innerWidth")); await g.screenshot(path=f'/tmp/dbs{w}.png'); await g.context.close()
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'admin.html'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(400)
+        await E("(()=>{const K='voisidrop.admin.demo',S=JSON.parse(localStorage[K]);S.shops.find(s=>s.id==='x0').owner='e-me';S.users.find(u=>u.id==='e-me').shopIds=['x0'];localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(400)
+        await g.goto(BASE + 'admin.html#shops'); await W(300); await g.fill('#tq', 'boulangerie du'); await W(200); await g.click('#tbl .li'); await W(400)
+        ck(f'double {w} : admin fermé sur son commerce', 'ton commerce' in await g.inner_text('#dp .note') and await g.locator('#dp [data-shop=suspended]').is_disabled() and await g.locator('#dp [data-boost]').is_disabled()); await g.screenshot(path=f'/tmp/dba{w}.png')
+        await E("document.querySelector('#dp [data-boost]').disabled=false"); await g.click('#dp [data-boost]'); await W(300); ck(f'double {w} : action forcée refusée', 'une autre personne' in await g.inner_text('#toast') and not await E("JSON.parse(localStorage.getItem('voisidrop.admin.demo')).shops.find(s=>s.id==='x0').boost"))
+        await g.context.close()
+    g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(6000)
+    await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session='u-admin';S.onboarded=1;S.users.find(u=>u.id==='u-admin').shopIds=['s1'];S.shops.find(s=>s.id==='s1').owner='u-admin';localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(6000)
+    if await g.locator('#onbSkip').is_visible(): await g.click('#onbSkip'); await W(400)
+    x = await E("[...document.querySelectorAll('nav [data-tab]')].filter(x=>!x.hidden).map(x=>x.dataset.tab).join()"); ck('double app : pages', x == 'client,res,pro,admin,me', x); await g.click('nav [data-tab=pro]'); await W(400); ck('double app : espace commerce', await g.locator('#proMain').is_visible())
+    await g.click('nav [data-tab=admin]'); await W(300); await g.fill('#admP', 'admin1234'); await g.click('#admF button'); await W(500); await g.locator('[data-adm=suspend][data-id=s1]').click(); await W(300); ck('double app : suspension refusée', await E("(JSON.parse(localStorage['localdrop.v1']).shops.find(s=>s.id==='s1').status||'active')==='active'")); await g.context.close()
+
 async def simple(b, errs):
     """L'app en pages courtes : chaque page tient, chaque ligne ouvre sa page et le retour ramène au bon endroit, dans toutes les langues"""
     g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(6000)
@@ -339,7 +358,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, frais, robot, google, virements, admin, pages, tel, jardin, roles, simple, gestes, app):
+        for f in (client, pro, frais, robot, google, virements, admin, pages, tel, jardin, roles, double, simple, gestes, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

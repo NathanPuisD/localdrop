@@ -1051,7 +1051,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '6.8';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '6.9';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -2889,7 +2889,7 @@ function renderMe() {
 
 function renderPro() {
   const u = me();
-  if (!u || u.role !== 'merchant') return;
+  if (!trader(u)) return;
   const myShops = S.shops.filter(s => (u.shopIds || []).includes(s.id));
   const isNew = ui.newShop || !myShops.length;
   $('#proMain').hidden = isNew; $('#proNew').hidden = !isNew;
@@ -3027,10 +3027,12 @@ const HEADS = {
   pro:['Mon commerce', 'Publie, valide les retraits, encaisse.'],
   admin:['Administration', 'Vue d\'ensemble de Hopdurab.']
 };
+/* Commerçant, ou membre de l'équipe Hopdurab qui a aussi un commerce */
+const trader = u => !!u && (u.role === 'merchant' || u.role === 'admin' && (u.shopIds || []).length > 0);
 const ROLE_TABS = {client:['client', 'res', 'jardin', 'me'], merchant:['client', 'res', 'jardin', 'pro', 'me'], admin:['client', 'res', 'jardin', 'admin', 'me']};
 const HOME = {client:'client', merchant:'client', admin:'client'};
 function applyRole() {
-  const u = me(), role = u ? u.role : 'client', tabs = ROLE_TABS[role];
+  const u = me(), role = u ? u.role : 'client', tabs = role === 'admin' && trader(u) ? ['client', 'res', 'pro', 'admin', 'me'] : ROLE_TABS[role];
   if (!tabs.includes(ui.tab)) ui.tab = HOME[role];
   const nav = document.querySelector('nav');
   const cur = [...nav.children].filter(b => !b.hidden).map(b => b.dataset.tab).join();
@@ -3936,7 +3938,7 @@ function netFresh1() {
   S.favs = u.favs = u.favs || []; if (!u.allergies && (S.al || {})[u.id]) u.allergies = S.al[u.id];
   if (!S.me && S.shops.length) { const a = S.shops.find(s => s.fixed && s.status === 'active'); if (a) S.center = [a.lat, a.lng]; }
   placeShops(S.me || S.center || DEF_CENTER); applySettings();
-  if (u.role === 'merchant' && !(u.shopIds || []).includes(S.merchant)) S.merchant = (u.shopIds || [])[0] || '';
+  if (trader(u) && !(u.shopIds || []).includes(S.merchant)) S.merchant = (u.shopIds || [])[0] || '';
   try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { try { localStorage.setItem(K, JSON.stringify({...S, photos:{}})); } catch (x) {} }
   if (!$('#auth').hidden) return;
   applyRole(); renderClient(false); renderBell();
@@ -4255,6 +4257,7 @@ function admAction(a, id) {
   const u = me(); if (!u || u.role !== 'admin' || !admSure()) return;
   { const q = S.res.find(x => x.id === id); if (q && q.userId === u.id) { toast('Tu ne peux pas rembourser ta propre commande. Demande à un autre membre de l\'équipe.'); return; } }
   const s = S.shops.find(x => x.id === id), v = S.reviews.find(x => x.id === id), r = S.res.find(x => x.id === id), x = S.users.find(y => y.id === id);
+  { const q = s || v && {id:v.shopId} || r && {id:r.shopId}; if (q && ownShop(q.id) || x && S.shops.some(y => ownShop(y.id) && y.owner === x.id)) { toast('Tu fais partie de ce commerce : une autre personne de l\'équipe doit s\'en occuper.'); return; } }
   let msg = '';
   if (a === 'validate' && s) { s.status = 'active'; msg = `${s.name} est validé et visible par les clients.`; logA(`Commerce validé : ${s.name}`); }
   else if (a === 'refuse' && s) { s.status = 'refused'; msg = `Inscription de ${s.name} refusée.`; logA(`Commerce refusé : ${s.name}`); }
@@ -4538,7 +4541,7 @@ const TPL = {
   bouch:[['Colis du soir, 1 kg de viande', 'Selon la vitrine du jour.', 18, 9], ['4 saucisses et 2 côtelettes', 'À cuire ce soir.', 12, 6]],
   epic:[['Panier du frigo', 'Yaourts, fromage, jambon à date courte.', 12, 5], ['Panier de placard', 'Conserves, pâtes, biscuits.', 14, 6]]
 };
-function gset(k) { const u = me(); if (u && u.role === 'merchant') (u.g = u.g || {})[k] = true; }
+function gset(k) { const u = me(); if (trader(u)) (u.g = u.g || {})[k] = true; }
 /* « Comme hier » : la quantité proposée est celle de la dernière fois, réglable */
 const redoN = o => (ui.redo || {})[o.id] ?? (o.qty0 || o.qty || 1);
 function lastBatch() {
@@ -4675,8 +4678,9 @@ function extra(a, v, el) {
   }
   if (a === 'issok' || a === 'issno') {
     const i = by(S.issues, v); if (!i || i.status !== 'open') return;
-    if (!(u.role === 'admin' || (a === 'issok' && u.role === 'merchant' && (u.shopIds || []).includes(i.shopId)))) return;
-    decide(i, a === 'issok', u.role === 'admin' ? 'admin' : 'shop'); save(); render();
+    if (u.role === 'admin' && ui.tab === 'admin' && ownShop(i.shopId)) return void toast('Tu fais partie de ce commerce : une autre personne de l\'équipe doit s\'en occuper.');
+    if (!(u.role === 'admin' || (a === 'issok' && ownShop(i.shopId)))) return;
+    decide(i, a === 'issok', ownShop(i.shopId) ? 'shop' : 'admin'); save(); render();
     toast(a === 'issok' ? 'Client remboursé (simulation).' : 'Demande refusée.'); return;
   }
   if (a === 'goal') { u.goal = Math.max(1, Math.min(30, (u.goal || 4) + +v)); save(); renderGoal(); return; }
@@ -4701,7 +4705,7 @@ function extra(a, v, el) {
     const A = ui.ask, bad = A.l.map(x => VDFRAIS.bad(x.fr, x.o.cat, today())); A.l.forEach((x, n) => { $('#ask-e' + n).textContent = bad[n]; }); if (bad.some(Boolean)) return;
     A.l.forEach(x => { x.o.fresh = VDFRAIS.out(x.fr, x.o.cat); }); closeSheet(); putAgain(A.all); return;
   }
-  if (u.role !== 'merchant') return;
+  if (!trader(u)) return;
   const shop = shopOf(S.merchant), go = s => { const e = $(s); if (e) e.scrollIntoView({behavior:reduced ? 'auto' : 'smooth', block:'start'}); };
   if (a === 'boostfree') { if (!u.credit || shop.boost) return; u.credit--; shop.boost = true; shop.boostUntil = Date.now() + 30 * 864e5; save(); render(); buzz(); toast('Boost offert activé pour 30 jours.'); return; }
   if (a === 'guideoff') { (u.g = u.g || {}).off = true; save(); renderPro(); return; }
@@ -4928,7 +4932,7 @@ function renderProHome(shop, cashed, count) {
   if (!typing('#pub')) { const w = pickWin(shop); if (!ui.draft['f-from'] && !ui.draft['f-to']) { $('#f-from').value = w.from; $('#f-to').value = w.to; } }
   $('#fab').hidden = !(ui.tab === 'pro' && scrollY > 240);
 }
-addEventListener('scroll', () => { const u = me(); $('#fab').hidden = !(ui.tab === 'pro' && u && u.role === 'merchant' && !$('#proMain').hidden && scrollY > 240); }, {passive:true});
+addEventListener('scroll', () => { const u = me(); $('#fab').hidden = !(ui.tab === 'pro' && trader(u) && !$('#proMain').hidden && scrollY > 240); }, {passive:true});
 
 /* ---------- Panier groupé : plusieurs offres du même commerce, un seul QR code ---------- */
 const overlap = (a, b) => ({from:a.from > b.from ? a.from : b.from, to:a.to < b.to ? a.to : b.to});
@@ -5094,7 +5098,7 @@ function renderSet() {
   $('#proMain').classList.toggle('psub', !!ps);
   if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(SUBS[sub], 'Profil');
   if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;
-    $('#meMenu').innerHTML = mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="inbox"', 'Messages et alertes', n || '') + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (u.role === 'client' ? `<a class="it lnk rowbtn mrow" href="site/#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
+    $('#meMenu').innerHTML = mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="inbox"', 'Messages et alertes', n || '') + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (!trader(u) ? `<a class="it lnk rowbtn mrow" href="site/#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
   if (!on) return;
   const cur = LANGS[S.lang] ? S.lang : 'auto', sel = $('#langSel');
   if (document.activeElement !== sel) sel.innerHTML = `<option value="auto">${T('Langue du téléphone')} (${LANGS[phoneLang()][0]})</option>` + Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
@@ -5215,7 +5219,7 @@ function extra21(a, v, el) {
     ui.cart = ui.cart || {}; ui.cart[id] = Math.max(0, Math.min(o.qty, (ui.cart[id] || 0) + +d));
     const y = $('#sheet').scrollTop; drawSheet(); $('#sheet').scrollTop = y; return true;
   }
-  if (u.role !== 'merchant') return false;
+  if (!trader(u)) return false;
   const s = shopOf(S.merchant);
   switch (a) {
     case 'quick': openQuick(); $('#qp-cam').click(); break; /* ouvre tout de suite l'appareil photo */

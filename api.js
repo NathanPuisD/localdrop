@@ -167,8 +167,8 @@ window.VDNET = (() => {
       S.issues.forEach(i => { if (!b.issues.has(i.id) && i.userId === uid) out.push({o:'issue', id:i.id, p:{resId:i.resId, reason:i.reason, text:i.text, photo:i.photo}, photo:ph(i.photo)}); });
       S.offers.forEach(o => { const a = b.offers.get(o.id); if (!a) return; const x = (a.wait || []).includes(uid), y = (o.wait || []).includes(uid); if (x !== y) out.push({o:'wait', id:o.id, on:y}); });
     }
-    if (u.role === 'merchant') {
-      const own = new Set(u.shopIds || []);
+    const own = new Set(u.shopIds || []), free = id => !own.has(id); /* l'équipe ne décide de rien dans son propre commerce */
+    if (u.role === 'merchant' || u.role === 'admin') {
       S.shops.forEach(s => {
         const a = b.shops.get(s.id), F = ['name', 'addr', 'cat', 'hours', 'win', 'note', 'close1', 'vac'];
         if (!a) { if (s.owner === uid) out.push({o:'shop_new', id:s.id, p:{...pick({}, s, F), siret:s.siret, ibanEnd:s.ibanEnd, ...(s.fixed ? {lat:s.lat, lng:s.lng} : {})}}); return; }
@@ -185,19 +185,20 @@ window.VDNET = (() => {
         if (!a) out.push({o:'offer_new', id:o.id, p:pick({}, o, ['id', 'shopId', 'cat', 'title', 'desc', 'old', 'price', 'qty', 'from', 'to', 'tags', 'allerg', 'fresh', 'photo']), photo:ph(o.photo)});
         else if (a.qty !== o.qty) out.push({o:'offer_qty', id:o.id, dq:o.qty - a.qty});
       });
-      S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && a.status === 'open' && i.status === 'refunded') out.push({o:'issue_ok', id:i.id}); });
+      S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && own.has(i.shopId) && a.status === 'open' && i.status === 'refunded') out.push({o:'issue_ok', id:i.id}); });
       S.res.forEach(r => {
         const a = b.res.get(r.id); if (!a || r.userId === uid || !own.has(r.shopId) || a.status === r.status || out.some(x => x.o === 'issue_ok' && (b.issues.get(x.id) || {}).resId === r.id)) return;
         const k = a.status + '>' + r.status, o = {'pending>done':'done', 'done>pending':'undone', 'pending>cancelled':'mcancel', 'cancelled>pending':'unmcancel'}[k]; if (o) out.push({o, id:r.id});
       });
-      S.reviews.forEach(v => { const a = b.reviews.get(v.id); if (!a) return; if ((a.reply || '') !== (v.reply || '')) out.push({o:'reply', id:v.id, text:v.reply || ''}); if (!a.reported && v.reported) out.push({o:'report', id:v.id}); });
-    } else if (u.role === 'admin') {
-      S.shops.forEach(s => { const a = b.shops.get(s.id); if (a && a.status !== s.status) out.push({o:'adm_shop', id:s.id, status:s.status}); });
+      S.reviews.forEach(v => { const a = b.reviews.get(v.id); if (!a || !own.has(v.shopId)) return; if ((a.reply || '') !== (v.reply || '')) out.push({o:'reply', id:v.id, text:v.reply || ''}); if (!a.reported && v.reported) out.push({o:'report', id:v.id}); });
+    }
+    if (u.role === 'admin') {
+      S.shops.forEach(s => { const a = b.shops.get(s.id); if (a && free(s.id) && a.status !== s.status) out.push({o:'adm_shop', id:s.id, status:s.status}); });
       S.users.forEach(x => { const a = b.users.get(x.id); if (a && x.id !== uid && a.status !== x.status) out.push({o:'adm_user', id:x.id, status:x.status}); });
-      S.reviews.forEach(v => { const a = b.reviews.get(v.id); if (a && (!!a.hidden !== !!v.hidden || (a.reported && !v.reported))) out.push({o:'adm_review', id:v.id, hidden:!!v.hidden}); });
+      S.reviews.forEach(v => { const a = b.reviews.get(v.id); if (a && free(v.shopId) && (!!a.hidden !== !!v.hidden || (a.reported && !v.reported))) out.push({o:'adm_review', id:v.id, hidden:!!v.hidden}); });
       const done = new Set();
-      S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && a.status === 'open' && i.status !== 'open') { done.add(i.resId); out.push({o:'adm_issue', id:i.id, ok:i.status === 'refunded'}); } });
-      S.res.forEach(r => { const a = b.res.get(r.id); if (!a || r.userId === uid || done.has(r.id)) return; if ((r.pay || {}).status === 'refunded' && a.pay.status !== 'refunded') out.push({o:'adm_refund', id:r.id}); else if (a.status === 'pending' && r.status === 'cancelled') out.push({o:'adm_void', id:r.id}); });
+      S.issues.forEach(i => { const a = b.issues.get(i.id); if (a && free(i.shopId) && a.status === 'open' && i.status !== 'open') { done.add(i.resId); out.push({o:'adm_issue', id:i.id, ok:i.status === 'refunded'}); } });
+      S.res.forEach(r => { const a = b.res.get(r.id); if (!a || r.userId === uid || !free(r.shopId) || done.has(r.id)) return; if ((r.pay || {}).status === 'refunded' && a.pay.status !== 'refunded') out.push({o:'adm_refund', id:r.id}); else if (a.status === 'pending' && r.status === 'cancelled') out.push({o:'adm_void', id:r.id}); });
       if (!same(pick({}, B.settings || {}, ['commission', 'boostPrice', 'maxBoost']), pick({}, S.settings || {}, ['commission', 'boostPrice', 'maxBoost']))) out.push({o:'adm_settings', p:S.settings});
     }
     return out;

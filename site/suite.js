@@ -98,7 +98,7 @@ function redo(btn, s) {
 const redoDlg = l => dlg(`<h2>Quelle date ce soir ?</h2><p class="m" style="margin:6px 0 16px">La date change à chaque fois : regarde ce qui est écrit sur le produit.</p><form data-f="redo" class="stack">${l.map(o => `<label data-rd="${esc(o.id)}"><span data-nt>${esc(o.title)}</span><input type="date" min="${today()}" required></label>`).join('')}<p class="err" id="rdE" role="alert"></p><button class="b">Remettre en vente</button></form>`);
 
 /* ---------- Guide de démarrage ---------- */
-const gset = k => { const u = me(); if (u && u.role === 'merchant' && !(u.g || {})[k]) act({o:'me', p:{g:{...(u.g || {}), [k]:true}}}).catch(() => {}); };
+const gset = k => { const u = me(); if (trader(u) && !(u.g || {})[k]) act({o:'me', p:{g:{...(u.g || {}), [k]:true}}}).catch(() => {}); };
 function guide(s) {
   const g = me().g || {}, L = [['fiche', 'Complète ta fiche et tes horaires', g.fiche], ['pub', 'Publie ton premier panier', D.offers.some(o => o.shopId === s.id)], ['scan', 'Valide un retrait avec le code du client', g.scan], ['poster', 'Mets l\'affiche dans ta vitrine', g.poster]], n = L.filter(x => x[2]).length;
   return g.off || n === 4 ? '' : `<div class="gde"><div class="row sp"><h2>Bien démarrer</h2><button class="ln" data-gd="off">Masquer</button></div><div class="gdb" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="${n}" aria-label="Bien démarrer"><i style="width:${n * 25}%"></i></div><ol>${L.map(([k, l, ok], i) => `<li class="${ok ? 'ok' : ''}"><span class="n">${ok ? IC.ok : i + 1}</span><span>${l}</span>${ok ? '' : `<button class="b s sm" data-gd="${k}">Commencer</button>`}</li>`).join('')}</ol></div>`;

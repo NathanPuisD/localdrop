@@ -148,7 +148,7 @@ const noNear = () => { const l = tonight().filter(o => dist(shopOf(o.shopId)) !=
 const askPos = () => ui.pos ? '' : `<div class="askp"><p><b>Où es-tu ?</b> <span>Donne ta position pour ne voir que les offres près de chez toi.</span></p><button class="b sm" data-geo>${IC.aim}Utiliser ma position</button></div>`;
 
 /* Visiteur, ou client qui n'a pas encore de commerce */
-const canOpen = () => { const u = me(); return !u || u.role === 'client' && !D.shops.some(s => s.owner === u.id); };
+const canOpen = () => { const u = me(); return !u || !trader(u) && !myShops().length; };
 PAGES[''] = {t:'Hopdurab', html:() => { const l = around(), h = [...l.filter(o => o.photo && src().photos[o.photo] || o.img), ...['fruit', 'boul', 'patis'].map(c => ({c}))].slice(0, 3); return `
   <div class="hero"><div class="wrap verger"><div><h1>Les bons produits du quartier, à prix doux</h1><p>Le soir, tes commerçants vendent ce qu'il leur reste. Tu réserves, puis tu passes le chercher.</p>${canOpen() ? `<a class="opc" href="#/partenaire"><span><b>Tu as un commerce ?</b><span>Vends tes invendus ce soir. C'est gratuit, tu ne paies que si tu vends.</span></span><span class="b">Ouvrir mon commerce</span></a>` : ''}</div>
     <div class="trio">${h.map(o => o.c ? `<a href="#/offres?cat=${o.c}" aria-label="${CATS[o.c].l}">${cpic(o.c, 900)}</a>` : `<a href="#/offre/${esc(o.id)}" aria-label="${esc(o.title)}">${photo(o)}</span><span class="price">${eur(o.price)}</span></a>`).join('')}</div></div>
@@ -309,13 +309,13 @@ function rateDlg(id) { const r = D.res.find(x => x.id === id); dlg(`<h2>Ton avis
 /* ---------- Affichage ---------- */
 let acts = '', tabs1 = '';
 function chrome() {
-  const u = me(), pro = u && u.role === 'merchant';
-  $('#nav').innerHTML = [['offres', 'Offres'], ...(u ? [['reservations', 'Mes réservations']] : []), ...(pro ? [['pro', 'Mon commerce']] : u && u.role === 'admin' ? [['../admin.html', 'Administration']] : [canOpen() ? ['partenaire', 'Ouvrir un commerce'] : ['pro', 'Mon commerce']]), ['aide', 'Aide']].map(([k, l]) => `<a ${k === 'partenaire' ? 'class="opn"' : ''} href="${k[0] === '.' ? k : '#/' + k}" ${ui.page === k ? 'aria-current="page"' : ''}>${l}</a>`).join('');
+  const u = me(), pro = trader(u);
+  $('#nav').innerHTML = [['offres', 'Offres'], ...(u ? [['reservations', 'Mes réservations']] : []), canOpen() ? ['partenaire', 'Ouvrir un commerce'] : ['pro', 'Mon commerce'], ...(u && u.role === 'admin' ? [['../admin.html', 'Administration']] : []), ['aide', 'Aide']].map(([k, l]) => `<a ${k === 'partenaire' ? 'class="opn"' : ''} href="${k[0] === '.' ? k : '#/' + k}" ${ui.page === k ? 'aria-current="page"' : ''}>${l}</a>`).join('');
   const ac = u ? menuBtn(u) : `<button class="b s sm" data-login>Se connecter</button><button class="b sm hide" data-signup="client">Créer un compte</button>`; if (ac !== acts) { acts = ac; $('#acts').innerHTML = ac; }
   $('#adm').hidden = !(u && u.role === 'admin');
   const nw = u ? (u.inbox || []).filter(m => !m.read).length : 0, inPro = ui.page === 'pro', sec = ui.pro.sec;
   const T = pro && inPro ? [[inPro && cur() ? 'jour' : '#/pro', 'home', 'Commerce', inPro && sec !== 'publier'], ...(cur() ? [['publier', 'plus', 'Publier', inPro && sec === 'publier']] : []), ['#/offres', 'food', 'Offres', ui.page === 'offres'], ['#/compte/msg', 'mail', 'Messages', ui.page === 'compte', nw]]
-    : u ? [['#/offres', 'food', 'Offres', ['offres', 'offre', 'commerce'].includes(ui.page)], ['#/reservations', 'tick', 'Réservations', ui.page === 'reservations', perGrp(myRes().filter(r => r.status === 'pending')).length], pro ? ['#/pro', 'home', 'Commerce', false] : u.role === 'admin' ? ['../admin.html', 'lock', 'Admin', false] : ['#/compte/eco', 'leaf', 'Mon impact', ui.page === 'compte' && ui.acc === 'eco'], ['#/compte', 'user', 'Compte', ui.page === 'compte' && (pro || ui.acc !== 'eco') || ui.page === 'parametres', nw]]
+    : u ? [['#/offres', 'food', 'Offres', ['offres', 'offre', 'commerce'].includes(ui.page)], ['#/reservations', 'tick', 'Réservations', ui.page === 'reservations', perGrp(myRes().filter(r => r.status === 'pending')).length], ...(pro ? [['#/pro', 'home', 'Commerce', false]] : []), ...(u.role === 'admin' ? [['../admin.html', 'lock', 'Admin', false]] : []), ...(pro || u.role === 'admin' ? [] : [['#/compte/eco', 'leaf', 'Mon impact', ui.page === 'compte' && ui.acc === 'eco']]), ['#/compte', 'user', 'Compte', ui.page === 'compte' && (pro || ui.acc !== 'eco') || ui.page === 'parametres', nw]]
     : [['#/', 'home', 'Accueil', !ui.page], ['#/offres', 'food', 'Offres', ['offres', 'offre', 'commerce'].includes(ui.page)], ['#/partenaire', 'work', 'Commerçants', ui.page === 'partenaire'], ['in', 'user', 'Connexion', false]];
   const tb = T.map(([h, i, l, on, n]) => { const x = `${IC[i]}<span>${l}</span>${n ? `<b data-nt>${n}</b>` : ''}`; return /^[#.]/.test(h) ? `<a href="${h}" ${on ? 'aria-current="page"' : ''}>${x}</a>` : `<button ${h === 'in' ? 'data-login' : `data-sec="${h}"`} ${on ? 'aria-current="page"' : ''}>${x}</button>`; }).join(''); if (tb !== tabs1) { tabs1 = tb; $('#tabs').innerHTML = tb; }
   const off = !DEMO && NET.state().offline;
