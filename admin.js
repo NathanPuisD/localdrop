@@ -18,11 +18,16 @@ const ROLE = {client:'Client', merchant:'Commerçant', admin:'Équipe'}, DAYL = 
 const RIGHTS = {manager:['shops', 'users', 'refund', 'reviews', 'message'], support:['refund', 'reviews']};
 const I = p => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const TABS = {
-  dash:['Tableau de bord', I('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')], shops:['Commerces', I('<path d="M3 10l2-6h14l2 6M4 10h16M5 10v10h14V10M10 20v-5h4v5"/>')],
-  users:['Clients et comptes', I('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>')], offers:['Offres', I('<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>')],
-  res:['Réservations', I('<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>')], payouts:['Virements', I('<path d="M3 7h18v11H3zM3 11h18M7 15h4"/>')], disputes:['Litiges et avis', I('<path d="M4 5h16v11H9l-5 4zM12 8v3M12 13v.5"/>')],
-  zones:['Quartiers à couvrir', I('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>')],
-  settings:['Réglages et messages', I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')], security:['Équipe et sécurité', I('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/>')]
+  dash:['Accueil', I('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')],
+  shops:['Commerces', I('<path d="M3 10l2-6h14l2 6M4 10h16M5 10v10h14V10M10 20v-5h4v5"/>')],
+  users:['Clients', I('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>')],
+  offers:['Offres', I('<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>')],
+  res:['Commandes', I('<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>')],
+  payouts:['Argent', I('<path d="M3 7h18v11H3zM3 11h18M7 15h4"/>')],
+  disputes:['Problèmes', I('<path d="M4 5h16v11H9l-5 4zM12 8v3M12 13v.5"/>')],
+  zones:['Quartiers', I('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>')],
+  settings:['Réglages', I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')],
+  plus:['Plus', I('<path d="M4 7h16M4 12h16M4 17h16"/>')]
 };
 
 /* ---------- Données ---------- */
@@ -30,7 +35,7 @@ const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds
 const DK = 'voisidrop.admin.demo';
 const read = k => { try { return JSON.parse((localStorage.getItem(k) || 'null').replace(/VoisiDrop|Yadurab/g, 'Hopdurab')); } catch (e) { return null; } };
 let src = read('voisidrop.admin.src') === 'app' && read('localdrop.v1') ? 'app' : 'ex', D = blank();
-const ui = {tab:TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'dash', per:30, metric:'vol', gran:'day', table:false, t:{}, open:null, dsp:'open', logq:''};
+const ui = {tab:'dash', det:false, sel:{}, set:'prix', to:'client', from:null, dirty:null, flt:false, drafts:{}, per:30, metric:'vol', gran:'day', table:false, t:{}, open:null, dsp:'open', logq:''};
 
 function example() {
   let x = 20261219; const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648, pick = a => a[Math.floor(rnd() * a.length)], d = blank(), now = Date.now();
@@ -150,40 +155,91 @@ function list(k) {
   return c.rows().filter(r => (!q || c.find(r).some(x => String(x || '').toLowerCase().includes(q))) && c.filters.every(([id,,, t]) => !s.f[id] || t(r, s.f[id])))
     .map(r => [v(r), r]).sort((a, b) => (typeof a[0] === 'number' && typeof b[0] === 'number' ? a[0] - b[0] : String(a[0]).localeCompare(String(b[0]), 'fr')) * s.sort[1]).map(x => x[1]);
 }
-function tableHtml(k) {
-  const c = T[k], s = tst(k), l = list(k), n = 50, pages = Math.max(1, Math.ceil(l.length / n)); s.page = Math.min(s.page, pages - 1); const part = l.slice(s.page * n, s.page * n + n);
-  return `${part.length ? `<div class="tw"><table><thead><tr>${c.cols.map(([h,,, cl], i) => `<th class="${cl || ''}" ${s.sort[0] === i ? `aria-sort="${s.sort[1] > 0 ? 'ascending' : 'descending'}"` : ''}><button data-sort="${i}" aria-pressed="${s.sort[0] === i}">${h}${s.sort[0] === i ? (s.sort[1] > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
-    <tbody>${part.map(r => `<tr data-open="${c.open}" data-id="${esc(r.id)}" tabindex="0">${c.cols.map(([, v, h, cl]) => `<td class="${cl || ''}">${h ? h(r) : esc(v(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Aucun résultat avec cette recherche.</div>'}
-    <div class="pager"><span>${int(l.length)} résultat${l.length > 1 ? 's' : ''}</span>${pages > 1 ? `<span class="row"><button class="btn s" data-page="-1" ${s.page ? '' : 'disabled'}>Précédent</button>${s.page + 1} / ${pages}<button class="btn s" data-page="1" ${s.page < pages - 1 ? '' : 'disabled'}>Suivant</button></span>` : ''}</div>`;
+
+/* ---------- La page : une liste à gauche, le détail à droite. Sur téléphone, l'une puis l'autre. ---------- */
+const KIND = {shops:'shop', users:'user', offers:'offer', res:'res'}, LIST = {shop:'shops', user:'users', offer:'offers', res:'res'}, TABOF = {shop:'shops', user:'users', offer:'offers', res:'res'};
+const mob = () => matchMedia('(max-width:820px)').matches;
+/* On ne redessine que ce qui a changé, et jamais un formulaire commencé */
+function put(el, html) { if (!el || el._h === html) return false; el._h = html; el.innerHTML = html; return true; }
+function frame(l, d, id = '') {
+  const v = $('#view'), k = ui.tab + (ui.tab === 'settings' ? ':' + ui.set : '');
+  if (!$('#lp') || v.dataset.t !== ui.tab) { if (dm) { dm.remove(); dm = null; } if (zm) { zm.remove(); zm = null; } v.innerHTML = '<section id="lp" aria-label="Liste"></section><section id="dp" aria-label="Détail" tabindex="-1"></section>'; ui.dirty = null; }
+  v.dataset.t = ui.tab; v.dataset.d = ui.det ? 1 : ''; const lp = $('#lp'), dp = $('#dp'), key = k + '/' + id;
+  if (l !== null) put(lp, l);
+  if (dp.dataset.k === key && (ui.dirty === key || dp.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return false;
+  if (dp.dataset.k !== key) { ui.dirty = null; dp.scrollTop = 0; dp._h = null; } dp.dataset.k = key; return put(dp, d);
+}
+const TINT = {ok:'ok', wait:'wait', bad:'bad'};
+const li = (sel, on, a, b, c = '', t = '') => `<button class="li" data-sel="${esc(sel)}" ${on ? 'aria-current="true"' : ''}><span><b>${esc(a)}</b><small>${esc(b)}</small></span>${c ? `<em class="${TINT[t] || ''}">${esc(c)}</em>` : ''}</button>`;
+const lhead = t => `<h2 class="lt">${t}</h2>`;
+/* Titre du détail : retour, nom, phrase, boutons */
+function head(t, sub, bs = '') { const f = ui.from; return `<header class="dh"><button class="bk" data-bk ${f ? 'data-f' : ''}>${I('<path d="M15 5l-7 7 7 7"/>')}${f ? TABS[f[0]][0] : TABS[ui.tab][0]}</button><div class="dt"><div><h1>${esc(t)}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div></header>${bs ? `<div class="bs">${bs}</div>` : ''}`; }
+const kp = l => `<div class="kp">${l.map(([a, b, c]) => `<div><span>${a}</span><b>${b}</b>${c ? `<small>${c}</small>` : ''}</div>`).join('')}</div>`;
+const facts = (t, r, x = '') => `<section class="fa">${t ? `<h2>${t}</h2>` : ''}<dl>${r.filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${x}</section>`;
+const duo = (...x) => `<div class="duo">${x.filter(Boolean).join('')}</div>`, sec = (t, b) => `<section><h2>${t}</h2>${b}</section>`;
+const none = t => `<div class="empty">${t}</div>`, nb = (n, a, b) => `${int(n)} ${n > 1 ? b : a}`;
+
+/* ---------- Listes : recherche, filtres, tri, pages, export ---------- */
+const ROW = {
+  shops:s => [s.name, CATS[s.cat] || '', ...SST[s.status || 'active']],
+  users:u => [u.name, u.role === 'merchant' ? 'Commerçant' : nb(ust(u.id).n, 'commande', 'commandes'), u.status === 'suspended' ? 'Suspendu' : eur(ust(u.id).sum), u.status === 'suspended' ? 'bad' : ''],
+  offers:o => [o.title, `${shopN(o.shopId)}${o.date === day() ? '' : ', ' + dfr(o.date)}`, o.date < day() ? nb(Math.max(0, (o.qty0 || 0) - o.qty), 'vendu', 'vendus') : o.qty > 0 ? nb(o.qty, 'restant', 'restants') : 'Complet', o.date < day() ? '' : o.qty > 0 ? 'ok' : 'wait'],
+  res:r => [r.code, `${userN(r.userId)}, ${shopN(r.shopId)}`, ...BST[r.status]]
+};
+const NAME = {shops:['commerce', 'commerces'], users:['compte', 'comptes'], offers:['offre', 'offres'], res:['commande', 'commandes']};
+function rowsHtml(k) {
+  const s = tst(k), l = list(k), n = 40, pages = Math.max(1, Math.ceil(l.length / n)); s.page = Math.min(s.page, pages - 1); const part = l.slice(s.page * n, s.page * n + n);
+  return (part.map(r => li(r.id, ui.open && ui.open[1] === r.id, ...ROW[k](r))).join('') || none(T[k].rows().length ? 'Aucun résultat avec cette recherche.' : 'Rien pour l\'instant.')) + (pages > 1 ? `<div class="pager"><button class="btn s" data-page="-1" ${s.page ? '' : 'disabled'}>Avant</button>${s.page + 1} / ${pages}<button class="btn s" data-page="1" ${s.page < pages - 1 ? '' : 'disabled'}>Après</button></div>` : '');
+}
+function tools(k) {
+  const c = T[k], s = tst(k), all = c.rows(), [fid,, opts, t] = c.filters[0], more = c.filters.slice(1).filter(([id]) => s.f[id]).length;
+  const chip = (v, l) => `<button data-chip="${v}" aria-pressed="${(s.f[fid] || '') === v}">${l}</button>`;
+  return lhead(`<span id="lcount">${nb(list(k).length, ...NAME[k])}</span>`) + `<input type="search" id="tq" placeholder="${c.ph}" aria-label="Rechercher" value="${esc(s.q)}">
+    <div class="chips" role="group" aria-label="Afficher">${chip('', 'Tous')}${opts.filter(([v]) => s.f[fid] === v || all.some(r => t(r, v))).map(([v, l]) => chip(v, l)).join('')}</div>
+    <details class="flt" ${ui.flt ? 'open' : ''}><summary>Trier et filtrer${more ? ` (${more})` : ''}</summary><div>${c.filters.slice(1).map(([id, a, o]) => `<select data-f="${id}" aria-label="${a}"><option value="">${a}</option>${o.map(([v, l]) => `<option value="${v}" ${s.f[id] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`).join('')}
+    <select data-tri aria-label="Trier par">${c.cols.map(([h], i) => [[i, -1], [i, 1]].map(([x, d]) => `<option value="${x},${d}" ${s.sort[0] === x && s.sort[1] === d ? 'selected' : ''}>${h} ${d < 0 ? '↓' : '↑'}</option>`).join('')).join('')}</select><button class="btn s" data-export="${k}">Exporter pour Excel</button></div></details><div id="tbl"></div>`;
 }
 function tableView(k) {
-  const c = T[k], s = tst(k), cur = $('#tq');
-  /* On ne redessine pas les filtres pendant la frappe */
-  if (cur && cur.dataset.k === k) { $('#tbl').innerHTML = tableHtml(k); return; }
-  $('#view').innerHTML = `<div class="filters"><input type="search" id="tq" data-k="${k}" placeholder="${c.ph}" aria-label="Rechercher" value="${esc(s.q)}">
-    ${c.filters.map(([id, all, opts]) => `<select data-f="${id}" aria-label="${all}"><option value="">${all}</option>${opts.map(([v, l]) => `<option value="${v}" ${s.f[id] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`).join('')}
-    <button class="btn s" data-export="${k}">Exporter pour Excel</button></div><div id="tbl">${tableHtml(k)}</div>`;
+  const kind = KIND[k], cur = ui.sel[k] && by(k, ui.sel[k]) || (mob() && !ui.det ? null : list(k)[0]) || null; ui.open = cur ? [kind, cur.id] : null;
+  if (ui.sel[k] && (!cur || cur.id !== ui.sel[k])) ui.sel[k] = null;
+  const typing = document.activeElement && document.activeElement.id === 'tq';
+  if (dm && $('#dp') && $('#dp').dataset.k !== k + '/' + (cur ? cur.id : '')) { dm.remove(); dm = null; }
+  const h = cur ? DR[kind](cur) : none('Choisis une ligne dans la liste.'), fresh = frame(typing && $('#tq') ? null : tools(k), h, cur ? cur.id : '');
+  put($('#tbl'), rowsHtml(k)); const n = $('#lcount'); if (n) n.textContent = nb(list(k).length, ...NAME[k]);
+  if (fresh && cur) { if (kind === 'shop') { if (dm) { dm.remove(); dm = null; } if ($('.ed[open]')) mapD(); regLook(cur); } if (kind === 'user') accordLook(cur.id); }
 }
 
-/* ---------- Tableau de bord ---------- */
+/* ---------- Accueil ---------- */
 const MET = {vol:['Ventes', r => paid(r) ? amt(r) : 0, eur], com:['Commission', r => paid(r) ? comOf(r) : 0, eur], bags:['Paniers sauvés', r => paid(r) ? r.qty : 0, int]};
 function bucket(k, g) { if (g === 'day') return k; if (g === 'month') return k.slice(0, 7); const d = new Date(k + 'T12:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return key(d); }
 const blabel = (b, g, long) => g === 'month' ? new Date(b + '-01T12:00').toLocaleDateString('fr-FR', {month:long ? 'long' : 'short', year:long ? 'numeric' : undefined}) : (long && g === 'week' ? 'Semaine du ' : '') + new Date(b + 'T12:00').toLocaleDateString('fr-FR', {day:'numeric', month:long ? 'long' : 'short'});
 function series() { const m = new Map(); for (let i = ui.per - 1; i >= 0; i--) { const b = bucket(day(-i), ui.gran); if (!m.has(b)) m.set(b, 0); } const from = day(1 - ui.per), f = MET[ui.metric][1]; D.res.forEach(r => { if (r.date >= from) { const b = bucket(r.date, ui.gran); if (m.has(b)) m.set(b, m.get(b) + f(r)); } }); return [...m]; }
+const mName = m => { const t = new Date(m + '-15T12:00').toLocaleDateString('fr-FR', {month:'long', year:'numeric'}); return t[0].toUpperCase() + t.slice(1); };
+const dueOf = m => virs && !virs.bad ? payouts(m).l.filter(x => !virOf(x.id, m)) : [];
+function todos() {
+  const p = D.shops.filter(s => s.status === 'pending'), i = openIssues(), f = flagged(), late = pMonths().filter(mBox).map(m => [m, dueOf(m)]).filter(x => x[1].length).slice(0, 3), sum = l => l.reduce((t, x) => t + x, 0), noIb = D.shops.filter(s => (s.status || 'active') === 'active' && !s.ibanEnd);
+  return [p.length && ['shops:' + (p.length === 1 ? p[0].id : ''), nb(p.length, 'commerce à valider', 'commerces à valider'), p.slice(0, 2).map(s => s.name).join(', '), 'Valider'],
+    i.length && ['disputes:i:' + i.slice().sort((a, b) => a.at - b.at)[0].id, i.length > 1 ? `${i.length} clients demandent un remboursement` : '1 client demande un remboursement', eur(sum(i.map(x => amt(by('res', x.resId) || {pay:{amount:0}})))) + ' en tout', 'Répondre'],
+    ...late.map(([m, due]) => ['payouts:' + m, nb(due.length, 'commerce à payer', 'commerces à payer'), `${eur(sum(due.map(x => x.net)))} pour ${mName(m).toLowerCase()}`, 'Verser']),
+    f.length && ['disputes:v:' + f[0].id, nb(f.length, 'avis signalé', 'avis signalés'), 'Par des commerces', 'Lire'],
+    noIb.length && ['shops:' + noIb[0].id, nb(noIb.length, 'commerce sans IBAN', 'commerces sans IBAN'), 'Impossible à payer sans lui', 'Voir', 'wait']].filter(Boolean);
+}
+function virAsk() { if (!virs) { if (NET.on) virLoad(); else virs = {live:false, l:[]}; } }
 function dash() {
-  const a = day(1 - ui.per), b = day(1 - 2 * ui.per), cur = D.res.filter(r => r.date >= a), prev = D.res.filter(r => r.date >= b && r.date < a), sum = (l, f) => l.reduce((t, r) => t + f(r), 0);
-  const delta = (x, y) => !y ? (x ? 'Pas de période précédente' : '') : `<span class="${x >= y ? 'up' : 'down'}">${x >= y ? '▲' : '▼'} ${Math.abs(Math.round((x - y) / y * 100))} %</span> par rapport aux ${ui.per} jours d'avant`;
-  const K = k => { const [l, f, h] = MET[k], x = sum(cur, f), y = sum(prev, f); return `<div class="card kpi"><span>${l}</span><b>${h(x)}</b><small>${delta(x, y)}</small></div>`; };
+  virAsk(); const a = day(1 - ui.per), b = day(1 - 2 * ui.per), cur = D.res.filter(r => r.date >= a), prev = D.res.filter(r => r.date >= b && r.date < a), sum = (l, f) => l.reduce((t, r) => t + f(r), 0);
+  const delta = (x, y) => !y ? '' : `<span class="${x >= y ? 'up' : 'down'}">${Math.abs(Math.round((x - y) / y * 100))} % de ${x >= y ? 'plus' : 'moins'}</span> qu'avant`;
+  const K = k => { const [l, f, h] = MET[k], x = sum(cur, f); return [l, h(x), delta(x, sum(prev, f))]; };
   const act7 = new Set(cur.map(r => r.userId).filter(Boolean)).size, back = cur.filter(r => (r.pay || {}).status === 'refunded'), held = sum(D.res.filter(r => (r.pay || {}).status === 'authorized'), amt), boosts = D.shops.filter(s => s.boost && s.status === 'active' && !s.boostUntil).length, pros = D.users.map(u => u.pro).filter(p => p && p.until > Date.now());
-  const top = {}; cur.forEach(r => { if (paid(r)) top[r.shopId] = (top[r.shopId] || 0) + amt(r); }); const tl = Object.entries(top).sort((x, y) => y[1] - x[1]).slice(0, 6), mx = tl.length ? tl[0][1] : 1;
-  const todo = [[D.shops.filter(s => s.status === 'pending').length, 'commerce à valider', 'commerces à valider', 'shops'], [openIssues().length, 'litige ouvert', 'litiges ouverts', 'disputes'], [flagged().length, 'avis signalé', 'avis signalés', 'disputes']].filter(x => x[0]);
-  $('#view').innerHTML = `<div class="row" style="margin-bottom:14px"><div class="seg" role="group" aria-label="Période">${[[7, '7 jours'], [30, '30 jours'], [90, '3 mois'], [365, '1 an']].map(([v, l]) => `<button data-per="${v}" aria-pressed="${ui.per === v}">${l}</button>`).join('')}</div></div>
-    <div class="kpis">${K('vol')}${K('com')}${K('bags')}<div class="card kpi"><span>Clients actifs</span><b>${int(act7)}</b><small>sur ${int(D.users.filter(u => u.role === 'client').length)} inscrits</small></div></div>
-    <div class="two"><div class="card"><div class="row sb" style="margin-bottom:10px"><div class="seg" role="group" aria-label="Donnée">${Object.entries(MET).map(([k, v]) => `<button data-met="${k}" aria-pressed="${ui.metric === k}">${v[0]}</button>`).join('')}</div>
-      <div class="row"><div class="seg" role="group" aria-label="Regrouper par">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-gran="${k}" aria-pressed="${ui.gran === k}">${l}</button>`).join('')}</div><button class="btn s" data-table>${ui.table ? 'Courbe' : 'Tableau'}</button></div></div><div id="cbox"></div></div>
-      <div class="card todo"><h2>À traiter</h2>${todo.length ? todo.map(([n, o, p, t]) => `<button data-tab="${t}"><span><b>${n}</b> ${n > 1 ? p : o}</span><span aria-hidden="true">›</span></button>`).join('') : '<p class="m">Rien en attente. Tout est à jour.</p>'}
-        <h3>En ce moment</h3><dl><dt>Bloqué en attente</dt><dd>${eur(held)}</dd><dt>Remboursé</dt><dd>${eur(sum(back, amt))} (${back.length})</dd><dt>Boost actifs</dt><dd>${boosts}, soit ${eur(boosts * D.settings.boostPrice)} par mois</dd><dt>Hopdurab Pro</dt><dd>${pros.filter(p => p.paid).length} payants, ${pros.filter(p => !p.paid).length} en mois offert</dd><dt>Commerces actifs</dt><dd>${D.shops.filter(s => (s.status || 'active') === 'active').length}</dd></dl></div></div>
-    <div class="card"><h2>Commerces qui vendent le plus</h2>${tl.length ? tl.map(([id, v]) => `<button class="bar" data-open="shop" data-id="${esc(id)}"><span>${esc(shopN(id))}</span><em>${eur(v)}</em><i style="width:${v / mx * 100}%"></i></button>`).join('') : '<p class="m">Aucune vente sur cette période.</p>'}</div>`;
+  const off = D.offers.filter(o => o.date === day() && !o.hist), now = D.res.filter(r => r.date === day());
+  const top = {}; cur.forEach(r => { if (paid(r)) top[r.shopId] = (top[r.shopId] || 0) + amt(r); }); const tl = Object.entries(top).sort((x, y) => y[1] - x[1]).slice(0, 6), mx = tl.length ? tl[0][1] : 1, td = todos();
+  const seg = (n, l, on, at) => `<div class="seg" role="group" aria-label="${n}">${l.map(([v, t]) => `<button data-${at}="${v}" aria-pressed="${on === v}">${t}</button>`).join('')}</div>`;
+  frame(lhead('À faire') + (td.map(([g, x, y, z, c]) => li('go:' + g, false, x, y, z, c || 'ok')).join('') || `<p class="calm">Rien à faire. Tout est à jour.</p>`),
+    head(`Bonjour ${meU().name && NET.on ? meU().name : ''}`.trim(), new Date().toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}).replace(/^./, c => c.toUpperCase()), seg('Période', [[7, '7 jours'], [30, '30 jours'], [90, '3 mois'], [365, '1 an']], ui.per, 'per') + (can('message') ? '<button class="btn s" data-sel="go:settings:message">Envoyer une notification</button>' : '')) +
+    kp([K('vol'), K('com'), K('bags'), ['Clients actifs', int(act7), `sur ${int(D.users.filter(u => u.role === 'client').length)} inscrits`]]) +
+    `<section><div class="row sb"><h2>${MET[ui.metric][0]}</h2><div class="row">${seg('Donnée', Object.entries(MET).map(([k, v]) => [k, v[0]]), ui.metric, 'met')}${seg('Regrouper par', [['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']], ui.gran, 'gran')}<button class="btn s" data-table>${ui.table ? 'Graphique' : 'Tableau'}</button></div></div><div id="cbox"></div></section>` +
+    duo(facts('Aujourd\'hui', [['Offres en ligne', `${nb(off.length, 'offre', 'offres')}, ${nb(sum(off, o => o.qty), 'panier restant', 'paniers restants')}`], ['Réservés', `${nb(sum(now.filter(r => r.status !== 'cancelled'), r => r.qty), 'panier', 'paniers')}, ${eur(sum(now.filter(r => r.status !== 'cancelled'), amt))}`], ['Retirés', nb(sum(now.filter(r => r.status === 'done'), r => r.qty), 'panier', 'paniers')], ['Argent bloqué', eur(held)]]),
+      facts('En ce moment', [['Commerces', `${D.shops.filter(s => (s.status || 'active') === 'active').length} actifs`], ['Boost', `${boosts}, soit ${eur(boosts * D.settings.boostPrice)} par mois`], ['Hopdurab Pro', `${pros.filter(p => p.paid).length} payants, ${pros.filter(p => !p.paid).length} en mois offert`], ['Remboursé', `${eur(sum(back, amt))}, ${nb(back.length, 'fois', 'fois')}`]])) +
+    sec('Commerces qui vendent le plus', tl.length ? tl.map(([id, v]) => `<button class="bar" data-open="shop" data-id="${esc(id)}"><span>${esc(shopN(id))}</span><em>${eur(v)}</em><i style="width:${v / mx * 100}%"></i></button>`).join('') : '<p class="m">Aucune vente sur cette période.</p>'));
   draw();
 }
 /* Un seul virement par mois et par commerce, le 5 du mois suivant. Les frais Stripe sont une estimation : 1,5 % + 0,25 € par paiement, puis 2 € + 0,10 € + 0,25 % par commerce payé. */
@@ -196,7 +252,7 @@ function payouts(m) {
 }
 /* Verser : rien ne part tout seul. La base fige les ventes et donne le numéro, ce navigateur dessine la facture, puis la base l'enregistre et l'envoie. */
 let virs = null; const mBox = m => m < day().slice(0, 7);
-async function virLoad() { virs = await VDVIR.list(); if (ui.tab === 'payouts') payoutView(); }
+let virP = null; const virLoad = () => virP = virP || VDVIR.list().then(v => { virs = v; }).finally(() => { virP = null; if (!$('#app').hidden && ui.tab !== 'zones') paint(); });
 const virOf = (id, m) => (virs && virs.l || []).find(v => v.shopId === id && v.month === m);
 const demoPay = (id, m) => { const x = payouts(m).l.find(z => z.id === id), s = D.shops.find(z => z.id === id) || {name:'Commerce', addr:''}, v = {id:'demo-' + id + m, shopId:id, shop:s, month:m, num:`TEST${day().slice(0, 4)}-${String(virs.l.length + 1).padStart(4, '0')}`, vol:x.vol, com:x.com, net:x.net, back:0, at:Date.now(), sent:true, rows:D.res.filter(r => r.shopId === id && paid(r) && r.date.startsWith(m)).map(r => ({date:r.date, code:r.code, title:r.title, qty:r.qty, amount:amt(r), rate:r.com === undefined ? D.settings.commission : r.com}))}; virs.l.unshift(v); return v; };
 async function payOne(id, m) {
@@ -211,14 +267,16 @@ async function pay(ids) {
   ui.paying = false; ui.payBad = bad; if (NET.on) await virLoad(); payoutView(); if (ok) toast(ok > 1 ? `${ok} virements faits, les factures partent.` : 'Virement fait, la facture part.');
 }
 function payoutView() {
-  if (!virs) { if (NET.on) virLoad(); else virs = {live:false, l:[]}; }
-  const ms = pMonths(); if (!ms.includes(ui.pm)) ui.pm = ms.find(mBox) || ms[0]; const p = payouts(ui.pm), K = (l, v, s) => `<div class="card kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
-  const own = team() === 'owner', fin = mBox(ui.pm), okv = virs && !virs.bad, todo = okv && fin && own ? p.l.filter(x => !virOf(x.id, ui.pm)).map(x => x.id) : [], done = p.l.map(x => virOf(x.id, ui.pm)).filter(Boolean);
-  const cell = x => { const v = virOf(x.id, ui.pm); return v ? `<button class="btn s" data-papier="${esc(v.id)}">Facture</button>${v.sent ? '' : own ? ` <button class="btn" data-pay="${esc(x.id)}">Envoyer la facture</button>` : ''}<br><span class="m">Versé le ${dfr(VDVIR.day(v.at))}</span>` : !fin ? '<span class="m">Mois en cours</span>' : own && okv ? `<button class="btn" data-pay="${esc(x.id)}" ${ui.paying ? 'disabled' : ''}>Verser</button>` : '<span class="m">À verser</span>'; };
-  $('#view').innerHTML = `<div class="filters"><select id="pm" aria-label="Mois">${ms.map(m => `<option value="${m}" ${m === ui.pm ? 'selected' : ''}>${new Date(m + '-15T12:00').toLocaleDateString('fr-FR', {month:'long', year:'numeric'})}</option>`).join('')}</select><button class="btn s" data-export="payouts" ${p.l.length ? '' : 'disabled'}>Exporter pour Excel</button>${todo.length > 1 && !ui.paying ? `<button class="btn" data-payall>Verser à tous (${todo.length})</button>` : ''}</div>${(ui.payBad || []).length ? `<div class="card" role="alert" style="margin-bottom:14px"><b>Pas versé</b>${ui.payBad.map(x => `<p style="margin:6px 0 0">${esc(x)}</p>`).join('')}</div>` : ''}${virs && virs.bad ? '<p class="m" role="alert">Pour verser, colle d\'abord la mise à jour 6.2 dans Supabase.</p>' : ''}
-    <div class="kpis">${K('Ventes', eur(p.vol), `${int(p.pays)} paiement${p.pays > 1 ? 's' : ''}, ${int(p.n)} panier${p.n > 1 ? 's' : ''}`)}${K('À verser aux commerces', eur(p.net - done.reduce((t, v) => t + +v.net, 0)), done.length ? `${done.length} sur ${p.l.length} déjà versé${done.length > 1 ? 's' : ''}` : `prévu le ${payDay(ui.pm)}`)}${K('Commission', eur(p.com), 'déjà enlevée des virements')}${K('Il te reste, environ', eur(p.com - p.fee), `après ${eur(p.fee)} de frais Stripe estimés`)}</div>
-    ${p.l.length ? `<div class="tw"><table><thead><tr><th>Commerce</th><th>IBAN</th><th class="num">Paniers</th><th class="num">Ventes</th><th class="num">Commission</th><th class="num">À verser</th><th></th></tr></thead><tbody>${p.l.map(x => { const e = (D.shops.find(s => s.id === x.id) || {}).ibanEnd; return `<tr data-open="shop" data-id="${esc(x.id)}" tabindex="0"><td>${esc(shopN(x.id))}</td><td>${e ? '•••• ' + esc(e) : '<b>Pas encore donné</b>'}</td><td class="num">${int(x.n)}</td><td class="num">${eur(x.vol)}</td><td class="num">${eur(x.com)}</td><td class="num"><b>${eur(x.net)}</b></td><td style="text-align:end">${cell(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="card empty">Aucune vente ce mois-ci.</div>'}
-    <p class="m" style="margin-top:14px">Rien ne part tout seul : tu appuies sur « Verser », une fois par commerce et par mois, quand le mois est fini. La facture part alors par e-mail et ne change plus. ${virs && virs.live ? '' : 'Pendant la phase de test, aucun argent ne part et les factures sont des modèles.'} Si tu rembourses un client après le virement, retiens la somme toi-même sur le suivant.</p>`;
+  virAsk(); const ms = pMonths(); if (!ms.includes(ui.pm)) ui.pm = ms.find(mBox) || ms[0]; const p = payouts(ui.pm);
+  const own = team() === 'owner', fin = mBox(ui.pm), okv = virs && !virs.bad, todo = okv && fin && own ? p.l.filter(x => !virOf(x.id, ui.pm)).map(x => x.id) : [], done = p.l.map(x => virOf(x.id, ui.pm)).filter(Boolean), rest = p.net - done.reduce((t, v) => t + +v.net, 0);
+  const cell = x => { const v = virOf(x.id, ui.pm); return v ? `<span class="row end"><span class="m">Versé le ${dfr(VDVIR.day(v.at))}</span><button class="btn s" data-papier="${esc(v.id)}">Facture</button>${v.sent ? '' : own ? `<button class="btn" data-pay="${esc(x.id)}">Envoyer la facture</button>` : ''}</span>` : !fin ? '<span class="m">Mois en cours</span>' : own && okv ? `<button class="btn g" data-pay="${esc(x.id)}" ${ui.paying ? 'disabled' : ''}>Verser</button>` : '<span class="m">À verser</span>'; };
+  const line = m => { const q = payouts(m), d = okv ? q.l.filter(x => !virOf(x.id, m)) : []; return !mBox(m) ? ['Mois en cours', eur(q.net), ''] : !q.l.length ? ['Aucune vente', '', ''] : !okv ? [nb(q.l.length, 'commerce', 'commerces'), eur(q.net), ''] : d.length ? [nb(d.length, 'commerce à payer', 'commerces à payer'), eur(d.reduce((t, x) => t + x.net, 0)), 'wait'] : [nb(q.l.length, 'commerce', 'commerces'), 'Versé', 'ok']; };
+  frame(lhead('Argent, mois par mois') + ms.map(m => li(m, m === ui.pm, mName(m), ...line(m))).join(''),
+    head(mName(ui.pm), fin ? 'Rien ne part tout seul : tu décides pour chaque commerce.' : `Mois en cours, à verser le ${payDay(ui.pm)}.`, `<button class="btn s" data-export="payouts" ${p.l.length ? '' : 'disabled'}>Exporter pour Excel</button>${todo.length > 1 && !ui.paying ? `<button class="btn g" data-payall>Verser à tous (${todo.length})</button>` : ''}`) +
+    ((ui.payBad || []).length ? `<div class="card" role="alert"><b>Pas versé</b>${ui.payBad.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : '') + (virs && virs.bad ? '<p class="note" role="alert">Pour verser, colle d\'abord la mise à jour 6.2 dans Supabase.</p>' : '') +
+    kp([['Ventes', eur(p.vol), `${nb(p.pays, 'paiement', 'paiements')}, ${nb(p.n, 'panier', 'paniers')}`], ['À verser', eur(rest), done.length ? `${done.length} sur ${p.l.length} déjà payés` : fin ? '' : `prévu le ${payDay(ui.pm)}`], ['Ta commission', eur(p.com), 'déjà enlevée des virements'], ['Il te reste, environ', eur(p.com - p.fee), `après ${eur(p.fee)} de frais Stripe estimés`]]) +
+    sec(p.l.length ? nb(p.l.length, 'commerce', 'commerces') : 'Commerces', p.l.length ? `<div class="tw"><table class="fold"><thead><tr><th>Commerce</th><th>IBAN</th><th class="num">Paniers</th><th class="num">Ventes</th><th class="num">Commission</th><th class="num">À verser</th><th></th></tr></thead><tbody>${p.l.map(x => { const e = (D.shops.find(s => s.id === x.id) || {}).ibanEnd; return `<tr><td><button class="lk" data-open="shop" data-id="${esc(x.id)}">${esc(shopN(x.id))}</button></td><td data-l="IBAN">${e ? 'Fin ' + esc(e) : st(['Pas donné', 'bad'])}</td><td class="num" data-l="Paniers">${int(x.n)}</td><td class="num" data-l="Ventes">${eur(x.vol)}</td><td class="num" data-l="Commission">${eur(x.com)}</td><td class="num" data-l="À verser"><b>${eur(x.net)}</b></td><td class="num">${cell(x)}</td></tr>`; }).join('')}</tbody></table></div>` : none('Aucune vente ce mois-ci.')) +
+    `<p class="m">Une fois versé, la facture part par e-mail et ne change plus.${virs && virs.live ? '' : ' Pendant la phase de test, aucun argent ne part et les factures sont des modèles.'} Si tu rembourses un client après le virement, retiens la somme toi-même sur le suivant.</p>`, ui.pm);
 }
 function draw() {
   const box = $('#cbox'); if (!box) return; const S = series(), h = MET[ui.metric][2];
@@ -237,14 +295,20 @@ new ResizeObserver(() => { if (ui.tab === 'dash' && $('#chart')) draw(); }).obse
 /* ---------- Litiges et avis ---------- */
 const stars = n => `<span class="stars" aria-label="${n} sur 5">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
 function disputes() {
-  const iss = D.issues.filter(i => ui.dsp === 'open' ? i.status === 'open' : i.status !== 'open').sort((a, b) => ui.dsp === 'open' ? a.at - b.at : b.at - a.at), no = can('reviews') ? '' : 'disabled';
-  const drafts = {}; $$('[data-ans]').forEach(t => { drafts[t.dataset.ans] = t.value; });
-  $('#view').innerHTML = `<div class="row" style="margin-bottom:14px"><div class="seg"><button data-dsp="open" aria-pressed="${ui.dsp === 'open'}">À traiter</button><button data-dsp="done" aria-pressed="${ui.dsp === 'done'}">Traités</button></div></div>
-    <h2>Problèmes signalés par les clients</h2>${iss.map(i => { const r = by('res', i.resId) || {}, ph = i.photo && D.photos[i.photo]; return `<div class="q ${ph ? '' : 'np'}">${ph ? `<img src="${esc(ph)}" alt="Photo envoyée par le client" data-zoom="${esc(i.photo)}" tabindex="0">` : ''}
-      <div class="x"><div class="row sb"><b>${esc(REASONS[i.reason] || i.reason)}</b><span class="m">${at(i.at)}</span></div><p style="margin:6px 0">${esc(i.text) || '<span class="m">Pas de commentaire.</span>'}</p>
-      <p class="m" style="margin:0 0 10px">${esc(userN(i.userId))} · ${esc(shopN(i.shopId))} · ${esc(r.title)} · <button class="btn s" style="min-height:28px;padding:0 9px" data-open="res" data-id="${esc(i.resId)}">${esc(r.code || 'Voir')}</button> · <b style="color:var(--ink)">${eur(amt(r))}</b></p>
-      ${i.status === 'open' ? `<textarea data-ans="${esc(i.id)}" maxlength="500" aria-label="Réponse au client" placeholder="Réponse au client (facultatif)">${esc(drafts[i.id] || '')}</textarea><div class="row" style="margin-top:8px"><button class="btn" data-iss="1" data-id="${esc(i.id)}" ${no}>Rembourser ${eur(amt(r))}</button><button class="btn r" data-iss="0" data-id="${esc(i.id)}" ${no}>Refuser</button></div>` : `${st(i.status === 'refunded' ? ['Remboursé', 'ok'] : ['Refusé', 'bad'])} <span class="m">${at(i.closedAt)}</span>${i.answer ? `<p class="m" style="margin:8px 0 0">Réponse : ${esc(i.answer)}</p>` : ''}`}</div></div>`; }).join('') || `<div class="card empty">${ui.dsp === 'open' ? 'Aucun litige en attente.' : 'Aucun litige traité.'}</div>`}
-    <h2 style="margin-top:24px">${ui.dsp === 'open' ? 'Avis signalés par les commerces' : 'Avis masqués'}</h2>${(ui.dsp === 'open' ? flagged() : D.reviews.filter(v => v.hidden)).map(v => `<div class="q np"><div class="x"><div class="row sb"><span>${stars(v.stars)} <b>${esc(v.name || 'Client')}</b></span><span class="m">${esc(shopN(v.shopId))} · ${at(v.at)}</span></div><p style="margin:6px 0 10px">${esc(v.text) || '<span class="m">Note sans commentaire.</span>'}</p><div class="row">${v.hidden ? '' : `<button class="btn r" data-rev="1" data-id="${esc(v.id)}" ${no}>Masquer l'avis</button>`}<button class="btn s" data-rev="0" data-id="${esc(v.id)}" ${no}>${v.hidden ? 'Afficher de nouveau' : 'Garder l\'avis'}</button></div></div></div>`).join('') || `<div class="card empty">${ui.dsp === 'open' ? 'Aucun avis signalé.' : 'Aucun avis masqué.'}</div>`}`;
+  const O = ui.dsp === 'open', iss = D.issues.filter(i => O ? i.status === 'open' : i.status !== 'open').sort((a, b) => O ? a.at - b.at : b.at - a.at), rev = O ? flagged() : D.reviews.filter(v => v.hidden), no = can('reviews') ? '' : 'disabled';
+  const all = [...iss.map(i => ['i:' + i.id, i]), ...rev.map(v => ['v:' + v.id, v])], cur = all.find(x => x[0] === ui.sel.disputes) || (mob() && !ui.det ? null : all[0]), ago = t => { const n = Math.floor((Date.now() - t) / 864e5); return n < 1 ? 'Aujourd\'hui' : n === 1 ? 'Hier' : n + ' jours'; };
+  const L = lhead(O ? `${all.length} à traiter` : 'Déjà traités') + `<div class="chips"><button data-dsp="open" aria-pressed="${O}">À traiter</button><button data-dsp="done" aria-pressed="${!O}">Traités</button></div>` + (all.map(([k, x]) => k[0] === 'i' ? li(k, cur && cur[0] === k, `${userN(x.userId)}, ${eur(amt(by('res', x.resId) || {pay:{amount:0}}))}`, `${REASONS[x.reason] || x.reason}, ${shopN(x.shopId)}`, O ? ago(x.at) : x.status === 'refunded' ? 'Remboursé' : 'Refusé', O ? 'bad' : x.status === 'refunded' ? 'ok' : 'bad') : li(k, cur && cur[0] === k, `Avis ${x.stars} sur 5`, `${O ? 'Signalé par ' : 'Masqué, '}${shopN(x.shopId)}`, ago(x.at), O ? 'wait' : '')).join('') || none(O ? 'Aucun problème en attente.' : 'Rien de traité pour l\'instant.'));
+  if (!cur) return frame(L, none(O ? 'Tout est réglé.' : 'Rien à montrer.'));
+  const [k, x] = cur, s = by('shops', x.shopId) || {}, mail = id => (by('users', id) || {}).email || '–';
+  if (k[0] === 'v') return frame(L, head(`Avis ${x.stars} sur 5`, `${esc(x.name || 'Client')} sur ${esc(shopN(x.shopId))}, le ${at(x.at)}`, `${x.hidden ? '' : `<button class="btn r" data-rev="1" data-id="${esc(x.id)}" ${no}>Masquer l'avis</button>`}<button class="btn g" data-rev="0" data-id="${esc(x.id)}" ${no}>${x.hidden ? 'Afficher de nouveau' : 'Garder l\'avis'}</button>`) + `<p class="say">${x.text ? `« ${esc(x.text)} »` : 'Une note sans commentaire.'}</p>` + facts(esc(shopN(x.shopId)), [['Note', stats(x.shopId).n ? `${num(stats(x.shopId).avg).slice(0, -1)} sur 5, ${nb(stats(x.shopId).n, 'avis', 'avis')}` : 'Pas encore'], ['Fiche', `<button class="lk" data-open="shop" data-id="${esc(x.shopId)}">Ouvrir</button>`]]), k);
+  const r = by('res', x.resId) || {pay:{amount:0}}, ph = x.photo && D.photos[x.photo], mine = D.issues.filter(i => i.userId === x.userId).length, sold = stats(x.shopId).items, bad = D.issues.filter(i => i.shopId === x.shopId).length;
+  const a = amt(r), c = comOf(r), op = x.status === 'open';
+  frame(L, head(REASONS[x.reason] || x.reason, `${esc(userN(x.userId))} chez ${esc(shopN(x.shopId))}, le ${at(x.at)}`, op ? `<button class="btn r" data-iss="0" data-id="${esc(x.id)}" ${no}>Refuser</button><button class="btn g" data-iss="1" data-id="${esc(x.id)}" ${no}>Rembourser ${eur(a)}</button>` : '') +
+    `<div class="cas">${ph ? `<img src="${esc(ph)}" alt="Photo envoyée par le client" data-zoom="${esc(x.photo)}" tabindex="0">` : ''}<p class="say">${x.text ? `« ${esc(x.text)} »` : 'Pas de commentaire.'}</p></div>` +
+    (op ? `<section><h2><label for="ansT">Ta réponse à ${esc(userN(x.userId))}</label></h2><textarea id="ansT" data-ans="${esc(x.id)}" maxlength="500" placeholder="Facultatif">${esc(ui.drafts[x.id] || '')}</textarea></section>` : facts('Décision', [['Réponse', st(x.status === 'refunded' ? ['Remboursé', 'ok'] : ['Refusé', 'bad'])], ['Le', at(x.closedAt)], x.answer && ['Message', esc(x.answer)]])) +
+    duo(facts('Client', [['Prénom', x.userId ? `<button class="lk" data-open="user" data-id="${esc(x.userId)}">${esc(userN(x.userId))}</button>` : 'Compte supprimé'], ['Commandes', int(ust(x.userId).n)], ['Demandes', nb(mine, 'en tout', 'en tout')], ['Déjà remboursé', eur(ust(x.userId).back)]]),
+      facts('Commerce', [['Nom', `<button class="lk" data-open="shop" data-id="${esc(x.shopId)}">${esc(shopN(x.shopId))}</button>`], ['Problèmes', `${bad} sur ${nb(sold, 'panier', 'paniers')}`], ['Note', stats(x.shopId).n ? num(stats(x.shopId).avg).slice(0, -1) + ' sur 5' : '–'], ['E-mail', esc(mail(s.owner))]])) +
+    duo(facts('Commande', [['Code', r.code ? `<button class="lk" data-open="res" data-id="${esc(r.id)}">${esc(r.code)}</button>` : '–'], ['Produit', esc(r.title || '–')], ['Montant', eur(a)]]), op ? facts('Si tu rembourses', [['Client', `Reçoit ${eur(a)}`], ['Commerce', `${eur(a - c)} en moins`], ['Toi', `${eur(c)} de commission en moins`]]) : ''), k);
 }
 
 /* ---------- Quartiers à couvrir ---------- */
@@ -258,14 +322,15 @@ const zRows = () => Z.map(z => { const l = D.shops.filter(s => (s.status || 'act
 const kmA = d => d === Infinity ? 'Aucun' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : num(d / 1000).slice(0, -1) + ' km';
 function zones() {
   if (Z && Date.now() - zAt > 300000 && NET.on) { zAt = Date.now(); zLoad().then(() => { if (ui.tab === 'zones') zones(); }); }
-  if (!Z) { $('#view').innerHTML = '<div class="card empty">Chargement…</div>'; return void zLoad().then(() => { if (ui.tab === 'zones') zones(); }); }
-  if (Z.err) { $('#view').innerHTML = `<div class="card empty">${esc(Z.err)}</div>`; Z = null; return; }
-  const l = zRows(), miss = l.filter(z => z.d > FAR), sig = JSON.stringify([l, l.map(z => ZN[zKey(z)])]); if ($('#zmap') && $('#zmap').dataset.sig === sig) return;
-  if (zm) { zm.remove(); zm = null; }
-  $('#view').innerHTML = `<p class="m" style="margin:0 0 14px;max-width:80ch">Là où des gens cherchent des offres, sur les 60 derniers jours. Les positions sont arrondies à environ 1 km et ne sont liées à personne. Un quartier manque quand le commerce actif le plus proche est à plus de 1,5 km.</p>
-    <div class="two" style="align-items:start"><div class="card" style="padding:0;overflow:hidden"><div id="zmap" style="height:520px;isolation:isolate"></div></div><div class="card"><h2>${miss.length ? `${miss.length} quartier${miss.length > 1 ? 's' : ''} à démarcher` : 'Aucun quartier à démarcher'}</h2>${miss.length ? `<table><thead><tr><th>Quartier</th><th class="num">Recherches</th></tr></thead><tbody>${miss.slice(0, 12).map(z => `<tr data-zone="${zKey(z)}" tabindex="0"><td style="white-space:normal"><b>${esc(ZN[zKey(z)] || 'Autour de ' + zKey(z))}</b><br><span class="m">Le plus proche : ${kmA(z.d)}</span></td><td class="num">${int(z.n)}</td></tr>`).join('')}</tbody></table>` : `<p class="m">${l.length ? 'Chaque zone recherchée a déjà un commerce à côté.' : 'Personne n\'a encore cherché d\'offres.'}</p>`}
-    <h3>Sur la carte</h3><dl><dt>${st(['Rouge', 'bad'])}</dt><dd>Recherché, sans commerce proche</dd><dt>${st(['Vert', 'ok'])}</dt><dd>Recherché et déjà couvert</dd><dt>Point jaune</dt><dd>Commerce actif</dd></dl></div></div>`;
-  $('#zmap').dataset.sig = sig; zMap(l); zNames(miss.slice(0, 12));
+  if (!Z) { frame(lhead('Où démarcher') + none('Chargement…'), none('Chargement…')); return void zLoad().then(() => { if (ui.tab === 'zones') zones(); }); }
+  if (Z.err) { frame(lhead('Où démarcher'), none(esc(Z.err))); Z = null; return; }
+  const l = zRows(), miss = l.filter(z => z.d > FAR), nm = z => ZN[zKey(z)] || 'Autour de ' + zKey(z), cur = l.find(z => zKey(z) === ui.sel.zones) || l[0];
+  const fresh = frame(lhead('Où démarcher') + (l.slice(0, 30).map(z => li(zKey(z), cur === z, nm(z), z.d > FAR ? 'Aucun commerce proche' : `${z.near}, à ${kmA(z.d)}`, nb(z.n, 'recherche', 'recherches'), z.d > FAR ? 'bad' : 'ok')).join('') || none('Personne n\'a encore cherché d\'offres.')),
+    head(miss.length ? `${nb(miss.length, 'quartier cherche', 'quartiers cherchent')} des paniers` : 'Aucun quartier à démarcher', 'Recherches des 60 derniers jours, à environ 1 km près. On ne sait pas qui a cherché.') + `<div id="zmap"></div><p class="m"><b class="bad">Rouge</b> : recherché, sans commerce à moins de 1,5 km. <b class="ok">Vert</b> : déjà servi. Points roses : tes commerces.</p>` + '<div id="zf"></div>', 'carte');
+  if (fresh && zm) { zm.remove(); zm = null; } if (!zm) zMap(l);
+  if (cur) put($('#zf'), facts(esc(nm(cur)), [['Recherches', int(cur.n)], ['Plus proche', cur.near ? `${esc(cur.near)}, à ${kmA(cur.d)}` : 'Aucun commerce'], ['À faire', cur.d > FAR ? 'Trouver un premier commerce ici' : 'Rien, ce quartier est servi']]));
+  if (zm && $('#zmap').offsetWidth) { zm.invalidateSize(); if (ui.sel.zones && cur && zm._sel !== ui.sel.zones) { zm._sel = ui.sel.zones; zm.setView([cur.lat, cur.lng], 13); } }
+  zNames([...miss.slice(0, 12), ...l.filter(z => z.d <= FAR).slice(0, 6)]);
 }
 async function zMap(l) {
   const b = $('#zmap'); try { await leaflet(); } catch (e) { b.innerHTML = '<p class="empty">La carte a besoin d\'une connexion internet.</p>'; return; } if (!b.isConnected || zm) return;
@@ -278,85 +343,107 @@ async function zMap(l) {
 async function zNames(l) {
   if (zBusy) return; zBusy = true;
   for (const z of l) { const k = zKey(z); if (ZN[k] || ui.tab !== 'zones') continue;
-    try { const a = (await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&accept-language=fr&lat=${z.lat}&lon=${z.lng}`)).json()).address || {}, t = a.city || a.town || a.village || a.municipality || '', q = a.suburb || a.city_district || a.neighbourhood || a.quarter || ''; if (!t && !q) continue; ZN[k] = [q, t].filter((x, i, y) => x && y.indexOf(x) === i).join(', '); localStorage.setItem('voisidrop.zones', JSON.stringify(ZN)); const r = $(`[data-zone="${k}"] b`); if (r) r.textContent = ZN[k]; } catch (e) { break; }
+    try { const a = (await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&accept-language=fr&lat=${z.lat}&lon=${z.lng}`)).json()).address || {}, t = a.city || a.town || a.village || a.municipality || '', q = a.suburb || a.city_district || a.neighbourhood || a.quarter || ''; if (!t && !q) continue; ZN[k] = [q, t].filter((x, i, y) => x && y.indexOf(x) === i).join(', '); localStorage.setItem('voisidrop.zones', JSON.stringify(ZN)); if (ui.tab === 'zones') zones(); } catch (e) { break; }
     await new Promise(r => setTimeout(r, 1100)); }
   zBusy = false;
 }
 
-/* ---------- Réglages, messages, sécurité ---------- */
-/* Sauvegarde : la base en garde une copie par nuit ; celle-ci sort de la base et va sur l'ordinateur du propriétaire */
-const saveCard = s => { const j = s.savedAt ? Math.floor((Date.now() - s.savedAt) / 864e5) : null, old = j === null || j >= 7; return `<div class="card" style="margin-top:16px"><h2>Sauvegarde</h2><p style="margin:0 0 6px">${!NET.on ? 'Dans la démo, il n\'y a rien à sauvegarder.' : s.saves === undefined ? 'Il faut d\'abord mettre la base à jour en version 5.0.' : `La base garde une copie de chaque nuit, pendant 7 jours. Copies en ce moment : ${s.saves}.`}</p>${NET.on && s.saves !== undefined ? `<p style="margin:0 0 14px">${st(old ? [j === null ? 'Jamais téléchargée' : `Téléchargée il y a ${j} jours`, 'bad'] : [j ? `Téléchargée il y a ${j} jour${j > 1 ? 's' : ''}` : 'Téléchargée aujourd\'hui', 'ok'])} <span class="m">Fais-le une fois par semaine, et garde le fichier pour toi : il contient les noms et les e-mails.</span></p><button class="btn" data-backup>Télécharger la sauvegarde</button>` : ''}</div>`; };
+/* ---------- Réglages, notifications, équipe, sécurité ---------- */
 async function backup(b) {
   b.disabled = true;
   try { const j = await NET.call('vd_backup'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(j)], {type:'application/json'})); a.download = `hopdurab-sauvegarde-${day()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Sauvegarde téléchargée.'); await NET.sync(true); settings(); }
   catch (e) { toast(e.message); b.disabled = false; }
 }
-function settings() {
-  if ($('#setF') && $('#setF').contains(document.activeElement) || $('#msgF') && ($('#msgT').value || $('#msgF').contains(document.activeElement))) return;
-  const s = D.settings, a = can('settings') ? '' : 'disabled', m = can('message') ? '' : 'disabled', n = r => D.users.filter(u => u.role === r && u.status !== 'suspended').length;
-  $('#view').innerHTML = `<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"><div class="card"><h2>Réglages</h2><form class="f" id="setF">
-    <label for="sc">Commission (%)<input id="sc" type="number" min="0" max="50" step="0.5" value="${+(s.commission * 100).toFixed(2)}" ${a}></label><label for="sb">Prix du Boost (€ par mois)<input id="sb" type="number" min="0" max="100" step="0.01" value="${s.boostPrice}" ${a}></label>
-    <label for="sm">Places Boost en même temps<input id="sm" type="number" min="0" max="20" step="1" value="${s.maxBoost}" ${a}></label><label for="sp">Prix de Hopdurab Pro (€ par mois)<input id="sp" type="number" min="0" max="200" step="0.01" value="${s.proPrice ?? 14.99}" ${a}></label><p class="m w" style="margin:0">La nouvelle commission s'applique aux prochaines réservations. Les clients ne paient aucun frais.</p><div class="w"><button class="btn" ${a}>Enregistrer</button></div></form></div>
-    <div class="card"><h2>Écrire à tout le monde</h2><form class="f" id="msgF"><label class="w" for="msgA">Destinataires<select id="msgA" ${m}><option value="all">Tout le monde (${n('client') + n('merchant')})</option><option value="client">Clients (${n('client')})</option><option value="merchant">Commerçants (${n('merchant')})</option></select></label>
-    <label class="w" for="msgT">Message<textarea id="msgT" maxlength="500" placeholder="Il arrive dans la cloche de l'app." ${m}></textarea></label><div class="w"><button class="btn" ${m}>Envoyer</button></div></form></div></div>
-    ${can('team') ? saveCard(s) : ''}<h2 style="margin-top:26px">Derniers messages envoyés</h2>${logHtml(D.log.filter(l => l.ref === 'message').slice(0, 10))}`;
-}
-const logHtml = l => l.length ? `<div class="tw"><table><thead><tr><th>Quand</th><th>Qui</th><th>Action</th></tr></thead><tbody>${l.map(x => `<tr><td>${at(x.at)}</td><td>${esc(x.who)}</td><td style="white-space:normal;max-width:none">${esc(x.what)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Rien pour l\'instant.</div>';
+const logHtml = l => l.length ? `<div class="rows lg">${l.map(x => `<div><span><b>${esc(x.what)}</b><small>${at(x.at)}, ${esc(x.who)}</small></span></div>`).join('')}</div>` : '<p class="m">Rien pour l\'instant.</p>';
 const logList = () => { const q = ui.logq.toLowerCase(); return D.log.filter(l => !q || (l.what + ' ' + l.who).toLowerCase().includes(q)); };
-function security() {
-  if ($('#teamF') && $('#teamF').contains(document.activeElement)) return; if ($('#lq') && document.activeElement === $('#lq')) { $('#lbox').innerHTML = logHtml(logList().slice(0, 100)); return; }
-  const no = can('team') ? '' : 'disabled', T0 = D.users.filter(u => u.role === 'admin'), opt = v => Object.entries(TEAM).map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t[0]}</option>`).join('');
-  $('#view').innerHTML = `<div class="two"><div class="card"><h2>Équipe</h2><div class="tw"><table><tbody>${T0.map(u => `<tr><td><b>${esc(u.name)}</b><br><span class="m">${esc(u.email)}</span></td><td>${u.id === D.session ? `${TEAM[u.team || 'owner'][0]} (toi)` : `<select data-team="${esc(u.email)}" aria-label="Rôle de ${esc(u.name)}" ${no}>${opt(u.team || 'owner')}</select>`}</td><td class="num">${u.id === D.session ? '' : `<button class="btn r" data-teamoff="${esc(u.email)}" ${no}>Retirer</button>`}</td></tr>`).join('')}</tbody></table></div>
-    <h3>Ajouter quelqu'un</h3><form class="f" id="teamF"><label for="tm">E-mail de son compte<input id="tm" type="email" autocomplete="off" required ${no}></label><label for="tr">Rôle<select id="tr" ${no}>${opt('support')}</select></label><div class="w"><button class="btn" ${no}>Ajouter à l'équipe</button></div></form></div>
-    <div class="card"><h2>Qui peut faire quoi</h2><dl style="grid-template-columns:120px minmax(0,1fr)">${Object.values(TEAM).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div></div>
-    <div class="row sb" style="margin:22px 0 12px"><h2 style="margin:0">Journal : qui a fait quoi</h2><div class="row"><input type="search" id="lq" placeholder="Chercher dans le journal" aria-label="Chercher dans le journal" value="${esc(ui.logq)}"><button class="btn s" data-export="log">Exporter pour Excel</button></div></div><div id="lbox">${logHtml(logList().slice(0, 100))}</div>`;
+/* Chaque réglage a sa page */
+const SETS = {
+  prix:['Prix et commission', s => `${num(s.commission * 100).replace(/,?0+$/, '')} %, Boost, Pro`, () => ''],
+  message:['Envoyer une notification', () => 'Sur le téléphone des clients ou des commerces', () => ''],
+  equipe:['Équipe', () => 'Qui peut ouvrir cette page', () => nb(D.users.filter(u => u.role === 'admin').length, 'personne', 'personnes')],
+  securite:['Sécurité', () => 'Mot de passe et appareils', () => ''],
+  sauvegarde:['Sauvegardes', () => 'Une copie chaque nuit', s => !NET.on ? '' : saveOld(s) ? 'À télécharger' : 'À jour'],
+  historique:['Historique', () => 'Tout ce qui a été fait', () => ''],
+  entreprise:['Entreprise', () => 'Ce qui est écrit sur les factures', () => SOC().siren ? 'Rempli' : 'À remplir']
+};
+const SOC = () => (window.VD_CONFIG || {}).societe || {};
+/* Combien de personnes ont accepté les notifications : la base le compte (mise à jour 6.6) */
+let reach = null; async function reachLoad() { if (!NET.on) { const c = D.users.filter(u => u.role === 'client' && u.status !== 'suspended').length, m = D.users.filter(u => u.role === 'merchant').length; reach = {client:Math.round(c * .6), merchant:Math.round(m * .8), ready:true}; } else try { reach = await NET.call('vd_reach'); } catch (e) { reach = {bad:true}; } if (ui.tab === 'settings' && ui.set === 'message') msgLook(); }
+let devs = null; async function devsLoad() { if (!NET.on) devs = [{here:true, ua:navigator.userAgent}]; else try { devs = await NET.call('vd_sessions'); } catch (e) { devs = []; } if (ui.tab === 'settings' && ui.set === 'securite') settings(); }
+const uaName = u => { const b = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Navigateur', o = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : ''; return b + (o ? ' sur ' + o : ''); };
+const nOf = r => D.users.filter(u => u.role !== 'admin' && u.status !== 'suspended' && (r === 'all' || u.role === r)).length;
+function msgLook() {
+  const t = $('#msgT'), p = $('#msgP'), b = $('#msgB'); if (!t || !p) return; const to = ui.to, v = t.value.trim(), n = nOf(to), k = reach && !reach.bad ? to === 'all' ? reach.client + reach.merchant : reach[to] : null, w = {client:['client', 'clients'], merchant:['commerçant', 'commerçants'], all:['personne', 'personnes']}[to];
+  p.textContent = 'Hopdurab : ' + (v || 'Ton message apparaîtra ici.'); $('#msgN').textContent = `${v.length} sur 500`; b.textContent = `Envoyer à ${nb(n, ...w)}`; b.disabled = !can('message') || !n;
+  $('#msgR').innerHTML = k === null ? reach ? 'Pour savoir combien de téléphones vont sonner, colle la mise à jour 6.6 dans Supabase.' : 'Je compte les téléphones…' : `<b>${nb(k, 'personne va', 'personnes vont')} recevoir la notification.</b> Les autres ne l'ont pas acceptée : elles liront le message dans l'app.`;
+}
+const roleOpt = v => Object.entries(TEAM).map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t[0]}</option>`).join('');
+const SETV = {
+  prix(s) { const a = can('settings') ? '' : 'disabled', f = (id, l, v, u, x) => `<label for="${id}">${l}<span><input id="${id}" type="number" ${x} value="${v}" ${a}><em>${u}</em></span></label>`; return head('Prix et commission', 'Un changement vaut pour les prochaines ventes, pas les anciennes.') + `<form class="f" id="setF">${f('sc', 'Commission', +(s.commission * 100).toFixed(2), '% de chaque vente', 'min="0" max="50" step="0.5"')}${f('sb', 'Prix du Boost', s.boostPrice, '€ par mois', 'min="0" max="100" step="0.01"')}${f('sp', 'Hopdurab Pro', s.proPrice ?? 14.99, '€ par mois', 'min="0" max="200" step="0.01"')}${f('sm', 'Boost au maximum', s.maxBoost, 'commerces à la fois', 'min="0" max="20" step="1"')}<div class="w"><button class="btn g" ${a}>Enregistrer</button></div></form>` + sec('Derniers changements', logHtml(D.log.filter(l => l.ref === 'settings').slice(0, 8))); },
+  message() { return head('Envoyer une notification', 'Elle sonne sur les téléphones, même si l\'app est fermée.') + `<form id="msgF" class="msg"><div class="in"><h2 id="toL">À qui ?</h2><div class="chips" role="group" aria-labelledby="toL">${[['client', 'Tous les clients'], ['merchant', 'Tous les commerçants'], ['all', 'Tout le monde']].map(([k, l]) => `<button type="button" data-to="${k}" aria-pressed="${ui.to === k}">${l}</button>`).join('')}</div><h2><label for="msgT">Ton message</label></h2><textarea id="msgT" maxlength="500" placeholder="Exemple : ce soir, 23 paniers t'attendent à Cuers." ${can('message') ? '' : 'disabled'}></textarea><p class="m" id="msgN"></p></div><div class="ph" aria-label="Aperçu"><div class="nt"><img src="icons/icon-192.png" alt=""><div><b>Hopdurab</b><p id="msgP"></p></div></div></div><p class="note" id="msgR" role="status"></p><div><button class="btn g" id="msgB">Envoyer</button></div></form>` + sec('Déjà envoyées', logHtml(D.log.filter(l => l.ref === 'message').slice(0, 10))) + '<p class="m">Une seule personne ? Ouvre sa fiche dans Clients, puis « Écrire ». Les personnes qui ont choisi des heures calmes ne sont pas dérangées à ce moment-là : elles trouvent le message dans l\'app.</p>'; },
+  equipe() { const no = can('team') ? '' : 'disabled', T0 = D.users.filter(u => u.role === 'admin'); return head('Équipe', 'Les personnes qui peuvent ouvrir cette administration.') + `<div class="rows">${T0.map(u => `<div><span><b>${esc(u.name)}</b><small>${esc(u.email)}</small></span>${u.id === D.session ? `<span class="m">${TEAM[u.team || 'owner'][0]}, toi</span>` : `<span class="row end"><select data-team="${esc(u.email)}" aria-label="Rôle de ${esc(u.name)}" ${no}>${roleOpt(u.team || 'owner')}</select><button class="btn r" data-teamoff="${esc(u.email)}" ${no}>Retirer</button></span>`}</div>`).join('')}</div>` + sec('Ajouter quelqu\'un', `<form class="f" id="teamF"><label for="tm">E-mail de son compte Hopdurab<input id="tm" type="email" autocomplete="off" required ${no}></label><label for="tr">Rôle<select id="tr" ${no}>${roleOpt('support')}</select></label><div class="w"><button class="btn g" ${no}>Ajouter à l'équipe</button></div></form>`) + facts('Qui peut faire quoi', Object.values(TEAM)); },
+  securite() { return head('Sécurité', 'Ton compte et tes appareils.', '<a class="btn s" href="site/#/parametres/securite">Changer mon mot de passe</a>') + facts('Protection', [['Mot de passe', NET.on ? st(['Redemandé après deux heures', 'ok']) : 'Pas en démo'], ['Anti-robot', st((window.VD_CONFIG || {}).robot ? ['Actif dans l\'app', 'ok'] : ['Pas activé', 'wait'])]]) + sec('Appareils connectés à ton compte', devs === null ? '<p class="m">Chargement…</p>' : devs.length ? `<div class="rows">${devs.map(d => `<div><span><b>${esc(uaName(d.ua || ''))}</b><small>${d.here ? 'Cet appareil' : d.seen ? 'Vu le ' + at(d.seen) : ''}</small></span></div>`).join('')}</div>${devs.length > 1 ? '<p><button class="btn r" data-others>Déconnecter les autres appareils</button></p>' : ''}` : '<p class="m">La liste n\'est pas disponible.</p>'); },
+  sauvegarde(s) { const j = s.savedAt ? Math.floor((Date.now() - s.savedAt) / 864e5) : null; return head('Sauvegardes', 'La base garde une copie de chaque nuit, pendant 7 jours.', can('team') && NET.on && s.saves !== undefined ? '<button class="btn g" data-backup>Télécharger la sauvegarde</button>' : '') + (!NET.on ? none('Dans la démo, il n\'y a rien à sauvegarder.') : s.saves === undefined ? none('Il faut d\'abord mettre la base à jour en version 5.0.') : kp([['Copies gardées', int(s.saves)], ['Ton dernier fichier', j === null ? 'Jamais' : j ? `Il y a ${nb(j, 'jour', 'jours')}` : 'Aujourd\'hui']]) + '<p class="note">Télécharge le fichier une fois par semaine et garde-le pour toi : il contient les noms et les e-mails.</p>'); },
+  historique() { return head('Historique', 'Qui a fait quoi, et quand.', '<button class="btn s" data-export="log">Exporter pour Excel</button>') + `<input type="search" id="lq" placeholder="Chercher un nom, une action" aria-label="Chercher dans l'historique" value="${esc(ui.logq)}"><div id="lbox">${logHtml(logList().slice(0, 100))}</div>`; },
+  entreprise() { const c = SOC(), v = x => x ? esc(x) : st(['À remplir', 'wait']); return head('Entreprise', 'Ces informations sont écrites sur les factures.') + facts('', [['Nom', v(c.nom)], ['SIREN', v(c.siren)], ['Adresse', v(c.adresse)], ['E-mail', v(c.mail)], ['Factures', virs && virs.live ? st(['Réelles', 'ok']) : st(['Modèles, numéros TEST', 'wait'])]]) + '<p class="note">Elles se remplissent une seule fois, dans le fichier config.js, quand l\'entreprise est créée. En attendant, chaque facture porte la mention « Modèle ».</p>'; }
+};
+const saveOld = s => !s.savedAt || Date.now() - s.savedAt >= 7 * 864e5;
+function settings() {
+  const s = D.settings; virAsk(); if (!SETS[ui.set]) ui.set = 'prix'; if (ui.set === 'securite' && !devs) devsLoad(); if (ui.set === 'message' && !reach) reachLoad();
+  const keep = $('#msgT') ? $('#msgT').value : ''; const fresh = frame(lhead('Réglages') + Object.entries(SETS).map(([k, [a, b, c]]) => { const r = c(s); return li(k, ui.set === k, a, b(s), r, /À /.test(r) && r !== 'À jour' ? 'wait' : r === 'À jour' || r === 'Rempli' ? 'ok' : ''); }).join(''), SETV[ui.set](s), ui.set);
+  if (ui.set === 'message') { if (fresh && keep) $('#msgT').value = keep; msgLook(); }
 }
 
-/* ---------- Fiches détaillées ---------- */
+/* ---------- Fiches ---------- */
 let dm = null, pin = null, pos = null;
-const head = (t, s) => `<div class="hd"><h2>${esc(t)}</h2>${s || ''}<button class="btn s" data-close aria-label="Fermer">✕</button></div>`;
 const hist = (ids, names) => D.log.filter(l => ids.includes(l.ref) || (!l.ref && names.some(n => n && l.what.includes(n)))).slice(0, 30);
-const mini = l => l.length ? `<div class="tw"><table><tbody>${l.map(r => `<tr data-open="res" data-id="${esc(r.id)}" tabindex="0"><td>${esc(r.code)}</td><td>${esc(r.title)}</td><td class="num">${eur(amt(r))}</td><td>${st(BST[r.status])}</td><td>${dfr(r.date)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="m">Aucune réservation.</p>';
+const mini = (l, who) => l.length ? `<div class="rows">${l.map(r => `<button data-open="res" data-id="${esc(r.id)}"><span><b>${esc(r.code)}, ${eur(amt(r))}</b><small>${esc(who ? who(r) : r.title)}, ${dfr(r.date)}</small></span>${st(BST[r.status])}</button>`).join('')}</div>` : '<p class="m">Aucune commande.</p>';
 const DR = {
   shop(s) {
-    const t = stats(s.id), o = by('users', s.owner) || {}, S0 = s.status || 'active', no = can('shops') ? '' : 'disabled', has = s.lat !== null && s.lat !== undefined, h = s.hours || Array(7).fill(null);
-    pos = has ? [s.lat, s.lng] : null;
-    return head(s.name, st(SST[S0])) + `<div class="row" style="margin-bottom:14px">${S0 === 'active' ? `<button class="btn r" data-shop="suspended" ${no}>Suspendre</button><button class="btn s" data-boost="${s.boost ? 0 : 1}" ${no}>${s.boost ? 'Arrêter le Boost' : 'Activer le Boost'}</button>` : S0 === 'pending' || S0 === 'fix' ? `<button class="btn" data-shop="active" ${no}>Approuver</button>${S0 === 'pending' ? `<button class="btn s" data-shop="fix" ${no}>Demander une correction</button>` : ''}<button class="btn r" data-shop="refused" ${no}>Refuser</button>` : `<button class="btn" data-shop="active" ${no}>Réactiver</button>`}${o.id ? `<button class="btn s" data-write="${esc(o.id)}" ${can('message') ? '' : 'disabled'}>Écrire au commerçant</button>` : ''}</div>
-      ${S0 === 'fix' && s.why ? `<div class="card" style="margin-bottom:12px"><b>Correction demandée</b><p style="margin:4px 0 0">${esc(s.why)}</p></div>` : ''}<div class="card" id="reg" style="margin-bottom:12px">${regHtml(s)}</div>
-      <div class="card"><dl><dt>Propriétaire</dt><dd>${esc(o.name || '–')}${o.email ? ' · ' + esc(o.email) : ''}</dd><dt>SIRET</dt><dd>${esc(s.siret || '–')}</dd><dt>IBAN</dt><dd>${s.ibanEnd ? '•••• ' + esc(s.ibanEnd) : 'Pas encore donné'}</dd><dt>Inscrit le</dt><dd>${s.created ? dfr(key(new Date(s.created))) : '–'}</dd><dt>Ventes</dt><dd>${eur(t.vol)}, ${int(t.items)} paniers</dd><dt>Note</dt><dd>${t.n ? num(t.avg).slice(0, -1) + ' ★ sur ' + t.n + ' avis' : 'Pas encore d\'avis'}</dd></dl></div>
-      <h3>Modifier la fiche</h3><div class="card"><form class="f" id="shopF"><label for="xn">Nom<input id="xn" maxlength="50" value="${esc(s.name)}" required ${no}></label><label for="xc">Catégorie<select id="xc" ${no}>${Object.entries(CATS).map(([k, l]) => `<option value="${k}" ${k === s.cat ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    const t = stats(s.id), o = by('users', s.owner) || {}, S0 = s.status || 'active', no = can('shops') ? '' : 'disabled', has = s.lat !== null && s.lat !== undefined, h = s.hours || Array(7).fill(null), bad = openIssues().filter(i => i.shopId === s.id).length;
+    pos = has ? [s.lat, s.lng] : null; virAsk();
+    const mine = D.res.filter(r => r.shopId === s.id), com = mine.reduce((x, r) => x + (paid(r) ? comOf(r) : 0), 0), ms = [...new Set(mine.filter(paid).map(r => r.date.slice(0, 7)))].sort().reverse().slice(0, 6), due = ms.filter(mBox).filter(m => virs && !virs.bad && !virOf(s.id, m)).reduce((x, m) => x + (payouts(m).l.find(y => y.id === s.id) || {net:0}).net, 0);
+    const vir = m => { const p = payouts(m).l.find(y => y.id === s.id) || {vol:0, com:0, net:0}, v = virOf(s.id, m); return `<button data-gopay="${m}"><span><b>${mName(m)}</b><small>Ventes ${eur(p.vol)}, commission ${eur(p.com)}</small></span>${v ? st([`${eur(v.net)} versés`, 'ok']) : mBox(m) ? st([`${eur(p.net)} à verser`, 'wait']) : st(['Mois en cours', ''])}</button>`; };
+    return head(s.name, `${CATS[s.cat] || ''}, ${st(SST[S0])}`, `${S0 === 'pending' || S0 === 'fix' ? `<button class="btn g" data-shop="active" ${no}>Valider</button>${S0 === 'pending' ? `<button class="btn s" data-shop="fix" ${no}>Demander une correction</button>` : ''}<button class="btn r" data-shop="refused" ${no}>Refuser</button>` : ''}${o.id ? `<button class="btn s" data-write="${esc(o.id)}" ${can('message') ? '' : 'disabled'}>Écrire</button>` : ''}${S0 === 'active' ? `<button class="btn s" data-boost="${s.boost ? 0 : 1}" ${no}>${s.boost ? 'Arrêter le Boost' : 'Activer le Boost'}</button><button class="btn r" data-shop="suspended" ${no}>Suspendre</button>` : S0 === 'pending' || S0 === 'fix' ? '' : `<button class="btn g" data-shop="active" ${no}>Réactiver</button>`}`) +
+      (S0 === 'fix' && s.why ? `<p class="note"><b>Correction demandée :</b> ${esc(s.why)}</p>` : '') +
+      kp([['Ventes en tout', eur(t.vol), nb(t.items, 'panier', 'paniers')], ['Ta commission', eur(com)], ['À lui verser', eur(due)], ['Problèmes ouverts', int(bad)]]) +
+      duo(facts('Contact', [['Responsable', esc(o.name || '–')], ['E-mail', o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : '–'], ['Adresse', esc(s.addr || '–')], ['Inscrit le', s.created ? dfr(key(new Date(s.created))) : '–'], ['Note', t.n ? `${num(t.avg).slice(0, -1)} sur 5, ${nb(t.n, 'avis', 'avis')}` : 'Pas encore d\'avis']]),
+        facts('Papiers et paiement', [['SIRET', esc(s.siret || '–')], ['IBAN', s.ibanEnd ? 'Se termine par ' + esc(s.ibanEnd) : st(['Pas encore donné', 'wait'])], ['Formule', o.pro && o.pro.until > Date.now() ? 'Hopdurab Pro' : 'Gratuite'], ['Boost', s.boost ? 'Actif' : 'Non']])) +
+      `<div class="fa" id="reg">${regHtml(s)}</div>` + (ms.length ? sec('Virements et factures', `<div class="rows">${ms.map(vir).join('')}</div>`) : '') + sec('Dernières commandes', mini(mine.sort((a, b) => b.created - a.created).slice(0, 6), r => userN(r.userId) + ', ' + r.title)) +
+      `<details class="ed" ${S0 === 'pending' && !has ? 'open' : ''}><summary>Modifier la fiche, l'adresse et les horaires</summary><form class="f" id="shopF"><label for="xn">Nom<input id="xn" maxlength="50" value="${esc(s.name)}" required ${no}></label><label for="xc">Catégorie<select id="xc" ${no}>${Object.entries(CATS).map(([k, l]) => `<option value="${k}" ${k === s.cat ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="w" for="xa">Adresse<input id="xa" maxlength="120" value="${esc(s.addr)}" required ${no}></label><label class="w" for="xo">Consigne de retrait<input id="xo" maxlength="200" value="${esc(s.note || '')}" ${no}></label>
-        <div class="w"><div class="row sb"><span class="m">${has ? 'Position sur la carte' : 'Pas encore placé sur la carte : obligatoire pour approuver.'}</span><button class="btn s" type="button" data-geo ${no}>Trouver l'adresse</button></div><div id="dmap"></div></div>
+        <div class="w"><div class="row sb"><span class="m">${has ? 'Position sur la carte' : 'Pas encore placé sur la carte : obligatoire pour valider.'}</span><button class="btn s" type="button" data-geo ${no}>Trouver l'adresse</button></div><div id="dmap"></div></div>
         <div class="w hrs">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label><input type="checkbox" data-hd="${d}" ${h[d] ? 'checked' : ''} ${no}>${DAYL[d]}</label><input type="time" data-ha="${d}" aria-label="${DAYL[d]}, ouverture" value="${esc((h[d] || ['09:00'])[0])}" ${no}><input type="time" data-hb="${d}" aria-label="${DAYL[d]}, fermeture" value="${esc((h[d] || [0, '19:00'])[1])}" ${no}>`).join('')}</div>
-        <div class="w"><button class="btn" ${no}>Enregistrer la fiche</button><p class="err" id="shopErr"></p></div></form></div>
-      <h3>Dernières réservations</h3>${mini(D.res.filter(r => r.shopId === s.id).sort((a, b) => b.created - a.created).slice(0, 8))}<h3>Historique</h3>${logHtml(hist([s.id], [s.name]))}`;
+        <div class="w"><button class="btn g" ${no}>Enregistrer la fiche</button><p class="err" id="shopErr"></p></div></form></details>` + sec('Historique', logHtml(hist([s.id], [s.name])));
   },
   user(u) {
-    const x = ust(u.id), off = u.status === 'suspended', no = can('users') ? '' : 'disabled';
-    return head(u.name, st(off ? SST.suspended : SST.active)) + `<div class="row" style="margin-bottom:14px"><button class="btn ${off ? '' : 'r'}" data-user="${off ? 'active' : 'suspended'}" ${no}>${off ? 'Réactiver le compte' : 'Suspendre le compte'}</button><button class="btn s" data-write="${esc(u.id)}" ${can('message') ? '' : 'disabled'}>Écrire</button></div>
-      <div class="card"><dl><dt>Type</dt><dd>${ROLE[u.role]}</dd><dt>E-mail</dt><dd>${esc(u.email || '–')}</dd><dt>Quartier</dt><dd>${esc(u.quarter || '–')}</dd><dt>Inscrit le</dt><dd>${u.created ? dfr(key(new Date(u.created))) : '–'}</dd>${u.seen ? `<dt>Dernière visite</dt><dd>${at(u.seen)}</dd>` : ''}<dt>Charte acceptée</dt><dd id="accord">–</dd><dt>Dépensé</dt><dd>${eur(x.sum)} en ${x.n} réservation${x.n > 1 ? 's' : ''}</dd><dt>Remboursé</dt><dd>${eur(x.back)}</dd><dt>Litiges</dt><dd>${D.issues.filter(i => i.userId === u.id).length}</dd></dl></div>
-      ${D.shops.filter(s => s.owner === u.id).length ? `<h3>Ses commerces</h3><div class="row">${D.shops.filter(s => s.owner === u.id).map(s => `<button class="btn s" data-open="shop" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>` : ''}
-      ${u.role === 'client' ? `<h3>Réservations</h3>${mini(D.res.filter(r => r.userId === u.id).sort((a, b) => b.created - a.created).slice(0, 40))}` : ''}<h3>Historique</h3>${logHtml(hist([u.id], [u.email]))}`;
+    const x = ust(u.id), off = u.status === 'suspended', no = can('users') ? '' : 'disabled', L = D.res.filter(r => r.userId === u.id).sort((a, b) => b.created - a.created), own = D.shops.filter(s => s.owner === u.id), lost = L.filter(r => r.status === 'noshow').length;
+    return head(u.name, `${ROLE[u.role]}, ${st(off ? SST.suspended : SST.active)}`, `<button class="btn s" data-write="${esc(u.id)}" ${can('message') ? '' : 'disabled'}>Écrire</button><button class="btn ${off ? 'g' : 'r'}" data-user="${off ? 'active' : 'suspended'}" ${no}>${off ? 'Réactiver' : 'Suspendre'}</button>`) +
+      kp([['Commandes', int(x.n)], ['Dépensé', eur(x.sum)], ['Remboursé', eur(x.back)], ['Paniers oubliés', int(lost)]]) +
+      duo(facts('Compte', [['E-mail', u.email ? `<a href="mailto:${esc(u.email)}">${esc(u.email)}</a>` : '–'], ['Quartier', esc(u.quarter || '–')], ['Inscrit le', u.created ? dfr(key(new Date(u.created))) : '–'], u.seen && ['Dernière visite', at(u.seen)]]), facts('Suivi', [['Charte acceptée', '<span id="accord">–</span>'], ['Problèmes', int(D.issues.filter(i => i.userId === u.id).length)], own.length && ['Ses commerces', own.map(s => `<button class="lk" data-open="shop" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join(', ')]])) +
+      sec('Dernières commandes', mini(L.slice(0, 20), r => shopN(r.shopId) + ', ' + r.title)) + sec('Historique', logHtml(hist([u.id], [u.email])));
   },
   offer(o) {
-    const rs = D.res.filter(r => r.offerId === o.id), ph = o.photo && D.photos[o.photo];
-    return head(o.title) + `<div class="row" style="margin-bottom:14px"><button class="btn r" data-offdel ${can('shops') ? '' : 'disabled'}>Retirer l'offre</button><button class="btn s" data-open="shop" data-id="${esc(o.shopId)}">Voir le commerce</button></div>${ph ? `<img src="${esc(ph)}" alt="Photo de l'offre" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-bottom:12px">` : ''}
-      <div class="card"><dl><dt>Commerce</dt><dd>${esc(shopN(o.shopId))}</dd><dt>Détails</dt><dd>${esc(o.desc || '–')}</dd><dt>Prix</dt><dd>${eur(o.price)} au lieu de ${eur(o.old)}</dd><dt>Stock</dt><dd>${o.qty} sur ${o.qty0}</dd><dt>Retrait</dt><dd>${dfr(o.date)}, ${esc(o.from)}–${esc(o.to)}</dd><dt>À consommer</dt><dd>${VDFRAIS.html(o, 'fr-FR', day())}</dd><dt>Allergènes</dt><dd>${esc((o.allerg || []).join(', ') || 'Aucun déclaré')}</dd></dl></div><h3>Réservations</h3>${mini(rs)}`;
+    const rs = D.res.filter(r => r.offerId === o.id), ph = o.photo && D.photos[o.photo], sold = Math.max(0, (o.qty0 || 0) - o.qty), pc = o.old > 0 ? Math.round((1 - o.price / o.old) * 100) : 0;
+    return head(o.title, `${esc(shopN(o.shopId))}, à retirer le ${dfr(o.date)} de ${esc(o.from)} à ${esc(o.to)}`, `<button class="btn s" data-open="shop" data-id="${esc(o.shopId)}">Voir le commerce</button><button class="btn r" data-offdel ${can('shops') ? '' : 'disabled'}>Retirer l'offre</button>`) +
+      kp([['Prix', eur(o.price), `au lieu de ${eur(o.old)}`], ['Au départ', nb(o.qty0, 'panier', 'paniers')], ['Vendus', int(sold)], ['Restants', int(o.qty)]]) + (ph ? `<img class="ph0" src="${esc(ph)}" alt="Photo de l'offre">` : '') +
+      duo(facts('Ce qui est écrit', [['Contenu', esc(o.desc || 'Rien de précisé')], ['Allergènes', esc((o.allerg || []).join(', ') || 'Aucun déclaré')], ['Publiée', at(o.created)]]), facts('Contrôles', [['À consommer', VDFRAIS.html(o, 'fr-FR', day())], ['Remise', st(pc >= 30 ? [`${pc} % moins cher`, 'ok'] : [`${pc} % moins cher`, 'wait'])], ['Allergènes', st((o.allerg || []).length ? ['Déclarés', 'ok'] : ['Aucun déclaré', 'wait'])]])) + sec('Commandes de cette offre', mini(rs, r => userN(r.userId)));
   },
   res(r) {
-    const p = r.pay || {}, pend = r.status === 'pending', ok = pend || p.status === 'captured', i = D.issues.find(x => x.resId === r.id);
-    const steps = [[r.created, 'Réservé, ' + eur(amt(r)) + (p.status === 'counter' ? ' à payer au comptoir' : ' bloqués')], [r.coming, 'Client en route'], [r.doneAt, 'Panier remis au client'], [i && i.at, 'Problème signalé : ' + (i ? REASONS[i.reason] : '')], [p.refundedAt, 'Remboursé']].filter(x => x[0]).sort((a, b) => a[0] - b[0]);
+    const p = r.pay || {}, pend = r.status === 'pending', ok = pend || p.status === 'captured', i = D.issues.find(x => x.resId === r.id), c = comOf(r);
+    const steps = [[r.created, 'Réservée, ' + eur(amt(r)) + (p.status === 'counter' ? ' à payer au comptoir' : ' bloqués')], [r.coming, 'Client en route'], [r.doneAt, 'Panier remis au client'], [i && i.at, 'Problème signalé : ' + (i ? REASONS[i.reason] : '')], [p.refundedAt, 'Remboursée']].filter(x => x[0]).sort((a, b) => a[0] - b[0]);
     const who = {me:'le client', shop:'le commerce', admin:'Hopdurab'}[r.cancelledBy];
-    return head(`Réservation ${r.code}`, st(BST[r.status])) + `<div class="row" style="margin-bottom:14px"><button class="btn r" data-refund ${can('refund') && ok ? '' : 'disabled'}>${pend ? 'Annuler et débloquer' : 'Rembourser'}</button>${r.userId ? `<button class="btn s" data-open="user" data-id="${esc(r.userId)}">Voir le client</button>` : ''}<button class="btn s" data-open="shop" data-id="${esc(r.shopId)}">Voir le commerce</button></div>
-      <div class="card"><dl><dt>Produit</dt><dd>${r.qty} × ${esc(r.title)}</dd><dt>Commerce</dt><dd>${esc(shopN(r.shopId))}</dd><dt>Client</dt><dd>${esc(userN(r.userId))}</dd><dt>Retrait</dt><dd>${dfr(r.date)}, ${esc(r.from || '')}–${esc(r.to || '')}</dd><dt>Paiement</dt><dd>${PST[p.status] || '–'} (simulé)</dd><dt>Montant</dt><dd>${eur(amt(r))}</dd><dt>Commission</dt><dd>${paid(r) ? eur(comOf(r)) : '–'}</dd>${who ? `<dt>Annulé par</dt><dd>${who}</dd>` : ''}</dl></div>
-      <h3>Étapes</h3><div class="card"><dl>${steps.map(([t, l]) => `<dt>${at(t)}</dt><dd>${esc(l)}</dd>`).join('')}</dl></div><h3>Historique</h3>${logHtml(hist([r.id], [r.code]))}`;
+    return head(`Commande ${r.code}`, `${esc(userN(r.userId))}, ${r.qty} × ${esc(r.title)}`, `${r.userId ? `<button class="btn s" data-write="${esc(r.userId)}" ${can('message') ? '' : 'disabled'}>Écrire au client</button>` : ''}<button class="btn r" data-refund ${can('refund') && ok ? '' : 'disabled'}>${pend ? 'Annuler et débloquer' : 'Rembourser'}</button>`) +
+      kp([['Montant', eur(amt(r)), PST[p.status] ? PST[p.status] + ', simulé' : ''], ['Ta commission', paid(r) ? eur(c) : '–'], ['Pour le commerce', paid(r) ? eur(amt(r) - c) : '–'], ['État', st(BST[r.status]), who ? `par ${who}` : '']]) +
+      sec('Ce qui s\'est passé', `<ol class="tl">${steps.map(([t, l]) => `<li><b>${esc(l)}</b><small>${at(t)}</small></li>`).join('')}</ol>`) +
+      duo(facts('Client', [['Prénom', r.userId ? `<button class="lk" data-open="user" data-id="${esc(r.userId)}">${esc(userN(r.userId))}</button>` : 'Compte supprimé'], ['Commandes', int(ust(r.userId).n)]]), facts('Commerce', [['Nom', `<button class="lk" data-open="shop" data-id="${esc(r.shopId)}">${esc(shopN(r.shopId))}</button>`], ['Retrait', `${dfr(r.date)}, ${esc(r.from || '')} à ${esc(r.to || '')}`]])) + (i ? `<p class="note">Un problème a été signalé. <button class="lk" data-godis="i:${esc(i.id)}">Ouvrir le problème</button></p>` : '') + sec('Historique', logHtml(hist([r.id], [r.code])));
   }
 };
 /* Comparaison avec le registre officiel : une aide, la décision reste à l'équipe */
 const REG = {}, wordsOf = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(les|des|rue|avenue|place|boulevard|sarl|sas|eurl)$/.test(w));
 const meters = (a, b) => { const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
 function regHtml(s) {
-  const r = REG[s.siret], T0 = '<h3 style="margin:0 0 8px">Registre officiel des entreprises</h3>'; if (!s.siret) return T0 + '<p class="m" style="margin:0">Pas de SIRET sur cette fiche.</p>';
+  const r = REG[s.siret], T0 = '<h2>Registre officiel des entreprises</h2>'; if (!s.siret) return T0 + '<p class="m" style="margin:0">Pas de SIRET sur cette fiche.</p>';
   if (r === undefined || r === 0) return T0 + '<p class="m" style="margin:0">Vérification du SIRET…</p>'; if (r === null) return T0 + st(['SIRET introuvable', 'bad']) + '<p class="m" style="margin:8px 0 0">Demande une preuve au commerçant, par exemple son Kbis.</p>'; if (r.err) return T0 + `<p class="m" style="margin:0">${esc(r.err)}</p>`;
   const common = (a, b) => { const x = new Set(wordsOf(b)); return wordsOf(a).some(w => x.has(w)); }, n = common(s.name, r.name + ' ' + r.firm), d = r.pos && s.lat != null ? meters(r.pos, [s.lat, s.lng]) : null, a = d !== null ? d < 300 : common(s.addr, r.addr);
   const line = (l, ok, y, z, v) => `<dt>${l}</dt><dd>${st(ok ? [y, 'ok'] : [z, 'bad'])} <span class="m">${esc(v)}</span></dd>`;
@@ -366,19 +453,13 @@ async function regLook(s) {
   if (!s.siret || REG[s.siret] !== undefined) return; REG[s.siret] = 0;
   if (!NET.on && src === 'ex') REG[s.siret] = {name:s.name, firm:s.name.toUpperCase(), addr:s.status === 'pending' ? '140 Rue de Vaugirard 75015 Paris' : s.addr, pos:s.status === 'pending' ? [48.8443, 2.3166] : [s.lat, s.lng], open:true};
   else try { REG[s.siret] = await VDSIRET(s.siret); } catch (e) { const k = s.siret; REG[k] = {err:e.message}; setTimeout(() => { if (REG[k] && REG[k].err) delete REG[k]; }, 20000); }
-  if (ui.open && ui.open[0] === 'shop' && ui.open[1] === s.id && $('#reg')) $('#reg').innerHTML = regHtml(s);
+  if (ui.open && ui.open[0] === 'shop' && ui.open[1] === s.id) { if ($('#reg')) $('#reg').innerHTML = regHtml(s); }
 }
-const LIST = {shop:'shops', user:'users', offer:'offers', res:'res'};
-let back0 = null;
-function openD(kind, id) { const x = by(LIST[kind], id); if (!x) { toast('Cette fiche n\'existe plus.'); return; } if (!ui.open) back0 = document.activeElement; ui.open = [kind, id]; drawD(); $('#drawer').scrollTop = 0; $('#drawer').focus({preventScroll:true}); }
+/* Ouvrir une fiche depuis une autre page : on garde le chemin du retour */
+function openD(kind, id) { if (!by(LIST[kind], id)) { toast('Cette fiche n\'existe plus.'); return; } nav(TABOF[kind], id, [ui.tab, ui.tab === 'settings' ? ui.set : ui.tab === 'payouts' ? ui.pm : ui.sel[ui.tab]]); }
 /* La preuve d'acceptation des conditions, gardée par la base */
-const accs = {}; async function accordLook(id) { const put = () => { const e = $('#accord'); if (e && ui.open && ui.open[1] === id && accs[id]) e.textContent = accs[id]; }; put(); if (accs[id] || !NET.on) return; try { const p = await NET.call('vd_accord', {who:id}); accs[id] = p ? `${at(Date.parse(p.at))}, version du ${dfr(p.version)}` : 'Compte créé avant la charte'; } catch (e) { accs[id] = ''; } put(); }
-function closeD() { ui.open = null; $('#drawer').hidden = $('#veil').hidden = true; if (dm) { dm.remove(); dm = null; } if (back0 && back0.isConnected) back0.focus(); }
-function drawD() {
-  if (!ui.open) return; const [k, id] = ui.open, x = by(LIST[k], id); if (!x) return closeD();
-  if (dm) { dm.remove(); dm = null; }
-  $('#drawer').innerHTML = DR[k](x); $('#drawer').hidden = $('#veil').hidden = false; if (k === 'shop') { mapD(); regLook(x); } if (k === 'user') accordLook(x.id);
-}
+const accs = {}; async function accordLook(id) { const put0 = () => { const e = $('#accord'); if (e && ui.open && ui.open[1] === id && accs[id]) e.textContent = accs[id]; }; put0(); if (accs[id] || !NET.on) return; try { const p = await NET.call('vd_accord', {who:id}); accs[id] = p ? `${at(Date.parse(p.at))}, version du ${dfr(p.version)}` : 'Compte créé avant la charte'; } catch (e) { accs[id] = ''; } put0(); }
+function closeD() { ui.open = null; if (dm) { dm.remove(); dm = null; } }
 let leaf; const leaflet = () => leaf = leaf || new Promise((ok, ko) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; c.integrity = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H'; c.crossOrigin = 'anonymous'; document.head.append(c); const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; s.integrity = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => { leaf = null; ko(); }; document.head.append(s); });
 async function mapD() {
   try { await leaflet(); } catch (e) { const b = $('#dmap'); if (b) b.innerHTML = '<p class="empty">La carte a besoin d\'une connexion internet.</p>'; return; }
@@ -389,30 +470,49 @@ async function mapD() {
 
 /* ---------- Écran ---------- */
 const NAVN = () => ({shops:D.shops.filter(s => s.status === 'pending').length, disputes:openIssues().length + flagged().length});
-const VIEW = {dash, payouts:payoutView, zones, disputes, settings, security, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
+const BOT = ['dash', 'shops', 'res', 'payouts'];
+function plus() { const n = NAVN(); frame(lhead('Plus') + Object.entries(TABS).filter(([k]) => !BOT.includes(k) && k !== 'plus').map(([k, [l]]) => li('go:' + k + ':', false, l, {users:nb(D.users.filter(u => u.role === 'client').length, 'inscrit', 'inscrits'), offers:nb(D.offers.filter(o => o.date === day() && !o.hist).length, 'offre aujourd\'hui', 'offres aujourd\'hui'), disputes:'Remboursements et avis', zones:'Où démarcher', settings:'Prix, notifications, équipe'}[k], n[k] ? n[k] + ' à traiter' : '', 'bad')).join('') + `<div class="out">${outs()}</div>`, ''); }
+const outs = () => `<a href="site/">Ouvrir le site</a><a href="index.html?app">Ouvrir l'app</a>${NET.on ? '<button data-out>Se déconnecter</button>' : ''}`;
+const VIEW = {dash, payouts:payoutView, zones, disputes, settings, plus, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
 function paint() {
-  caches(); const n = NAVN();
-  $('#side').innerHTML = `<div class="brand"><img src="icons/icon-192.png" alt="">Hopdurab</div>${Object.entries(TABS).map(([k, [l, i]]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}${l}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</button>`).join('')}<div class="sp"></div><a href="site/">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir le site</a><a href="index.html?app">${I('<path d="M15 6l-6 6 6 6"/>')}Ouvrir l'app</a>${NET.on ? `<button data-out>${I('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/>')}Se déconnecter</button>` : ''}<div id="who">${NET.on ? `${esc(meU().name)} · ${esc((TEAM[team()] || [''])[0])}` : 'Mode démo'}</div>`;
-  $('#h1').textContent = TABS[ui.tab][0]; document.title = `${TABS[ui.tab][0]} · Hopdurab Admin`; live();
-  $('#demo').innerHTML = NET.on ? '' : `<div class="demo"><span>${src === 'ex' ? '<b>Données d\'exemple.</b> Ces commerces, clients et ventes sont inventés pour te montrer l\'admin.' : '<b>Données de l\'app dans ce navigateur.</b> Ce que tu changes ici change aussi dans l\'app ouverte à côté.'}</span><button class="btn s" data-src="${src === 'ex' ? 'app' : 'ex'}">${src === 'ex' ? 'Voir les données de l\'app' : 'Voir les données d\'exemple'}</button>${NET.demo ? '<button class="btn" data-real>Quitter la démo</button>' : ''}</div>`;
+  caches(); const n = NAVN(); if (ui.tab === 'plus' && !mob()) ui.tab = 'dash'; if (!KIND[ui.tab]) ui.open = null;
+  const y = $('#side').scrollTop, b = ([k, [l, i]]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}<span>${l}</span>${n[k] ? `<i class="n" aria-label="${n[k]} à traiter">${n[k]}</i>` : ''}</button>`, T0 = Object.entries(TABS);
+  if (put($('#side'), `<div class="brand"><img src="icons/icon-192.png" alt="">Hopdurab</div>${T0.filter(([k]) => k !== 'plus').map(b).join('')}<div class="sp"></div>${outs()}<div id="who">${NET.on ? `${esc(meU().name)}, ${esc((TEAM[team()] || [''])[0]).toLowerCase()}` : 'Mode démo'}<span class="live"></span></div>`)) $('#side').scrollTop = y;
+  const m = BOT.includes(ui.tab) ? ui.tab : 'plus', rest = n.disputes || 0; put($('#bot'), [...BOT, 'plus'].map(k => `<button data-tab="${k}" ${m === k ? 'aria-current="page"' : ''}>${TABS[k][1]}<span>${TABS[k][0]}</span>${k === 'plus' ? rest ? `<i class="n" aria-label="${rest} à traiter">${rest}</i>` : '' : n[k] ? `<i class="n" aria-label="${n[k]} à traiter">${n[k]}</i>` : ''}</button>`).join(''));
+  document.title = `${TABS[ui.tab][0]}, Hopdurab Admin`; live();
+  put($('#demo'), NET.on ? '' : `<div class="demo"><span>${src === 'ex' ? '<b>Données d\'exemple.</b> Tout est inventé pour te montrer l\'admin.' : '<b>Données de l\'app dans ce navigateur.</b> Ce que tu changes ici change aussi dans l\'app.'}</span><button class="btn s" data-src="${src === 'ex' ? 'app' : 'ex'}">${src === 'ex' ? 'Voir les données de l\'app' : 'Voir les exemples'}</button>${NET.demo ? '<button class="btn s" data-real>Quitter la démo</button>' : ''}</div>`);
   VIEW[ui.tab]();
-  const a = document.activeElement; if (ui.open && !($('#drawer').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) { const y = $('#drawer').scrollTop; drawD(); $('#drawer').scrollTop = y; }
 }
-function live() { const off = NET.on && NET.state().offline, l = $('#live'); l.textContent = !NET.on ? 'Démo, rien n\'est envoyé' : off ? 'Hors connexion' : 'En direct'; l.style.setProperty('--c', !NET.on ? 'var(--orange)' : off ? 'var(--red)' : 'var(--green)'); }
-function go(t) { ui.tab = t; if (t === 'payouts' && NET.on && virs) virLoad(); if (zm) { zm.remove(); zm = null; } history.replaceState(null, '', '#' + t); $('#view').innerHTML = ''; paint(); scrollTo(0, 0); }
+function live() { const off = NET.on && NET.state().offline; $$('.live').forEach(l => { l.textContent = !NET.on ? 'Rien n\'est envoyé' : off ? 'Hors connexion' : 'En direct'; l.style.setProperty('--c', !NET.on ? '#ffc07a' : off ? '#ff9a90' : '#86d8a0'); }); }
+/* L'adresse dit où on est : la touche retour du téléphone revient à la liste */
+const spot = () => '#' + ui.tab + (ui.det || ui.tab === 'settings' && ui.set !== 'prix' ? '/' + encodeURIComponent(ui.tab === 'settings' ? ui.set : ui.tab === 'payouts' ? ui.pm : ui.sel[ui.tab] || '') : '');
+function read0() { let [t, s = ''] = location.hash.slice(1).split('/'); if (t === 'security') { t = 'settings'; s = 'equipe'; } try { s = decodeURIComponent(s); } catch (e) { s = ''; } if (!TABS[t]) t = 'dash'; ui.tab = t; ui.det = !!s; if (s) pickS(t, s); }
+function pickS(t, s) { if (t === 'settings') ui.set = s; else if (t === 'payouts') { ui.pm = s; ui.payBad = []; } else { if (t === 'disputes') ui.dsp = D.issues.some(i => 'i:' + i.id === s && i.status !== 'open') ? 'done' : ui.dsp; ui.sel[t] = s; } }
+function nav(t, s, from = null) {
+  if (ui.dirty && !confirm0()) return; ui.tab = t; ui.from = from; ui.det = !!s; ui.dirty = null; if (s) pickS(t, s); if (t === 'payouts' && NET.on && virs) virLoad();
+  if (location.hash !== spot()) history.pushState(null, '', spot()); paint(); scrollTo(0, 0); if (s && mob()) { const d = $('#dp'); if (d) d.focus({preventScroll:true}); }
+}
+const confirm0 = () => { toast('Ce que tu avais commencé à écrire n\'a pas été gardé.'); return true; };
+const go = t => nav(t);
+addEventListener('popstate', () => { ui.from = null; ui.dirty = null; read0(); if (!$('#app').hidden) { paint(); scrollTo(0, 0); } });
+let wasM = mob(); addEventListener('resize', () => { if (wasM !== mob()) { wasM = mob(); if (!$('#app').hidden) paint(); } });
 
 document.addEventListener('click', async e => {
-  if (e.target.id === 'veil') return closeD();
-  const b = e.target.closest('button,[data-open],[data-zoom],[data-zone]'); if (!b) return; if (b.dataset.zone) { if (zm) zm.setView(b.dataset.zone.split(',').map(Number), 14); return; } const d = b.dataset, [, id] = ui.open || [], x = ui.open && by(LIST[ui.open[0]], id);
-  if (d.tab) return go(d.tab);
-  if ('close' in d) return closeD();
+  const b = e.target.closest('button,[data-zoom]'); if (!b) return; const d = b.dataset, [, id] = ui.open || [], x = ui.open && by(LIST[ui.open[0]], id);
+  if (d.tab) { if (d.tab === 'settings') ui.set = 'prix'; return go(d.tab); }
+  if (d.sel) { if (!d.sel.startsWith('go:')) return nav(ui.tab, d.sel); const [, t, ...s] = d.sel.split(':'); if (t === 'disputes') ui.dsp = 'open'; if (t === 'shops' && !s.join(':')) { tst('shops').f.status = 'pending'; ui.sel.shops = null; } return nav(t, s.join(':') || null); }
+  if ('bk' in d) return ui.from ? nav(...ui.from) : go(ui.tab);
+  if (d.gopay) return nav('payouts', d.gopay, ['shops', id]);
+  if (d.godis) return nav('disputes', d.godis, ['res', id]);
+  if (d.chip !== undefined) { const s = tst(ui.tab); s.f[T[ui.tab].filters[0][0]] = d.chip; s.page = 0; ui.sel[ui.tab] = null; return tableView(ui.tab); }
+  if (d.to) { ui.to = d.to; return settings(); }
+  if ('others' in d) { const w = await ask('Déconnecter les autres appareils ?', 'Ils devront se reconnecter avec le mot de passe. Celui-ci reste ouvert.', {ok:'Déconnecter'}); if (w !== null) try { await NET.outOthers(); devs = null; toast('Les autres appareils sont déconnectés.'); settings(); } catch (z) { toast(z.message); } return; }
   if (d.open) return openD(d.open, d.id);
   if (d.zoom) { const g = $('#dlg'); g.innerHTML = `<img src="${esc(D.photos[d.zoom])}" alt="Photo envoyée par le client"><form method="dialog" style="margin-top:12px;text-align:right"><button class="btn s">Fermer</button></form>`; return g.showModal(); }
   if (d.per) { ui.per = +d.per; ui.gran = ui.per > 90 ? 'month' : ui.per > 30 ? 'week' : 'day'; return dash(); }
   if (d.met) { ui.metric = d.met; return dash(); } if (d.gran) { ui.gran = d.gran; return dash(); } if ('table' in d) { ui.table = !ui.table; return dash(); }
-  if (d.dsp) { ui.dsp = d.dsp; return disputes(); }
-  if (d.sort !== undefined) { const s = tst(ui.tab), i = +d.sort; s.sort = s.sort[0] === i ? [i, -s.sort[1]] : [i, 1]; s.page = 0; return tableView(ui.tab); }
-  if (d.page) { tst(ui.tab).page += +d.page; tableView(ui.tab); return scrollTo(0, 0); }
+  if (d.dsp) { ui.dsp = d.dsp; ui.sel.disputes = null; ui.det = false; return disputes(); }
+  if (d.page) { tst(ui.tab).page += +d.page; tableView(ui.tab); $('#lp').scrollTop = 0; return scrollTo(0, 0); }
   if ('backup' in d) return backup(b);
   if (d.papier) { b.disabled = true; const v = virs.l.find(x => x.id === d.papier); return (NET.on ? VDVIR.get(v.id) : VDPAPIER(VDVIR.doc(v))).catch(e => toast(e.message)).finally(() => { b.disabled = false; }); }
   if (d.pay) return pay([d.pay]);
@@ -420,19 +520,19 @@ document.addEventListener('click', async e => {
   if (d.export === 'payouts') return exportCsv('virements-' + ui.pm, ['Commerce', 'Fin de l\'IBAN', 'Paniers', 'Ventes (€)', 'Commission (€)', 'À verser (€)', 'Date du virement'], payouts(ui.pm).l.map(x => [shopN(x.id), (D.shops.find(s => s.id === x.id) || {}).ibanEnd || '', x.n, num(x.vol), num(x.com), num(x.net), payDay(ui.pm)]));
   if (d.export === 'log') return exportCsv('journal', ['Quand', 'Qui', 'Action'], logList().map(l => [at(l.at), l.who, l.what]));
   if (d.export) { const c = T[d.export]; return exportCsv({shops:'commerces', users:'comptes', offers:'offres', res:'reservations'}[d.export], c.cols.map(h => h[0]), list(d.export).map(r => c.cols.map(([h, v]) => { const y = v(r); return /^(Inscrit|Réservé) le$/.test(h) ? at(y) : typeof y === 'number' ? String(y).replace('.', ',') : y; }))); }
-  if (d.src) { src = d.src; if (src === 'app' && !read('localdrop.v1')) { src = 'ex'; return toast('Ouvre d\'abord l\'app dans ce navigateur : elle créera ses données.'); } localStorage.setItem('voisidrop.admin.src', JSON.stringify(src)); Z = null; closeD(); load(); $('#view').innerHTML = ''; return paint(); }
+  if (d.src) { src = d.src; if (src === 'app' && !read('localdrop.v1')) { src = 'ex'; return toast('Ouvre d\'abord l\'app dans ce navigateur : elle créera ses données.'); } localStorage.setItem('voisidrop.admin.src', JSON.stringify(src)); Z = null; virs = null; reach = null; ui.sel = {}; ui.from = null; closeD(); load(); $('#view').innerHTML = ''; return paint(); }
   if ('real' in d) return NET.mode('real');
   if ('out' in d) { await NET.signOut(); D = blank(); closeD(); return login(); }
   if (d.shop) {
-    const [t, m, ok] = {active:['Approuver ce commerce ?', 'Il devient visible par les clients.', /pending|fix/.test(x.status) ? 'Approuver' : 'Réactiver'], refused:['Refuser ce commerce ?', 'Le commerçant est prévenu.', 'Refuser'], fix:['Demander une correction ?', 'Le commerçant est prévenu. Il corrige sa fiche et la renvoie, sans tout recommencer.', 'Envoyer la demande'], suspended:['Suspendre ce commerce ?', 'Ses offres sont cachées tout de suite. Les réservations déjà faites restent valables.', 'Suspendre']}[d.shop];
+    const [t, m, ok] = {active:['Valider ce commerce ?', 'Il devient visible par les clients.', /pending|fix/.test(x.status) ? 'Valider' : 'Réactiver'], refused:['Refuser ce commerce ?', 'Le commerçant est prévenu.', 'Refuser'], fix:['Demander une correction ?', 'Le commerçant est prévenu. Il corrige sa fiche et la renvoie, sans tout recommencer.', 'Envoyer la demande'], suspended:['Suspendre ce commerce ?', 'Ses offres sont cachées tout de suite. Les réservations déjà faites restent valables.', 'Suspendre']}[d.shop];
     const w = await ask(t, m, {ok, field:d.shop === 'active' ? '' : d.shop === 'fix' ? 'Ce qu\'il faut corriger, envoyé au commerçant' : 'Raison envoyée au commerçant', danger:!/active|fix/.test(d.shop), need:d.shop === 'fix'}); if (w !== null) act({o:'adm_shop', id, status:d.shop, why:w}, 'C\'est fait, le commerçant est prévenu.'); return;
   }
   if (d.boost) return act({o:'adm_boost', id, on:d.boost === '1'}, d.boost === '1' ? 'Boost activé.' : 'Boost arrêté.');
   if (d.user) { const w = await ask(d.user === 'suspended' ? 'Suspendre ce compte ?' : 'Réactiver ce compte ?', d.user === 'suspended' ? `${x.name} ne pourra plus utiliser Hopdurab.` : `${x.name} pourra de nouveau se connecter.`, {danger:d.user === 'suspended'}); if (w !== null) act({o:'adm_user', id, status:d.user}, 'Compte mis à jour.'); return; }
   if ('refund' in d) { const p = x.status === 'pending', w = await ask(p ? 'Annuler cette réservation ?' : 'Rembourser ce client ?', `${eur(amt(x))} pour la réservation ${x.code}. Le paiement est simulé. Cette action ne s'annule pas.`, {ok:p ? 'Annuler la réservation' : 'Rembourser'}); if (w !== null) act({o:p ? 'adm_void' : 'adm_refund', id}, 'C\'est fait, le client est prévenu.'); return; }
-  if ('offdel' in d) { const w = await ask('Retirer cette offre ?', 'Les clients ne la verront plus. Les réservations déjà faites restent valables.', {ok:'Retirer'}); if (w !== null && await act({o:'adm_offer_del', id}, 'Offre retirée.')) closeD(); return; }
-  if (d.write) { const w = await ask(`Écrire à ${userN(d.write)}`, 'Le message arrive dans la cloche de l\'app.', {ok:'Envoyer', field:'Message', danger:false}); if (w) act({o:'adm_message', to:d.write, text:w}, 'Message envoyé.'); return; }
-  if (d.iss) { const ok = d.iss === '1', ans = ($(`[data-ans="${CSS.escape(d.id)}"]`) || {}).value || '', w = await ask(ok ? 'Rembourser ce client ?' : 'Refuser cette demande ?', 'Le client reçoit la décision' + (ans.trim() ? ' et ta réponse.' : '.'), {ok:ok ? 'Rembourser' : 'Refuser', danger:!ok}); if (w !== null) act({o:'adm_issue', id:d.id, ok, answer:ans}, 'Décision envoyée au client.'); return; }
+  if ('offdel' in d) { const w = await ask('Retirer cette offre ?', 'Les clients ne la verront plus. Les réservations déjà faites restent valables.', {ok:'Retirer'}); if (w !== null && await act({o:'adm_offer_del', id}, 'Offre retirée.')) go('offers'); return; }
+  if (d.write) { const w = await ask(`Écrire à ${userN(d.write)}`, 'Une notification sonne sur son téléphone si elle est acceptée. Le message reste aussi dans l\'app.', {ok:'Envoyer', field:'Message', danger:false}); if (w) act({o:'adm_message', to:d.write, text:w}, 'Message envoyé.'); return; }
+  if (d.iss) { const ok = d.iss === '1', ans = ui.drafts[d.id] || '', w = await ask(ok ? 'Rembourser ce client ?' : 'Refuser cette demande ?', 'Le client reçoit la décision' + (ans.trim() ? ' et ta réponse.' : '.'), {ok:ok ? 'Rembourser' : 'Refuser', danger:!ok}); if (w !== null) act({o:'adm_issue', id:d.id, ok, answer:ans}, 'Décision envoyée au client.'); return; }
   if (d.rev) return act({o:'adm_review', id:d.id, hidden:d.rev === '1'}, d.rev === '1' ? 'Avis masqué.' : 'Avis visible.');
   if (d.teamoff) { const w = await ask('Retirer cette personne de l\'équipe ?', 'Son compte redevient un compte client.', {ok:'Retirer'}); if (w !== null) act({o:'adm_team', email:d.teamoff, team:'none'}, 'Équipe mise à jour.'); return; }
   if ('geo' in d) {
@@ -440,21 +540,27 @@ document.addEventListener('click', async e => {
     try { const r = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(a))).json(); if (!r.length) { $('#shopErr').textContent = 'Adresse introuvable : ajoute la ville, ou clique sur la carte.'; return; } await leaflet(); dm.put([+r[0].lat, +r[0].lon]); toast('Position trouvée. Vérifie-la puis enregistre.'); } catch (z) { $('#shopErr').textContent = 'Recherche impossible : clique sur la carte.'; }
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.open && !$('#dlg').open) closeD(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-open],img[data-zoom]')) { e.preventDefault(); e.target.click(); } });
-document.addEventListener('input', e => { if (e.target.id === 'tq') { const s = tst(ui.tab); s.q = e.target.value; s.page = 0; $('#tbl').innerHTML = tableHtml(ui.tab); } if (e.target.id === 'lq') { ui.logq = e.target.value; $('#lbox').innerHTML = logHtml(logList().slice(0, 100)); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('img[data-zoom]')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('input', e => {
+  const t = e.target, f = t.closest('#shopF,#setF,#teamF'); if (f) ui.dirty = $('#dp').dataset.k;
+  if (t.id === 'tq') { const s = tst(ui.tab); s.q = t.value; s.page = 0; ui.sel[ui.tab] = null; tableView(ui.tab); }
+  if (t.id === 'lq') { ui.logq = t.value; $('#lbox').innerHTML = logHtml(logList().slice(0, 100)); }
+  if (t.dataset.ans) ui.drafts[t.dataset.ans] = t.value; if (t.id === 'msgT') msgLook();
+});
+document.addEventListener('toggle', e => { const t = e.target; if (t.matches('.flt')) ui.flt = t.open; if (t.matches('.ed') && t.open) { if (dm) { dm.remove(); dm = null; } mapD(); } }, true);
 document.addEventListener('change', async e => {
-  if (e.target.id === 'pm') { ui.pm = e.target.value; ui.payBad = []; return payoutView(); }
-  const d = e.target.dataset; if (d.f) { const s = tst(ui.tab); s.f[d.f] = e.target.value; s.page = 0; $('#tbl').innerHTML = tableHtml(ui.tab); }
+  const d = e.target.dataset; if (d.f) { const s = tst(ui.tab); s.f[d.f] = e.target.value; s.page = 0; ui.sel[ui.tab] = null; tableView(ui.tab); const q = $(`[data-f="${d.f}"]`); if (q) q.focus(); }
+  if ('tri' in d) { const s = tst(ui.tab); s.sort = e.target.value.split(',').map(Number); s.page = 0; ui.sel[ui.tab] = null; tableView(ui.tab); const q = $('[data-tri]'); if (q) q.focus(); }
   if (d.team) { const v = e.target.value, w = await ask('Changer ce rôle ?', `${TEAM[v][0]} : ${TEAM[v][1].toLowerCase()}.`, {danger:false}); if (w === null || !await act({o:'adm_team', email:d.team, team:v}, 'Rôle mis à jour.')) { $('#view').innerHTML = ''; paint(); } }
 });
 document.addEventListener('submit', async e => {
   const f = e.target; if (f.method === 'dialog') return; e.preventDefault();
-  if (f.id === 'setF') { const c = +$('#sc').value, b = +$('#sb').value, m = +$('#sm').value, pp = +$('#sp').value; if (!(pp >= 0 && pp <= 200)) return toast('Le prix du Pro doit être entre 0 et 200 €.'); if (!(c >= 0 && c <= 50 && b >= 0 && b <= 100 && m >= 0 && m <= 20)) return toast('Valeurs possibles : commission 0 à 50 %, Boost 0 à 100 €, 0 à 20 places.'); const w = await ask('Enregistrer ces réglages ?', `Commission ${num(c)} %, Boost ${eur(b)} par mois, ${m} places, Pro ${eur(pp)} par mois. Ils s'appliquent tout de suite.`, {ok:'Enregistrer', danger:false}); if (w !== null) { document.activeElement.blur(); act({o:'adm_settings', p:{commission:c / 100, boostPrice:b, maxBoost:Math.round(m), proPrice:pp}}, 'Réglages enregistrés.'); } }
-  if (f.id === 'msgF') { const t = $('#msgT').value.trim(), a = $('#msgA'); if (!t) return toast('Écris ton message.'); const w = await ask('Envoyer ce message ?', `À : ${a.selectedOptions[0].textContent}. Un message envoyé ne peut pas être repris.`, {ok:'Envoyer', danger:false}); if (w !== null && await act({o:'adm_message', to:a.value, text:t}, 'Message envoyé.')) { $('#msgT').value = ''; document.activeElement.blur(); settings(); } }
-  if (f.id === 'teamF') { const m = $('#tm').value, r = $('#tr').value, w = await ask('Ajouter à l\'équipe ?', `${m} deviendra « ${TEAM[r][0]} ».`, {ok:'Ajouter', danger:false}); if (w !== null) { document.activeElement.blur(); if (await act({o:'adm_team', email:m, team:r}, 'Équipe mise à jour.')) { $('#view').innerHTML = ''; paint(); } } }
+  if (f.id === 'setF') { const c = +$('#sc').value, b = +$('#sb').value, m = +$('#sm').value, pp = +$('#sp').value; if (!(pp >= 0 && pp <= 200)) return toast('Le prix du Pro doit être entre 0 et 200 €.'); if (!(c >= 0 && c <= 50 && b >= 0 && b <= 100 && m >= 0 && m <= 20)) return toast('Valeurs possibles : commission 0 à 50 %, Boost 0 à 100 €, 0 à 20 places.'); const w = await ask('Enregistrer ces réglages ?', `Commission ${num(c)} %, Boost ${eur(b)} par mois, ${m} places, Pro ${eur(pp)} par mois. Ils s'appliquent tout de suite.`, {ok:'Enregistrer', danger:false}); if (w !== null) { document.activeElement.blur(); ui.dirty = null; act({o:'adm_settings', p:{commission:c / 100, boostPrice:b, maxBoost:Math.round(m), proPrice:pp}}, 'Réglages enregistrés.'); } }
+  if (f.id === 'msgF') { const t = $('#msgT').value.trim(), n = nOf(ui.to); if (!t) { $('#msgT').focus(); return toast('Écris ton message.'); } const w = await ask(`Envoyer à ${nb(n, ...{client:['client', 'clients'], merchant:['commerçant', 'commerçants'], all:['personne', 'personnes']}[ui.to])} ?`, 'La notification part tout de suite. On ne peut pas la reprendre.', {ok:'Envoyer', danger:false}); if (w !== null && await act({o:'adm_message', to:ui.to, text:t}, 'Notification envoyée.')) { $('#msgT').value = ''; msgLook(); } }
+  if (f.id === 'teamF') { const m = $('#tm').value, r = $('#tr').value, w = await ask('Ajouter à l\'équipe ?', `${m} deviendra « ${TEAM[r][0]} ».`, {ok:'Ajouter', danger:false}); if (w !== null) { document.activeElement.blur(); ui.dirty = null; if (await act({o:'adm_team', email:m, team:r}, 'Équipe mise à jour.')) { $('#view').innerHTML = ''; paint(); } } }
   if (f.id === 'shopF') {
     const h = DAYL.map((_, i) => $(`[data-hd="${i}"]`).checked ? [$(`[data-ha="${i}"]`).value, $(`[data-hb="${i}"]`).value] : null), bad = h.findIndex(q => q && !(q[0] && q[1] && q[0] < q[1])); if (bad >= 0) { $('#shopErr').textContent = `${DAYL[bad]} : la fermeture doit être après l'ouverture.`; return; }
-    document.activeElement.blur(); act({o:'adm_shop_edit', id:ui.open[1], p:{name:$('#xn').value.trim(), cat:$('#xc').value, addr:$('#xa').value.trim(), note:$('#xo').value.trim(), hours:h, ...(pos ? {lat:pos[0], lng:pos[1]} : {})}}, 'Fiche enregistrée.');
+    document.activeElement.blur(); ui.dirty = null; act({o:'adm_shop_edit', id:ui.open[1], p:{name:$('#xn').value.trim(), cat:$('#xc').value, addr:$('#xa').value.trim(), note:$('#xo').value.trim(), hours:h, ...(pos ? {lat:pos[0], lng:pos[1]} : {})}}, 'Fiche enregistrée.');
   }
   if (f.id === 'loginF') {
     const b = f.querySelector('.btn'); b.disabled = true; $('#lErr').textContent = '';
@@ -473,6 +579,7 @@ function gate() {
   if (D.sure === false) { const e = meU().email; if ($('#app').hidden && $('#lp')) return; closeD(); return login('Redonne ton mot de passe pour entrer dans l\'administration.', e); }
   if ($('#app').hidden) { $('#login').hidden = true; $('#app').hidden = false; } paint();
 }
+read0();
 if (NET.on) {
   if (!NET.user) login(); else { $('#login').hidden = false; $('#login').innerHTML = '<p class="m" style="text-align:center">Chargement…</p>'; }
   NET.start({state:() => D, applied:gate, refused:l => toast(l[0].msg), status:live, out:m => { D = blank(); closeD(); login(m); }});

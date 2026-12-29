@@ -283,5 +283,11 @@ do $$ declare r jsonb; q jsonb; a uuid := '00000000-0000-0000-0000-0000000000d1'
   perform set_config('t.uid', m::text, false); q := public.vd_payouts(); assert jsonb_array_length(q -> 'l') = 1 and q #>> '{l,0,id}' = k and not (q -> 'live')::boolean and q #> '{l,0,pdf}' is null, 'le commerçant voit : ' || q::text; assert public.vd_payout(k) ->> 'pdf' is not null, 'facture introuvable';
   perform set_config('t.uid', c::text, false); begin perform public.vd_payout(k); assert false, 'une facture lue par un autre'; exception when raise_exception then null; end;
   assert vd.save_all() -> 'tables' -> 'payouts' -> 0 ? 'rows' and not vd.save_all() -> 'tables' -> 'payouts' -> 0 ? 'pdf', 'sauvegarde des virements';
+  -- 6.6 : le nombre de téléphones qui vont sonner, réservé à l'équipe
+  begin perform public.vd_reach(); assert false, 'un client compte les abonnés'; exception when raise_exception then null; end;
+  delete from vd.subs; insert into vd.subs (endpoint, user_id, p256dh, auth, page, at) values ('https://fcm.googleapis.com/z1', c, 'x', 'x', 'app', 1), ('https://fcm.googleapis.com/z2', c, 'x', 'x', 'site', 1), ('https://fcm.googleapis.com/z3', m, 'x', 'x', 'app', 1);
+  update vd.users set role = 'client', status = 'active', g = '{}' where id = c; update vd.users set role = 'merchant', status = 'active', g = '{}' where id = m;
+  perform set_config('t.uid', a::text, false); q := public.vd_reach(); assert (q ->> 'client')::int = 1 and (q ->> 'merchant')::int = 1, 'téléphones comptés : ' || q::text;
+  update vd.users set g = '{"no":["h"]}' where id = c; q := public.vd_reach(); assert (q ->> 'client')::int = 0, 'notifications coupées mais comptées';
 end $$;
 select 'BASE OK';

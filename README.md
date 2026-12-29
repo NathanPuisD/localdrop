@@ -80,6 +80,7 @@ Ce qui part tout seul : confirmation de réservation avec le ticket, rappel avan
    En dernier `supabase/ajout-google.sql` : l'administration demande le mot de passe même après une connexion Google, résultat attendu « Base à jour, version 5.9 ».
    Puis `supabase/ajout-charte.sql` : la base garde la preuve que chacun a accepté les conditions, résultat attendu « Base à jour, version 6.0 ».
    Puis `supabase/ajout-virements.sql` : le bouton « Verser » et les factures, résultat attendu « Base à jour, version 6.2 ». Remplace aussi le code de la fonction `notif` : c'est elle qui joint la facture à l'e-mail.
+   Puis `supabase/ajout-notifications.sql` : l'administration voit combien de personnes vont recevoir une notification, résultat attendu « Base à jour, version 6.6 ».
 2. **Brevo** : crée un compte, valide l'adresse d'envoi, puis crée une clé API et une clé SMTP. L'offre gratuite s'arrête à 300 e-mails par jour.
 3. **Edge Functions > Secrets** : ajoute `BREVO_KEY` (la clé API) et `MAIL_FROM` (l'adresse validée). Jamais dans le code ni dans `config.js`.
 4. **Edge Functions > notif** : remplace le code par `supabase/functions/notif/index.ts`, puis **Deploy**.

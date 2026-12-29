@@ -191,7 +191,7 @@ async def virements(b, errs):
     await g.locator('[data-pay]').first.click(); await g.click('#dlg button[value=ok]'); await W(400); ck('virements : versé, une facture', await g.locator('[data-pay]').count() == n - 1 and await g.locator('[data-papier]').count() == 1)
     async with g.expect_download() as dl: await g.click('[data-papier]')
     ck('virements : la facture se télécharge', (await dl.value).suggested_filename.endswith('.pdf')); await g.click('[data-payall]'); await g.click('#dlg button[value=ok]'); await W(600); ck('virements : verser à tous', await g.locator('[data-pay]').count() == 0 and await g.locator('[data-papier]').count() == n)
-    await g.select_option('#pm', index=0); await W(300); ck('virements : pas avant la fin du mois', await g.locator('[data-pay]').count() == 0 and 'Mois en cours' in await g.inner_text('#view')); await g.context.close()
+    await g.locator('#lp .li').first.click(); await W(300); ck('virements : pas avant la fin du mois', await g.locator('[data-pay]').count() == 0 and 'Mois en cours' in await g.inner_text('#view')); await g.context.close()
     # En ligne : la base décide, le PDF est dessiné puis envoyé une seule fois
     c = await b.new_context(viewport={'width': 1200, 'height': 800}, locale='fr-FR', timezone_id='Europe/Paris'); await c.route('**/*', rt); g = await c.new_page(); g.on('pageerror', lambda e: errs.append(str(e))); vu = []
     async def su(r):
@@ -205,6 +205,29 @@ async def virements(b, errs):
     async def conf(r): await r.fulfill(body="window.VD_CONFIG={url:'https://ihtflfmzudcapspaaisy.supabase.co',key:'sb_publishable_x',robot:''}", content_type='text/javascript')
     await c.route('**/config.js*', conf); await c.route('https://ihtflfmzudcapspaaisy.supabase.co/**', su); await g.clock.install(time=SOIR); await g.goto(BASE + 'admin.html'); await g.evaluate("localStorage.setItem('voisidrop.auth',JSON.stringify({at:'a',rt:'r',exp:Date.now()+36e5,id:'x',email:'x@x.fr'}))"); await g.reload(); await g.wait_for_timeout(1000)
     await g.click('[data-tab=payouts]'); await g.wait_for_timeout(500); await g.click('[data-pay]'); ck('virements : à qui part la facture', 'sam@x.fr' in await g.inner_text('#dlg')); await g.click('#dlg button[value=ok]'); await g.wait_for_timeout(1500); await g.screenshot(path='/tmp/pay.png'); p = vu[1][1] if len(vu) > 1 else {}; ck('virements : la base puis la facture', [x[0] for x in vu] == ['pay', 'pdf'] and vu[0][1] == {'shop': 's1', 'month': '2026-11'} and p.get('id') == 'v1' and p.get('pdf', '').startswith('JVBERi0') and len(p['pdf']) < 400000, [x[0] for x in vu] + [len(p.get('pdf', ''))]); ck('virements : la ligne passe à versé', 'Versé le' in await g.inner_text('#view') and await g.locator('[data-pay]').count() == 0); await c.close()
+
+async def admin(b, errs):
+    """Administration : liste à gauche, détail à droite ; sur téléphone l'une puis l'autre ; notification à tous les clients"""
+    for w in (1366, 390):
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'admin.html'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); nom = f'admin {w} : '; tel = w < 800
+        for t in ('dash', 'shops', 'users', 'offers', 'res', 'payouts', 'disputes', 'zones', 'settings', 'settings/message', 'settings/equipe', 'settings/securite', 'settings/sauvegarde', 'settings/historique', 'settings/entreprise'):
+            await g.goto('about:blank'); await g.goto(BASE + 'admin.html#' + t); await W(350); x = await E("[document.documentElement.scrollWidth-innerWidth,document.querySelector('#view').innerText.length]")
+            if x[0] > 1 or x[1] < 40: ck(nom + t, False, x)
+        ck(nom + 'toutes les pages', True); m = '#bot' if tel else '#side'
+        await g.click(f'{m} [data-tab=shops]'); await W(300); await g.fill('#tq', 'nonna'); await W(200); ck(nom + 'recherche', await g.locator('#tbl .li').count() == 1); await g.click('#tbl .li'); await W(400)
+        ck(nom + 'fiche du commerce', await g.inner_text('#dp h1') == 'Pizza Nonna' and '•' not in await g.inner_text('#dp') and await g.locator('#lp').is_visible() != tel)
+        await g.locator('#dp [data-open=res]').first.click(); await W(300); ck(nom + 'de la fiche à la commande', 'Commande' in await g.inner_text('#dp h1') and 'shops' not in g.url); await g.click('[data-bk]'); await W(300); ck(nom + 'retour à la fiche', await g.inner_text('#dp h1') == 'Pizza Nonna')
+        if tel: await g.click('[data-bk]'); await W(300); ck(nom + 'retour à la liste', await g.locator('#lp').is_visible() and not await g.locator('#dp').is_visible()); await g.locator('#tbl .li').first.click(); await W(200); await g.go_back(); await W(300); ck(nom + 'touche retour du téléphone', await g.locator('#lp').is_visible())
+        await g.click(f'{m} [data-tab=dash]'); await W(300); await g.click('#lp .li:has-text("valider")'); await W(300); ck(nom + 'à faire : ouvre le commerce', await g.inner_text('#dp h1') == 'Maison Feuillette'); await g.click('[data-shop=active]'); await g.click('#dlg button[value=ok]'); await W(300); ck(nom + 'commerce validé', 'Actif' in await g.inner_text('.dh'))
+        await g.click(f'{m} [data-tab=dash]'); await W(200); await g.click('[data-sel="go:settings:message"]'); await W(300); await g.click('#msgB'); await W(100); ck(nom + 'message vide refusé', not await E("document.querySelector('#dlg').open"))
+        await g.fill('#msgT', 'Ce soir à Cuers'); await g.click('[data-to=all]'); await g.click('[data-to=client]'); ck(nom + 'le texte reste, aperçu et nombre', await g.input_value('#msgT') == 'Ce soir à Cuers' and 'Ce soir à Cuers' in await g.inner_text('#msgP') and 'vont recevoir' in await g.inner_text('#msgR')); await g.click('#msgB'); ck(nom + 'confirmation', 'clients' in await g.inner_text('#dlg h2')); await g.click('#dlg button[value=ok]'); await W(400)
+        ck(nom + 'envoyée à tous les clients', await E("JSON.parse(localStorage.getItem('voisidrop.admin.demo')).users.filter(u=>u.role==='client'&&u.status!=='suspended').every(u=>u.inbox[0].txt==='Hopdurab : Ce soir à Cuers')") and await g.input_value('#msgT') == '' and 'Ce soir' in await g.inner_text('#dp .lg'))
+        await g.goto(BASE + 'admin.html#disputes'); await g.reload(); await W(300)
+        if tel: await g.locator('#lp .li').first.click(); await W(200)
+        n = await E("JSON.parse(localStorage.getItem('voisidrop.admin.demo')).issues.filter(i=>i.status==='open').length"); await g.fill('#ansT', 'Désolé'); await g.click('#dp [data-iss="1"]'); await g.click('#dlg button[value=ok]'); await W(300); ck(nom + 'remboursé avec réponse', await E("(l=>l.filter(i=>i.status==='open').length+'/'+l.filter(i=>i.answer==='Désolé').length)(JSON.parse(localStorage.getItem('voisidrop.admin.demo')).issues)") == f'{n - 1}/1')
+        await g.goto(BASE + 'admin.html#settings'); await g.reload(); await W(300)
+        if tel: await g.locator('#lp .li').first.click(); await W(200)
+        await g.fill('#sb', '6'); await g.click('#setF .btn'); await g.click('#dlg button[value=ok]'); await W(300); ck(nom + 'réglage enregistré', await g.input_value('#sb') == '6' and 'Boost 6' in await g.inner_text('#dp .lg')); await g.context.close()
 
 async def pages(b, errs):
     """Toutes les pages, sur téléphone et ordinateur : rien ne dépasse, rien ne plante"""
@@ -316,7 +339,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, frais, robot, google, virements, pages, tel, jardin, roles, simple, gestes, app):
+        for f in (client, pro, frais, robot, google, virements, admin, pages, tel, jardin, roles, simple, gestes, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()
