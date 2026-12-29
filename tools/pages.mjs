@@ -58,7 +58,7 @@ ${(data || []).map(ld).join('\n')}
 <main>
 ${body}
 </main>
-<footer><a href="${up}ville/">Toutes les villes</a><a href="${up}site/#/partenaire">Devenir partenaire</a><a href="${up}mentions.html">Mentions légales</a><a href="${up}conditions.html">Conditions d'utilisation</a><a href="${up}confidentialite.html">Confidentialité</a></footer>
+<footer><a href="${up}ville/">Toutes les villes</a><a href="${up}site/#/partenaire">Ouvrir un commerce</a><a href="${up}mentions.html">Mentions légales</a><a href="${up}conditions.html">Conditions d'utilisation</a><a href="${up}confidentialite.html">Confidentialité</a></footer>
 </body>
 </html>
 `); };
