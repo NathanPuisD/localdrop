@@ -14,9 +14,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
-<link rel="stylesheet" href="../carotte.css?v=7.2">
-<link rel="stylesheet" href="../jardin.css?v=7.2">
-<link rel="stylesheet" href="../entree.css?v=7.2">
+<link rel="stylesheet" href="../carotte.css?v=7.3">
+<link rel="stylesheet" href="../jardin.css?v=7.3">
+<link rel="stylesheet" href="../entree.css?v=7.3">
 <style>
 :root{color-scheme:light dark;--y:#e56736;--lg:#deeac5;--k:#163c31;
 --bg:light-dark(#fff8ea,#0f2a22);--surf:light-dark(#ffffff,#163c31);--fld:var(--surf);--ink:light-dark(#163c31,#f1f3e2);--mute:light-dark(#4f665b,#a9c0ad);--sep:light-dark(#e6dcc5,#2c5546);
@@ -261,7 +261,7 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 .bkp .ph,.vt{view-transition-name:panier}.top{view-transition-name:haut}::view-transition-group(panier){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}::view-transition-old(root),::view-transition-new(root){animation-duration:.24s}
 @media(prefers-reduced-motion:no-preference){dialog.side[open]{animation:side .32s cubic-bezier(.2,.8,.2,1)}@keyframes side{from{transform:translateX(100%)}}@supports(animation-timeline:view()){.rise,.street a,.app>.wrap,.black>.wrap,main>section>h2{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 90%}}@keyframes rise{from{opacity:.15;transform:translateY(46px)}}}
 /* Ouverture animée */
-#ouv{position:fixed;inset:0;z-index:5000;background:#fff7ea}
+#ouv{position:fixed;inset:0;z-index:5000;background:light-dark(#deeac5,#163c31)}
 /* v4.3 : allergies, ticket en direct, tournée, niveau, guide, réglages */
 .top,#bar,main,footer,dialog>div{zoom:var(--z,1)}
 .wrn{display:flex;gap:12px;background:var(--y);color:#10291f;border-radius:22px;padding:14px 18px;margin:12px 0}.wrn p{font-size:15.5px}.alt{display:inline-flex;gap:6px;align-items:center;background:var(--y);color:#10291f;border-radius:16px;padding:4px 12px;font-size:14px;font-weight:600;margin:8px 6px 0;width:fit-content}.alt svg{width:16px;height:16px}
@@ -282,12 +282,12 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 @media(max-width:1000px){.tour,.lv2{grid-template-columns:minmax(0,1fr)}.tour .mapslot{position:static;height:320px}}
 @media(max-width:560px){.lvl{gap:18px;padding:22px}.ring{width:104px;height:104px}.ring b{font-size:34px}.bdgs{grid-template-columns:repeat(3,minmax(0,1fr))}.bdgs svg{width:66px;height:66px}.gde li:not(.ok){padding-block:8px}.gde li .b{grid-column:2;justify-self:start}.is1,.redo,.gde{padding:20px}.kp .num{overflow-wrap:anywhere}}
 </style>
-<link rel="stylesheet" href="compte.css?v=7.2">
-<link rel="stylesheet" href="commerce.css?v=7.2">
+<link rel="stylesheet" href="compte.css?v=7.3">
+<link rel="stylesheet" href="commerce.css?v=7.3">
 <script>/* Apparence choisie dans Paramètres, avant le premier affichage */try{var t=(JSON.parse(localStorage.getItem('voisidrop.site.set'))||{}).theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<script src="../ouverture.js?v=7.2"></script>
+<script src="../ouverture.js?v=7.3"></script>
 <script>
 /* L'ouverture animée : une fois par visite, jamais sur un lien reçu par e-mail. Cliquer, défiler ou taper la passe. « ?ouverture » la rejoue. */
 (function () {
@@ -324,23 +324,23 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 <dialog id="dlg"></dialog>
 <div id="menu" popover></div>
 <div id="toast" role="status" popover="manual"></div>
-<script>window.VD_PAGE = 'site'; window.VD_VERSION = '7.2';</script>
-<script src="../config.js?v=7.2"></script>
-<script src="../api.js?v=7.2"></script>
-<script src="lang.js?v=7.2"></script>
-<script src="art.js?v=7.2"></script>
-<script src="../glisse.js?v=7.2"></script>
-<script src="../carotte.js?v=7.2"></script>
-<script src="../jardin.js?v=7.2"></script>
-<script src="../entree.js?v=7.2"></script>
-<script src="demo.js?v=7.2"></script>
-<script src="site.js?v=7.2"></script>
-<script src="pro.js?v=7.2"></script>
-<script src="plus.js?v=7.2"></script>
-<script src="suite.js?v=7.2"></script>
-<script src="compte.js?v=7.2"></script>
-<script src="atout.js?v=7.2"></script>
-<script src="commerce.js?v=7.2"></script>
+<script>window.VD_PAGE = 'site'; window.VD_VERSION = '7.3';</script>
+<script src="../config.js?v=7.3"></script>
+<script src="../api.js?v=7.3"></script>
+<script src="lang.js?v=7.3"></script>
+<script src="art.js?v=7.3"></script>
+<script src="../glisse.js?v=7.3"></script>
+<script src="../carotte.js?v=7.3"></script>
+<script src="../jardin.js?v=7.3"></script>
+<script src="../entree.js?v=7.3"></script>
+<script src="demo.js?v=7.3"></script>
+<script src="site.js?v=7.3"></script>
+<script src="pro.js?v=7.3"></script>
+<script src="plus.js?v=7.3"></script>
+<script src="suite.js?v=7.3"></script>
+<script src="compte.js?v=7.3"></script>
+<script src="atout.js?v=7.3"></script>
+<script src="commerce.js?v=7.3"></script>
 <script>VDL.ready.then(boot);</script>
 </body>
 </html>
