@@ -23,6 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
 <link rel="stylesheet" href="carotte.css">
+<link rel="stylesheet" href="suivi.css">
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="entree.css">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -750,6 +751,10 @@ nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-star
 #gnum .stat:first-child{grid-column:auto;display:block}
 html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media(max-width:999px){.sheet .shead{position:sticky;top:-10px;z-index:3;background:var(--bg);padding:8px 0;margin-bottom:6px}.sheet .xbtn{width:44px;height:44px}}
+.pill.prv{background:light-dark(#163c31,#deeac5);color:light-dark(#fff8ea,#163c31)}
+body[data-page=suivi] header :is(#h1,#hsub){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}body[data-page=suivi] header{padding-bottom:0}body[data-page=suivi][data-sous="1"] header .mark{display:none}
+@media(max-width:999px){body[data-page=suivi][data-sous="1"] header{display:none}#v-suivi .sv-top{margin-inline:-20px;padding-top:calc(14px + env(safe-area-inset-top,0px));height:calc(128px + env(safe-area-inset-top,0px))}#v-suivi .sv-s{margin-inline:-20px;padding-inline:16px}#v-suivi .sv-h2{padding-top:calc(16px + env(safe-area-inset-top,0px))}nav:has(>button:not([hidden]):nth-child(6)) button{font-size:11px!important}}
+#v-suivi .sv{padding-bottom:110px}#v-suivi .rv{padding:14px 18px}
 </style>
 </head>
 <body>
@@ -818,6 +823,8 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
       </div>
     </div>
   </section>
+
+  <section id="v-suivi" class="z" hidden></section>
 
   <section id="v-res" class="z" hidden>
     <div class="seg" id="rseg" role="group" aria-label="Réservations"></div>
@@ -1005,6 +1012,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 <nav class="z">
   <span class="mark" role="img" aria-label="Hopdurab"><img class="hl" src="img/logo-fonce.webp" alt="" width="1000" height="373"><img class="hd" src="img/logo-clair.webp" alt="" width="1000" height="372"></span>
   <button data-tab="client" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Offres</button>
+  <button data-tab="suivi"><svg viewBox="0 0 24 24"><path d="M5 11v9h14v-9M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0"/></svg>Suivis</button>
   <button data-tab="res"><svg viewBox="0 0 24 24"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg>Réservations<span class="badge" id="nb" hidden></span></button>
   <button data-tab="jardin"><svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12C12 7 8 5 4 5c0 5 3 7 8 7zM12 15c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Jardin</button>
   <button data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
@@ -1052,13 +1060,14 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script src="carotte.js"></script>
+<script src="suivi.js"></script>
 <script src="jardin.js"></script>
 <script src="entree.js"></script>
 <script>
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '7.6';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '8.0';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1529,6 +1538,13 @@ const EN = {
   "Continuer":"Continue",
   "Commencer":"Get started",
   "Passer":"Skip",
+  "Suivis":"Following",
+  "C'est noté, on te prévient.":"Noted, we'll let you know.",
+  "Tu ne seras pas prévenu.":"You won't be notified.",
+  "Ce panier est réservé aux abonnés pour l'instant.":"This bag is for followers only for now.",
+  "Voir le commerce":"See the shop",
+  "Lien copié.":"Link copied.",
+  "Abonne-toi à un commerce pour savoir quand il publie.":"Follow a shop to know when it posts.",
   "Annuler":"Cancel",
   "Généreux":"Generous",
   "Très frais":"Very fresh",
@@ -2253,7 +2269,10 @@ const ENR = [
   [/^(.+) t'a offert une graine\.$/, m => `${m[1]} gave you a seed.`],
   [/^(.+) veut visiter ton jardin\.$/, m => `${m[1]} wants to visit your garden.`],
   [/^(.+) a accepté : vos jardins sont ouverts\.$/, m => `${m[1]} accepted: your gardens are open.`],
-  [/^Ton virement est parti : (.+)\. Ta facture est dans ton espace commerçant\.$/, m => `Your transfer has been sent: ${m[1]}. Your invoice is in your shop area.`]
+  [/^Ton virement est parti : (.+)\. Ta facture est dans ton espace commerçant\.$/, m => `Your transfer has been sent: ${m[1]}. Your invoice is in your shop area.`],
+  [/^(.+), (\d+) minutes avant les autres$/, m => `${tr(m[1])}, ${m[2]} minutes before everyone`],
+  [/^C'est ouvert à tous : (.+)$/, m => `Now open to all: ${tr(m[1])}`],
+  [/^Il te reste quelque chose, comme d'habitude \? (.+)$/, m => `Anything left, as usual? ${m[1]}`]
 ];
 
 /* Autres langues : un fichier lang/xx.js par langue, chargé seulement si besoin. Ce qui n'est pas traduit s'affiche en anglais. */
@@ -2532,6 +2551,9 @@ function migrate() {
   if (S.onboarded === undefined) S.onboarded = true;
   S.offers.forEach(o => { if (!o.tags) o.tags = o.seed ? (SEEDTAGS[o.id] || []) : []; if (o.seed && !o.img && PH[o.id]) o.img = PH[o.id]; if (o.seed) { o.allerg = SEEDALG[o.id]; o.fresh = SEEDFR[o.id]; } });
   S.scheds = S.scheds || []; S.issues = S.issues || []; S.lang = S.lang || 'auto';
+  /* Démo : abonnés inventés, et une vente privée en cours */
+  if (!NET.on) { const u = (S.users || []).find(x => x.id === 'u-client'), N = {s1:[247, 118, '17:30'], s2:[173, 140, '18:15', 15], s3:[131, 205, '17:00'], s4:[87, 61, '18:30'], s5:[203, 98, '17:45', 15]}; S.shops.forEach(s => { if (N[s.id] && s.saved === undefined) { [s.followers, s.saved, s.hab, s.priv] = N[s.id]; s.followers += S.favs.includes(s.id) ? 1 : 0; } }); if (u && !u.v80) { u.v80 = 1; u.alerts = u.favs = [...new Set([...(u.favs || []), ...(u.alerts || [])])]; }
+    if (S.v80 !== today()) { S.v80 = today(); [['o6', 4, 11], ['o3', 3, 12]].forEach(([id, a, b]) => { const o = S.offers.find(x => x.id === id); if (o && o.seed && toMin(o.to) > nowMin() + 40) { o.created = Date.now() - a * 6e4; o.openAt = Date.now() + b * 6e4; } }); } }
   if (NET.on) { S.users = S.users || []; S.log = S.log || []; S.settings = S.settings || {commission:0.2, boostPrice:4.99, maxBoost:3}; placeShops(S.center || DEF_CENTER); applySettings(); settle(); return; }
   /* v4.7 : la commission de la démo passe à 15 % */
   if (!S.v47) { if (S.settings && S.settings.commission === 0.10) S.settings.commission = 0.15; S.v47 = true; }
@@ -2576,7 +2598,6 @@ const shopOf = id => S.shops.find(s => s.id === id) || {name:'Commerce', dist:0,
 const pct = o => Math.round((1 - o.price / o.old) * 100);
 const fmtDist = m => MILES ? (m < 160 ? Math.round(m * 3.281 / 50) * 50 + ' ft' : (m / 1609.344).toFixed(1).replace('.', DEC) + ' mi') : m < 1000 ? m + ' m' : (m/1000).toFixed(1).replace('.', DEC) + ' km';
 const isLive = o => o.date === today() && toMin(o.to) > nowMin();
-const isFav = id => S.favs.includes(id);
 const pic = (o, w) => o.photo && S.photos[o.photo] ? `<img src="${esc(S.photos[o.photo])}" alt="">` : art(o.cat) + (o.img ? imgTag(UNS(o.img, w)) : '');
 function ringSvg(o) {
   const n = nowMin(), f = toMin(o.from), t = toMin(o.to), tm = timer(o);
@@ -2589,6 +2610,7 @@ function badgeList(o, b) {
   const out = [], n = nowMin(), r = rating(o.shopId);
   const cf = myConflicts(o);
   if (cf.length) out.push(`<span class="pill hot">Contient : ${esc(allergNames(cf))}</span>`);
+  if (SUIVI.priv(o)) out.push(`<span class="pill prv" data-nt>${esc(SUIVI.lock(o) ? SUIVI.T('Ouvert à tous à {n}', SUIVI.at(o)) : SUIVI.T('Rien que pour les abonnés'))}</span>`);
   if (b) out.push('<span class="pill spon">Sponsorisé</span>');
   if (o.qty > 0 && isLive(o) && n >= toMin(o.from) && toMin(o.to) - n <= 30) out.push('<span class="pill hot">Bientôt fini</span>');
   if (o.qty === 1 && isLive(o)) out.push('<span class="pill last">Dernier</span>');
@@ -2648,8 +2670,8 @@ function visibleOffers() {
   return S.offers
     .filter(onSale)
     .filter(o => ui.qf.every(k => QF[k](o)))
-    .filter(o => ui.shopF ? o.shopId === ui.shopF : ui.cat === 'fav' || nearMe(o))
-    .filter(o => ui.cat === 'all' || (ui.cat === 'fav' ? isFav(o.shopId) : o.cat === ui.cat))
+    .filter(o => ui.shopF ? o.shopId === ui.shopF : nearMe(o))
+    .filter(o => ui.cat === 'all' || o.cat === ui.cat)
     .filter(o => !ui.diet || (o.tags || []).includes(ui.diet))
     .filter(o => !q || VDFIND(q, o.title, o.desc, shopOf(o.shopId).name, CATS[o.cat].l, T(o.title), T(CATS[o.cat].l)))
     .map(o => ({o, b: boosted.includes(o.shopId)}))
@@ -2657,7 +2679,7 @@ function visibleOffers() {
 }
 
 function renderChips() {
-  const all = [['all','Tout'], ['fav', ICON.heart + 'Favoris'], ...Object.entries(CATS).map(([k, v]) => [k, v.l])];
+  const all = [['all','Tout'], ...Object.entries(CATS).map(([k, v]) => [k, v.l])];
   $('#chips').innerHTML = all.map(([k, l]) => `<button class="chip" data-cat="${k}" aria-pressed="${ui.cat === k}">${l}</button>`).join('');
   $('#sort').value = S.sort; $('#diet').value = ui.diet; $('#km').hidden = !S.me; $('#km').innerHTML = [...KMS, 0].map(k => `<option value="${k}" ${radius() === k ? 'selected' : ''}>${k ? (MILES ? fmtDist(k * 1000) : k + ' km') : 'Toutes distances'}</option>`).join(''); renderQf();
 }
@@ -2675,22 +2697,21 @@ const emptyArt = k => k === 'bag' || k === 'ticket' ? CAROTTE.svg('dodo') : k ==
 const ICON2EART = icon => icon === ICON.ticket ? 'ticket' : icon === ICON.check ? 'check' : icon === ICON.bag ? 'bag' : 'star';
 const emptyBox = (icon, txt, btn) => `<div class="empty">${emptyArt(typeof icon === 'string' && EART[icon] ? icon : ICON2EART(icon))}<div>${txt}</div>${btn || ''}</div>`;
 
-const favBtn = (s, fav) => `<button class="fav" data-fav="${esc(s.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Retirer' : 'Ajouter'} ${esc(s.name)} ${fav ? 'des' : 'aux'} favoris">${ICON.heart}</button>`;
 function cardHtml(o, b, i, big) {
-  const s = shopOf(o.shopId), fav = isFav(o.shopId), bd = badgeList(o, b);
+  const s = shopOf(o.shopId), bd = badgeList(o, b);
   /* Dans la liste, seulement ce qu'il faut savoir avant de toucher : un allergène à éviter, une mise en avant payée. Le reste est dans la fiche. */
-  const one = bd.filter(x => /Contient : |pill spon/.test(x));
+  const one = bd.filter(x => /Contient : |pill spon|pill prv/.test(x));
   const qtyTxt = o.qty > 0 ? (o.qty === 1 ? '1 restant' : o.qty + ' restants') : 'Épuisé';
   const sid = s.id || o.shopId, sh = {...s, id:sid};
   const open = `<div class="card${big ? ' bigc' : ''}${o.qty > 0 ? '' : ' out'}" data-o="${esc(o.id)}" data-shop="${esc(sid)}" role="button" tabindex="0" aria-label="${esc(o.title)}, ${esc(s.name)}, ${eur(o.price)}">`;
-  const wrap = inner => `<div class="cw" style="--i:${Math.min(i, 10)};--inset:${big ? 0 : 92}px"><div class="swh" aria-hidden="true">${ICON.heart}<span>${fav ? 'Retirer' : 'Favori'}</span></div>${open}${inner}</div></div>`;
-  if (big) return wrap(`<div class="bph" style="--c:${CATS[o.cat].c}">${pic(o, 720)}${bd.length ? `<div class="bdgs" style="position:absolute;left:10px;top:10px;margin:0">${bd.join('')}</div>` : ''}${favBtn(sh, fav)}</div>
+  const wrap = inner => `<div class="cw" style="--i:${Math.min(i, 10)};--inset:${big ? 0 : 92}px">${open}${inner}</div></div>`;
+  if (big) return wrap(`<div class="bph" style="--c:${CATS[o.cat].c}">${pic(o, 720)}${bd.length ? `<div class="bdgs" style="position:absolute;left:10px;top:10px;margin:0">${bd.join('')}</div>` : ''}</div>
       <div class="bbody"><div style="min-width:0">
         <div class="shop">${esc(s.name)} · ${fmtDist(s.dist)}${rateHtml(o.shopId)}</div>
         <div class="title">${esc(o.title)}</div>
         <div class="meta">${timerHtml(o)} · ${qtyTxt}</div>${tagsHtml(o)}</div>
         <div class="price"><strong>${eur(o.price)}</strong><s>${eur(o.old)}</s><span class="off">−${pct(o)} %</span></div></div>`);
-  return wrap(`<div class="art" style="--c:${CATS[o.cat].c}">${pic(o)}${favBtn(sh, fav)}</div>
+  return wrap(`<div class="art" style="--c:${CATS[o.cat].c}">${pic(o)}</div>
       <div>
         <div class="shop">${esc(s.name)} · ${fmtDist(s.dist)}${rateHtml(o.shopId)}</div>
         <div class="title">${esc(o.title)}</div>
@@ -2712,10 +2733,7 @@ function renderClient(anim) {
   box.innerHTML = list.length ? list.map(({o, b}, i) => cardHtml(o, b, i, big)).join('')
     : ui.q.trim() ? emptyBox('search', `Rien ne correspond à « ${esc(ui.q.trim())} ».<br>Essaie un autre mot, ou regarde toutes les offres.`, '<button class="btn sm" data-clearq>Effacer la recherche</button>')
     : ui.qf.length ? emptyBox('search', 'Aucune offre avec ces filtres pour le moment.', '<button class="btn sm" data-x="qf" data-v="">Enlever les filtres</button>')
-    : ui.cat === 'fav'
-      ? (S.favs.length ? emptyBox('heart', 'Tes commerces favoris n\'ont pas d\'offre en ce moment.', '<button class="btn sm" data-cat="all">Voir toutes les offres</button>')
-        : emptyBox('heart', 'Aucun favori pour l\'instant.<br>Touche le cœur d\'une offre pour suivre un commerce.', '<button class="btn sm" data-cat="all">Découvrir les offres</button>'))
-    : S.me && radius() && !ui.shopF && ui.cat !== 'fav' && !S.offers.some(o => onSale(o) && nearMe(o)) && S.offers.some(onSale) ? emptyBox('bag', 'Aucune offre près de toi ce soir.', '<button class="btn sm" data-x="far">Voir plus loin</button>')
+    : S.me && radius() && !ui.shopF && !S.offers.some(o => onSale(o) && nearMe(o)) && S.offers.some(onSale) ? emptyBox('bag', 'Aucune offre près de toi ce soir.', '<button class="btn sm" data-x="far">Voir plus loin</button>')
     : ui.diet ? emptyBox('bag', 'Aucune offre « ' + TAGS[ui.diet].toLowerCase() + ' » pour le moment.', '<button class="btn sm" data-diet="">Voir tous les régimes</button>')
     : ui.cat !== 'all' || ui.shopF ? emptyBox('bag', 'Pas d\'offre ici pour le moment.', '<button class="btn sm" data-cat="all">Voir toutes les offres</button>')
     : emptyBox('bag', 'Aucune offre en ce moment.<br>Les commerces publient surtout en fin de journée.', '<button class="btn sm" data-refresh>Actualiser</button>');
@@ -3033,6 +3051,7 @@ function updPreview() {
 
 const HEADS = {
   client:['Offres'],
+  suivi:['Suivis'],
   res:['Réservations', 'Montre ton QR code au comptoir.'],
   jardin:['Jardin', 'Il pousse à chaque panier sauvé.'],
   me:['Profil', ''],
@@ -3063,12 +3082,12 @@ addEventListener('message', e => {
   const back = document.documentElement.dir === 'rtl' ? -1 : 1, to = 'dx' in m && !WIDE.matches ? beside(m.dx * back > 0 ? -1 : 1) : null;
   if (m.do === 'drag') { box.style.transition = 'none'; box.style.transform = `translateX(${Math.round(to ? m.dx * .9 : m.dx * .18)}px)`; }
   if (m.do === 'end') { if (m.far && to) { box.style.transition = box.style.transform = ''; to.click(); } else { box.style.transition = reduced ? '' : 'transform .2s cubic-bezier(.2,.8,.3,1)'; box.style.transform = ''; } }
-  if (m.do === 'tab') { if (m.shop && S.shops.some(s => s.id === m.shop)) ui.shopF = m.shop; ui.set = false; ui.tab = ['client', 'res', 'jardin', 'me', 'admin'].includes(m.tab) ? m.tab : 'client'; render(true); scrollTo(0, 0); }
+  if (m.do === 'tab') { if (m.tab === 'suivi') { ui.set = false; return goShop(m.shop && S.shops.some(s => s.id === m.shop) ? m.shop : ''); } ui.set = false; ui.tab = ['client', 'res', 'jardin', 'me', 'admin'].includes(m.tab) ? m.tab : 'client'; render(true); scrollTo(0, 0); }
 });
-const ROLE_TABS = {client:['client', 'res', 'jardin', 'me'], merchant:['client', 'res', 'jardin', 'pro', 'me'], admin:['client', 'res', 'jardin', 'admin', 'me']};
+const ROLE_TABS = {client:['client', 'suivi', 'res', 'jardin', 'me'], merchant:['client', 'suivi', 'res', 'jardin', 'pro', 'me'], admin:['client', 'suivi', 'res', 'jardin', 'admin', 'me']};
 const HOME = {client:'client', merchant:'client', admin:'client'};
 function applyRole() {
-  const u = me(), role = u ? u.role : 'client', tabs = role === 'admin' && trader(u) ? ['client', 'res', 'pro', 'admin', 'me'] : [...ROLE_TABS[trader(u) ? 'merchant' : role]];
+  const u = me(), role = u ? u.role : 'client', tabs = role === 'admin' && trader(u) ? ['client', 'suivi', 'res', 'pro', 'admin', 'me'] : [...ROLE_TABS[trader(u) ? 'merchant' : role]];
   /* Il vient d'ouvrir l'inscription d'un commerce : l'onglet Commerce apparaît */
   if (u && ui.wantPro && !tabs.includes('pro')) role === 'admin' ? tabs.splice(tabs.indexOf('jardin'), 1, 'pro') : tabs.splice(-1, 0, 'pro');
   if (!tabs.includes(ui.tab)) ui.tab = HOME[role];
@@ -3081,12 +3100,12 @@ function applyRole() {
 }
 function render(anim) {
   applyRole(); document.body.dataset.page = ui.tab;
-  for (const t of ['client', 'res', 'jardin', 'me', 'pro', 'admin']) $('#v-' + t).hidden = ui.tab !== t || framed() === t;
+  for (const t of ['client', 'suivi', 'res', 'jardin', 'me', 'pro', 'admin']) $('#v-' + t).hidden = ui.tab !== t || framed() === t;
   drawFrames();
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#h1').textContent = HEADS[ui.tab][0]; $('#barTitle').textContent = HEADS[ui.tab][0];
   $('#hsub').textContent = HEADS[ui.tab][1] || '';
-  renderChips(); renderClient(anim); renderRes(); renderMe(); renderAdmin(); renderBell(); renderSet(); renderJardin();
+  renderChips(); renderClient(anim); renderRes(); renderMe(); renderAdmin(); renderBell(); renderSet(); renderJardin(); renderSuivi();
   { const b = $('#mapBtn'), m = ui.view === 'map'; b.hidden = ui.tab !== 'client' || WIDE.matches; b.textContent = m ? 'Liste' : 'Carte'; }
   if (ui.tab !== 'pro') $('#fab').hidden = true;
   wideMap();
@@ -3147,9 +3166,9 @@ function showShopCard(id) {
     <h3 style="margin:2px 0">${esc(s.name)}</h3>
     <div class="meta">${offs.length ? offs.length + ' offre' + (offs.length > 1 ? 's' : '') + ' en ce moment, dès ' + eur(Math.min(...offs.map(o => o.price))) : 'Pas d\'offre en ce moment.'}${rt.count ? ' · ' + fmtAvg(rt.avg) + ' ★ (' + rt.count + ')' : ''}</div>
     <div class="row"><button class="btn sm" data-shopf="${esc(id)}">Voir les offres</button>
-    <button class="favbig" data-fav="${esc(id)}" aria-pressed="${isFav(id)}">${ICON.heart}${isFav(id) ? 'Suivi' : 'Suivre'}</button>
+    ${SUIVI.btn(id, 's')}
     ${routeBtn(s)}
-    <button class="btn sec sm" data-shopsheet="${esc(id)}">Avis</button></div></div></div>`;
+    <button class="btn sec sm" data-shopsheet="${esc(id)}">Voir le commerce</button></div></div></div>`;
 }
 $('#locate').addEventListener('click', () => {
   if (!navigator.geolocation) { toast('La localisation n\'est pas disponible sur cet appareil.'); return; }
@@ -3187,7 +3206,6 @@ function closeSheet() {
 const head = (t, back) => `<div class="shead">${back ? `<button class="lnk" data-back="${back}">‹ Retour</button>` : ''}<h2 style="flex:1">${t}</h2><button class="xbtn" data-close aria-label="Fermer">${ICON.x}</button></div>`;
 function drawSheet() {
   const B = $('#sheetBody');
-  if (ui.sm === 'shop') return drawShopSheet(B);
   if (SHEETS[ui.sm]) return SHEETS[ui.sm](B);
   const o = S.offers.find(x => x.id === ui.sid);
   if (!o && ui.sm !== 'booked') return closeSheet();
@@ -3230,14 +3248,14 @@ function drawSheet() {
       <p class="test" style="margin:6px 0 0">Mode test : paiement simulé, aucun argent réel n'est débité.</p></div>`;
     return;
   }
-  const n = ui.sheetQty, tm = timer(o), live = onSale(o) && o.qty > 0, fav = isFav(o.shopId), rt = rating(o.shopId);
+  const n = ui.sheetQty, tm = timer(o), live = onSale(o) && o.qty > 0, lk = live && SUIVI.lock(o), rt = rating(o.shopId);
   const bd = badgeList(o, s.boost);
   B.innerHTML = `<div class="hero" style="--c:${CATS[o.cat].c}">${pic(o, 900)}${bd.length ? `<div class="bdgs" style="position:absolute;left:10px;top:10px;margin:0">${bd.join('')}</div>` : ''}</div>
     <div class="kv" style="margin-top:12px">
       <span class="shop" style="flex:1;display:flex;align-items:center;gap:8px">${shopLogo(s).replace('class="slogo"', 'class="slogo" style="width:30px;height:30px"')}<span class="el">${esc(s.name)} · ${fmtDist(s.dist)}</span></span>
       <button class="favbig sh" data-share="${esc(o.id)}" aria-label="Partager">${ICON.share}</button>
-      <button class="favbig" data-fav="${esc(o.shopId)}" aria-pressed="${fav}">${ICON.heart}${fav ? 'Suivi' : 'Suivre'}</button>
-    </div>
+      ${SUIVI.btn(o.shopId, 's')}
+    </div>${SUIVI.bar(o)}
     <h2 style="margin:4px 0 4px;font-size:24px">${esc(o.title)}</h2>
     ${o.desc ? `<p style="margin:0 0 6px">${esc(o.desc)}</p>` : ''}
     ${tagsHtml(o)}${allergNote(o)}
@@ -3249,37 +3267,13 @@ function drawSheet() {
       ${s.note ? `<div class="it kv"><span>Consignes</span><span style="text-align:end" data-nt>${esc(s.note)}</span></div>` : ''}
       <a class="it kv lnk rowbtn" href="${mapUrl(s)}" target="_blank" rel="noopener"><span>Itinéraire</span>${ICON.chev}</a>
       <div class="it kv"><span>Disponibles</span><span>${o.qty > 0 ? o.qty : 'Épuisé'}</span></div>
-      <button class="it kv lnk" data-shopsheet="${esc(o.shopId)}" style="width:100%;font-weight:400;font-size:16px"><span>Avis</span><span>${rt.count ? `${starsHtml(rt.avg)} ${fmtAvg(rt.avg)} (${rt.count})` : 'Pas encore d\'avis'} ${ICON.chev}</span></button>
-      ${isClient() ? `<button class="it kv lnk" data-x="alert" data-v="${esc(o.shopId)}" style="width:100%;font-weight:400;font-size:16px"><span>M'alerter des prochains paniers</span><span>${(me().alerts || []).includes(o.shopId) ? 'Activé' : 'Désactivé'}</span></button>` : ''}
+      <button class="it kv lnk" data-shopsheet="${esc(o.shopId)}" style="width:100%;font-weight:400;font-size:16px"><span>Voir le commerce</span><span>${rt.count ? `${starsHtml(rt.avg)} ${fmtAvg(rt.avg)} (${rt.count})` : 'Pas encore d\'avis'} ${ICON.chev}</span></button>
     </div>
     <div class="kv" style="margin-top:16px">
       <div class="price" style="justify-items:start;text-align:left"><strong style="font-size:26px">${eur(o.price)}</strong><span><s>${eur(o.old)}</s> <span class="off">−${pct(o)} %</span></span></div>
-      ${live ? `<div class="step"><button data-sq="-1" aria-label="Moins">−</button><b>${n}</b><button data-sq="1" aria-label="Plus">+</button></div>` : ''}
+      ${live && !lk ? `<div class="step"><button data-sq="-1" aria-label="Moins">−</button><b>${n}</b><button data-sq="1" aria-label="Plus">+</button></div>` : ''}
     </div>
-    ${live && ownShop(o.shopId) ? `<div class="note">${ICON.info}<span>Tu ne peux pas acheter dans ton propre commerce.</span></div>` : live && isClient() ? cartMore(o) + `<div class="cta"><button class="btn full" data-book>Réserver · ${eur(cartLines(o).reduce((t, x) => t + x.o.price * x.n, 0))}</button></div>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : isLive(o) && isClosed(s) ? `<p class="err">Ce commerce est fermé aujourd'hui.</p>` : isLive(o) && isClient() ? (w => `<div class="note">${ICON.info}<span>${w ? 'Tu es sur la liste d\'attente. On te prévient si un panier se libère.' : 'Tout est parti. On peut te prévenir si un panier se libère.'}</span></div><button class="btn ${w ? 'sec' : ''} full" style="margin-top:10px" data-x="wait" data-v="${esc(o.id)}">${w ? 'Quitter la liste d\'attente' : 'Me prévenir'}</button>`)((o.wait || []).includes(S.session)) : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}`;
-}
-function drawShopSheet(B) {
-  const s = shopOf(ui.sid), rt = rating(ui.sid);
-  const tagCount = {}; rt.list.forEach(v => v.tags.forEach(t => tagCount[t] = (tagCount[t] || 0) + 1));
-  const tops = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const offs = S.offers.filter(o => o.shopId === s.id && onSale(o) && o.qty > 0);
-  B.innerHTML = `${head('', ui.backTo ? 'offer' : '')}
-    <div class="shopcover" style="--c:${CATS[s.cat] ? CATS[s.cat].c : '#c9864f'}">${COVER[s.id] ? imgTag(UNS(COVER[s.id], 900)) : ''}</div>
-    <div class="shophead">${shopLogo(s)}<div style="min-width:0;padding-bottom:2px"><h2>${esc(s.name)}</h2></div></div>
-    <p class="meta" style="margin:8px 0 12px">${esc(CATS[s.cat] ? CATS[s.cat].l : '')} · ${esc(s.addr)} · ${fmtDist(s.dist)}${hoursToday(s) ? ` · <span>${s.hours && s.hours[new Date().getDay()] && !isClosed(s) ? 'Ouvert ' : ''}${hoursToday(s)}</span>` : ''}</p>
-    ${s.note ? `<p class="meta snote">${ICON.info}<span data-nt>${esc(s.note)}</span></p>` : ''}
-    <div class="row" style="margin:0 0 14px">${offs.length ? `<button class="btn sm" data-shopf="${esc(s.id)}">${offs.length} offre${offs.length > 1 ? 's' : ''} ce soir</button>` : '<span class="meta">Pas d\'offre en ce moment.</span>'}
-      <button class="favbig" data-fav="${esc(s.id)}" aria-pressed="${isFav(s.id)}">${ICON.heart}${isFav(s.id) ? 'Suivi' : 'Suivre'}</button>
-      ${isClient() ? (on => `<button class="favbig" data-x="alert" data-v="${esc(s.id)}" aria-pressed="${on}">${on ? 'Alerte activée' : 'M\'alerter'}</button>`)((me().alerts || []).includes(s.id)) : ''}
-      ${routeBtn(s)}</div>
-    ${rt.count ? `<div class="group"><div class="it avg"><strong>${fmtAvg(rt.avg)}</strong><div>${starsHtml(rt.avg)}<div class="meta">${rt.count} avis vérifié${rt.count > 1 ? 's' : ''}</div></div></div>
-      ${tops.length ? `<div class="it">${tops.map(([t, c]) => `<div class="tbar"><span>${esc(t)}</span><span class="meta" style="text-align:right">${c}</span><div style="grid-column:1/-1"><i style="width:${Math.round(c / rt.count * 100)}%"></i></div></div>`).join('')}</div>` : ''}</div>
-      <h2>Avis récents</h2><div class="group">${rt.list.slice().sort((a, b) => b.at - a.at).map(v => `<div class="it rv">
-        <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${v.userId && v.userId === S.session ? 'Toi · ' : esc(v.name || 'Client') + ' · vérifié · '}${new Date(v.at).toLocaleDateString(LOC, {day:'numeric', month:'short'})}</span></div>
-        ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
-        ${v.text ? `<div>${esc(v.text)}</div>` : ''}
-        ${v.reply ? `<div class="reply"><b>Réponse du commerce</b><br>${esc(v.reply)}</div>` : ''}</div>`).join('')}</div>`
-    : emptyBox(ICON.star.replace('<svg', '<svg class="i"'), 'Pas encore d\'avis pour ce commerce.<br>Les avis arrivent après chaque retrait validé.')}`;
+    ${live && ownShop(o.shopId) ? `<div class="note">${ICON.info}<span>Tu ne peux pas acheter dans ton propre commerce.</span></div>` : lk ? SUIVI.cta(o) : live && isClient() ? cartMore(o) + `<div class="cta"><button class="btn full" data-book>Réserver · ${eur(cartLines(o).reduce((t, x) => t + x.o.price * x.n, 0))}</button></div>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : isLive(o) && isClosed(s) ? `<p class="err">Ce commerce est fermé aujourd'hui.</p>` : isLive(o) && isClient() ? (w => `<div class="note">${ICON.info}<span>${w ? 'Tu es sur la liste d\'attente. On te prévient si un panier se libère.' : 'Tout est parti. On peut te prévenir si un panier se libère.'}</span></div><button class="btn ${w ? 'sec' : ''} full" style="margin-top:10px" data-x="wait" data-v="${esc(o.id)}">${w ? 'Quitter la liste d\'attente' : 'Me prévenir'}</button>`)((o.wait || []).includes(S.session)) : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}`;
 }
 
 /* ---------- QR codes ---------- */
@@ -3418,17 +3412,6 @@ function again(id) {
   toast(`Remis en vente : ${c.title}, retrait ${hm(c.from)}–${hm(c.to)}.`, () => { S.offers = S.offers.filter(x => x !== c); save(); render(); });
 }
 
-function toggleFav(id, el) {
-  const on = !isFav(id);
-  S.favs = on ? [...S.favs, id] : S.favs.filter(x => x !== id);
-  const u = me(); if (u) u.favs = S.favs;
-  save(); buzz(el);
-  renderClient(false); renderMe(); if (ui.sm === 'offer' || ui.sm === 'shop') softSheet();
-  if ((ui.view === 'map' || WIDE.matches) && $('#mapcard .it')) showShopCard(id);
-  if (on && !reduced) document.querySelectorAll('[data-fav]').forEach(b => { if (b.dataset.fav === id) b.classList.add('pop'); });
-  toast(on ? `${shopOf(id).name} ajouté aux favoris.` : `${shopOf(id).name} retiré des favoris.`);
-}
-
 function pay() {
   const o = S.offers.find(x => x.id === ui.sid);
   const L = o ? cartLines(o) : [], W = cartWin(L), ok = () => o && cartOk1(W) && L.every(x => S.offers.includes(x.o) && onSale(x.o) && x.o.qty >= x.n);
@@ -3478,14 +3461,9 @@ document.addEventListener('click', e => {
   if (d.x) return extra(d.x, d.v, t);
   if (t.id === 'veil' || 'close' in d) return closeSheet();
   if (d.method) { ui.method = d.method; drawSheet(); return; }
-  if (d.fav) return toggleFav(d.fav, t);
   if (d.view) return setView(d.view);
-  if (d.back) { if (ui.sm === 'shop' && ui.prevOffer) ui.sid = ui.prevOffer; ui.sm = d.back; ui.backTo = null; ui.prevOffer = null; drawSheet(); $('#sheet').scrollTop = 0; return; }
-  if (d.shopsheet) {
-    if (ui.sm === 'offer') { ui.backTo = ui.sid; ui.prevOffer = ui.sid; ui.sm = 'shop'; ui.sid = d.shopsheet; drawSheet(); $('#sheet').scrollTop = 0; }
-    else { ui.backTo = null; openSheet('shop', d.shopsheet); }
-    return;
-  }
+  if (d.back) { ui.sm = d.back; drawSheet(); $('#sheet').scrollTop = 0; return; }
+  if (d.shopsheet) return goShop(d.shopsheet);
   if ('shopf' in d) { if (d.shopf && ui.sm) { ui.sm = null; closeSheet(); } if (d.shopf && ui.tab !== 'client') { ui.tab = 'client'; render(); } ui.shopF = d.shopf || null; if (ui.view === 'map' && d.shopf) setView('list'); else renderClient(true); scrollTo(0, 0); return; }
   if ('clearq' in d) { ui.q = ''; $('#q').value = ''; renderClient(true); return; }
   if ('refresh' in d) return refresh();
@@ -3494,7 +3472,7 @@ document.addEventListener('click', e => {
   if (d.qr) return openQrBig(d.qr);
   if (d.share) { const o = S.offers.find(x => x.id === d.share); if (o) share(o); return; }
   if (d.tab) {
-    ui.set = false;
+    ui.set = false; if (d.tab === 'suivi') { ui.sv = ''; ui.svw = []; SUIVI.arrive(); }
     const tabs = [...document.querySelectorAll('nav button')].filter(b => !b.hidden).map(b => b.dataset.tab);
     const dir = tabs.indexOf(d.tab) >= tabs.indexOf(ui.tab) ? 'r' : 'l', same = d.tab === ui.tab;
     ui.tab = d.tab; closeSheet(); render(d.tab === 'client'); scrollTo(0, 0); if (d.tab === 'client' && ui.view === 'map') showMap();
@@ -3593,11 +3571,12 @@ function flash() { const b = $('#codeBox'); b.classList.remove('flash'); void b.
 /* Gestes. Glisser vers la gauche : page suivante. Vers la droite : page d'avant, ou fermer ce qui est ouvert.
    Tirer la liste vers le bas : actualiser. Tirer une fiche vers le bas : la fermer. */
 const overOpen = () => ['#auth', '#onb', '#scan', '#qrbig', '#splash'].some(q => { const e = $(q); return e && !e.hidden && getComputedStyle(e).display !== 'none'; }) || !!document.querySelector('dialog[open]');
-const isSub = () => ui.tab === 'me' && ui.set || ui.tab === 'jardin' && (ui.gt || 'moi') !== 'num' && JARDIN.inside();
+const isSub = () => ui.tab === 'me' && ui.set || ui.tab === 'jardin' && (ui.gt || 'moi') !== 'num' && JARDIN.inside() || ui.tab === 'suivi' && !!ui.sv;
 /* Un pas en arrière. Répond non s'il n'y a rien à fermer */
 function stepBack() {
   if (ui.sm) { if (ui.sm === 'paying') return true; const b = document.querySelector('#sheetBody [data-back]'); b ? b.click() : closeSheet(); return true; }
   if (ui.tab === 'jardin' && JARDIN.inside()) { JARDIN.leave(); return true; }
+  if (ui.tab === 'suivi' && ui.sv) { svBack(); return true; }
   if (isSub()) { $('#setBack').click(); return true; }
   return false;
 }
@@ -4403,7 +4382,7 @@ function stockWatch() {
   });
 }
 function renderBell() {
-  const b = $('#bell'), u = me(); b.hidden = !u || !WIDE.matches && !['client', 'pro'].includes(ui.tab); if (b.hidden) return;
+  const b = $('#bell'), u = me(); b.hidden = !u || ui.tab === 'suivi' || !WIDE.matches && !['client', 'pro'].includes(ui.tab); if (b.hidden) return;
   const n = (u.inbox || []).filter(x => !x.read).length;
   b.innerHTML = BELL + (n ? `<span class="badge">${n}</span>` : '');
   b.setAttribute('aria-label', 'Messages' + (n ? ' : ' + n : ''));
@@ -4444,11 +4423,10 @@ const issuesHtml = (list, admin) => list.length ? `<h2>Problèmes signalés <spa
 const SHEETS = {
   inbox(B) {
     const u = me(); if (!u) return closeSheet();
-    const list = u.inbox || [], al = (u.alerts || []).map(shopOf).filter(s => s.id);
+    const list = u.inbox || [];
     B.innerHTML = `${head('Messages')}
       ${list.length ? `<div class="group">${list.map(m => `<button class="it lnk rowbtn msg" ${m.offerId ? `data-x="msgo" data-v="${esc(m.offerId)}"` : /^Il te reste quelque chose/.test(m.txt) ? 'data-x="msgpub"' : 'disabled'}><span><span class="${m.read ? '' : 'unread'}">${esc(m.txt)}</span><br><span class="meta">${new Date(m.at).toLocaleString(LOC, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:H12})}</span></span></button>`).join('')}</div>`
-        : emptyBox('bag', 'Aucun message pour l\'instant.<br>Active l\'alerte d\'un commerce pour savoir quand il publie.')}
-      ${!u ? '' : `<h2>Mes alertes</h2>` + (al.length ? `<div class="group">${al.map(s => `<div class="it mine"><div class="title">${esc(s.name)}</div><button class="btn sec sm" data-x="alert" data-v="${esc(s.id)}">Arrêter</button></div>`).join('')}</div>` : '<p class="meta">Ouvre la fiche d\'un commerce, puis touche « M\'alerter ».</p>')}
+        : emptyBox('bag', 'Aucun message pour l\'instant.<br>Abonne-toi à un commerce pour savoir quand il publie.')}
       ${NET.on ? ui.push === 'off' ? '<p style="margin-top:14px"><button class="btn sec full" data-x="push" data-v="1">Activer les notifications</button></p>' : '' : '<p class="dm test">Mode test : les messages s\'affichent seulement dans l\'app, sur ce téléphone.</p>'}`;
     if (list.some(m => !m.read)) { list.forEach(m => { m.read = true; }); save(); renderBell(); }
   },
@@ -4527,6 +4505,32 @@ async function impactImg() {
   return c;
 }
 
+/* Suivis (suivi.js) : le fil, la page d'un commerce, Découvrir */
+const subIds = () => { const u = me(); return u ? [...new Set([...(u.alerts || []), ...(u.favs || [])])].filter(x => S.shops.some(s => s.id === x)) : []; };
+const goShop = id => { closeSheet(); ui.set = false; const now = ui.tab === 'suivi' ? 'sv:' + (ui.sv || '') : ui.tab; if (id && now !== 'sv:' + id) (ui.svw = ui.svw || []).push(now); ui.tab = 'suivi'; ui.sv = id || ''; SUIVI.arrive(); render(); scrollTo(0, 0); };
+const svBack = () => { const p = (ui.svw || []).pop() || 'sv:'; SUIVI.arrive(); if (p.startsWith('sv:')) ui.sv = p.slice(3); else { ui.sv = ''; ui.tab = p; } render(); scrollTo(0, 0); };
+SUIVI.start({
+  lang:() => LANG, loc:() => LOC, dec:() => DEC, hm, eur, shops:() => S.shops.filter(s => (s.status || 'active') === 'active' && (!S.me || !radius() || s.dist <= radius() * 1000)), shop:shopOf, find:id => S.offers.find(o => o.id === id),
+  live:id => S.offers.filter(o => o.shopId === id && o.kind !== 'cmd' && onSale(o) && o.qty > 0), subs:subIds, mine:ownShop, logged:() => !!me(), login:() => {},
+  setSub:async (id, on) => { const u = me(), l = new Set(subIds()); on ? l.add(id) : l.delete(id); u.alerts = [...(u.alerts || []).filter(w => w.startsWith('a_')), ...l]; S.favs = u.favs = [...l]; save(); buzz(); return true; },
+  pic:o => pic(o, 720), face:s => { const p = (s.x && s.x.photos || []).map(x => S.photos[x]).find(Boolean); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="">` : COVER[s.id] ? imgTag(UNS(COVER[s.id], 400)) : ''); }, tint:c => (CATS[c] || CATS.trait).c, cat:c => T((CATS[c] || CATS.trait).l),
+  far:s => s.dist, km:s => s.dist ? fmtDist(s.dist) : '', rate:id => { const r = rating(id); return {n:r.count, avg:r.avg}; },
+  gal:s => { const own = (s.x && s.x.photos || []).map(x => S.photos[x]).filter(Boolean).map(u => `<img src="${esc(u)}" alt="">`), seen = new Set(); return [...own, ...S.offers.filter(o => o.shopId === s.id && (o.photo && S.photos[o.photo] || o.img)).filter(o => { const k = o.photo || o.img; return !seen.has(k) && seen.add(k); }).map(o => pic(o, 720))].slice(0, 5); },
+  open:s => { if (!s.hours) return null; const h = s.hours[new Date().getDay()], n = nowMin(); return h && toMin(h[0]) <= n && n < toMin(h[1]) && !isClosed(s) ? h[1] : ''; },
+  route:mapUrl, refresh:() => { renderSuivi(); renderClient(false); if (ui.sm === 'offer') softSheet(); }, toast, go:x => goShop(x), back:() => svBack(), offer:id => openSheet('offer', id), book:id => openSheet('offer', id),
+  share:async s => { const url = APP_URL + 'site/#/commerce/' + encodeURIComponent(s.id); try { if (navigator.share) return void await navigator.share({title:s.name, url}); } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch (e) { toast(url); } },
+  waits:o => (o.wait || []).includes((me() || {}).id), wait:(o, on) => { const id = me().id; o.wait = on ? [...(o.wait || []), id] : (o.wait || []).filter(x => x !== id); save(); drawSheet(); toast(on ? 'C\'est noté, on te prévient.' : 'Tu ne seras pas prévenu.'); }
+});
+function renderSuivi() {
+  const B = $('#v-suivi'); if (ui.tab !== 'suivi' || !me()) { B.innerHTML = ''; return; }
+  const s = ui.sv && ui.sv !== 'decouvrir' ? S.shops.find(x => x.id === ui.sv) : null; if (ui.sv && ui.sv !== 'decouvrir' && !s) ui.sv = '';
+  document.body.dataset.sous = ui.sv ? '1' : ''; if (!s) { const h = ui.sv ? SUIVI.dec() : SUIVI.fil(); if (B._h !== h) { B._h = h; B.innerHTML = h; } return; }
+  const rt = rating(s.id), avis = rt.list.slice().sort((a, b) => b.at - a.at).map(v => `<div class="it rv">
+        <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${v.userId && v.userId === S.session ? 'Toi · ' : esc(v.name || 'Client') + ' · vérifié · '}${new Date(v.at).toLocaleDateString(LOC, {day:'numeric', month:'short'})}</span></div>
+        ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}${v.text ? `<div>${esc(v.text)}</div>` : ''}${v.reply ? `<div class="reply"><b>Réponse du commerce</b><br>${esc(v.reply)}</div>` : ''}</div>`).join('');
+  const h = SUIVI.page(s, {avis:avis ? `<div class="group">${avis}</div>` : '', side:`<div class="group"><div class="it kv"><span>Adresse</span><span style="text-align:end" data-nt>${esc(s.addr)}</span></div>${hoursToday(s) ? `<div class="it kv"><span>Aujourd'hui</span><span>${hoursToday(s)}</span></div>` : ''}${s.note ? `<div class="it kv"><span>Consignes</span><span style="text-align:end" data-nt>${esc(s.note)}</span></div>` : ''}</div>`});
+  if (B._h !== h) { B._h = h; B.innerHTML = h; }
+}
 /* Le jardin (jardin.js) : ce que l'app lui prête */
 const myBags = () => S.res.filter(r => isMine(r) && r.status !== 'cancelled').sort((a, b) => a.created - b.created), catBag = r => (S.offers.find(o => o.id === r.offerId) || shopOf(r.shopId) || {}).cat || 'fruit';
 JARDIN.init({
@@ -4691,10 +4695,6 @@ function extra(a, v, el) {
   if (a === 'inbox') { pushLook(); return openSheet('inbox', 'inbox'); }
   if (a === 'msgpub') { closeSheet(); ui.tab = 'pro'; ui.pt = 'offres'; render(); scrollTo(0, 0); return; }
   if (a === 'msgo') { const o = by(S.offers, v); if (!o || !isLive(o)) { toast('Cette offre n\'est plus disponible.'); return; } ui.sm = 'offer'; ui.sid = v; ui.sheetQty = 1; ui.cart = {}; drawSheet(); $('#sheet').scrollTop = 0; return; }
-  if (a === 'alert') {
-    const on = !(u.alerts || []).includes(v); u.alerts = on ? [...(u.alerts || []), v] : u.alerts.filter(x => x !== v); save(); buzz(el); drawSheet();
-    toast(on ? `Alerte activée : ${shopOf(v).name}` : `Alerte arrêtée : ${shopOf(v).name}`); return;
-  }
   if (a === 'wait') {
     const o = by(S.offers, v); if (!o) return; const on = !(o.wait || []).includes(u.id);
     o.wait = on ? [...(o.wait || []), u.id] : o.wait.filter(x => x !== u.id); save(); drawSheet();
@@ -5293,7 +5293,7 @@ function netState() { $('#off').hidden = navigator.onLine !== false && !NET.stat
 applyTheme();
 addEventListener('online', netState); addEventListener('offline', netState); netState();
 if ('serviceWorker' in navigator && window.top === window && /^(nathanpuisd\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vd === 'inbox' && me()) openSheet('inbox', 'inbox'); if (e.data && e.data.vd === 'ticket' && isClient()) { ui.tab = 'res'; closeSheet(); render(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vd === 'inbox' && me()) openSheet('inbox', 'inbox'); if (e.data && e.data.vd === 'pro' && me()) goPro(); if (e.data && e.data.vd === 'ticket' && isClient()) { ui.tab = 'res'; closeSheet(); render(); } });
 
 /* Comptes à rebours, fermeture automatique des offres et clôture des réservations non récupérées */
 const typing = sel => { const a = document.activeElement; return a && a.closest && a.closest(sel) && /TEXTAREA|INPUT/.test(a.tagName); };
@@ -5389,7 +5389,7 @@ function start(data) {
     let first = !me() && !!NET.user;
     NET.start({
       state: () => S,
-      applied: k => { if (first && NET.link !== 'recovery' && me()) { first = false; setSession(me()); pushLook(); if (/[?&]msg\b/.test(location.search)) { history.replaceState(null, '', location.pathname + '?app'); openSheet('inbox', 'inbox'); } } netFresh(); },
+      applied: k => { if (first && NET.link !== 'recovery' && me()) { first = false; setSession(me()); pushLook(); if (/[?&]msg\b/.test(location.search)) { history.replaceState(null, '', location.pathname + '?app'); openSheet('inbox', 'inbox'); } if (/[?&]pro\b/.test(location.search)) { history.replaceState(null, '', location.pathname + '?app'); goPro(); } } netFresh(); },
       refused: e => { if (ui.sm === 'booked' || ui.sm === 'paying') closeAll(); render(); toast(e[0].msg); },
       status: () => netState(),
       /* Le compte ne se charge pas : on dit pourquoi et on laisse une sortie. L'app réessaie toutes les 8 secondes. */

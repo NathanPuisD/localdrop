@@ -120,3 +120,8 @@ h1,h2,h3,.num,.o b.t,.price,.code,.rst b,.big,.o .pr b{font-family:var(--t)}h1,h
 @media(max-width:620px){.prhd{padding:22px 24px;border-radius:30px}.prhd .crt{width:104px;height:104px}.prh .crt{display:none}.gph{padding:20px 16px}.wkb{padding:18px 10px 12px;gap:4px}.wkb .m{font-size:11px;letter-spacing:-.03em}}
 .pot,.cnt,.gph{max-width:none}.pot{padding:0}.redo+.rth{margin-top:34px}
 @media(max-width:560px){.split .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.ofs .split .o .ph{aspect-ratio:1/.92}.ofs .split h1{font-size:27px}.ofs #list>.row:first-child{flex-wrap:nowrap;gap:8px}.ofs #list .inl{font-size:0;gap:0}.ofs #sort{font-size:15px}}
+
+/* 8.0 : Suivis et page d'un commerce */
+.svw{padding-block:18px 60px}.svl{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}.svl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;flex:none}
+.sv-side .mapslot{border-radius:30px}.sv .grid{margin-top:14px}.sv .rv:first-child{padding-top:4px}
+@media(max-width:899px){.svw{padding-top:0}.sv-h{padding-top:18px}.sv-h2{padding-top:14px}}

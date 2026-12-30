@@ -9,7 +9,6 @@ const aread = w => { const q = w.split('_'); return q[0] === 'a' && q.length ===
 const awrite = a => ['a', a.cat || 'x', a.max ? Math.round(a.max * 100) : 'x', a.at ? a.at.replace(':', '') : 'x', a.tag || 'x', ...(a.pos ? a.pos.map(v => Math.round(v * 100)) : ['x', 'x'])].join('_');
 const wants = (a, o, s) => (!a.cat || o.cat === a.cat) && (!a.max || o.price <= a.max) && (!a.at || o.to > a.at) && (!a.tag || (o.tags || []).includes(a.tag)) && (!a.pos || s.lat != null && hav(a.pos, [s.lat, s.lng]) <= AKM * 1000);
 const alerted = () => { const l = awords().map(aread).filter(Boolean); return tonight().filter(o => l.some(a => wants(a, o, shopOf(o.shopId)))); };
-function toggleAlert(id, btn) { const u = me(); if (!u) return authDlg('login'); const l = u.alerts || [], has = l.includes(id); return go(btn, {o:'me', p:{alerts:has ? l.filter(x => x !== id) : [...l, id]}}, has ? 'Alerte arrêtée.' : 'Alerte activée.'); }
 function alertsHtml() {
   const own = awords().map(w => [w, aread(w)]).filter(x => x[1]), shops = awords().map(shopOf).filter(Boolean), opt = (l, all) => `<option value="">${all}</option>` + l.map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   return `<form data-f="alert" class="alf"><label>Je cherche<select id="al-cat">${opt(Object.entries(CATS).map(([k, c]) => [k, c.l]), 'Tout')}</select></label><label>Prix maximum<select id="al-max">${opt([3, 4, 5, 6, 8, 10, 15].map(n => [n, eur(n)]), 'Peu importe')}</select></label><label>Je passe après<select id="al-at">${opt([17, 18, 19, 20, 21].map(h => [h + ':00', VDL.h12 ? h + ':00' : h + ' h']), 'Peu importe')}</select></label><label>Régime<select id="al-tag">${opt(Object.entries(TAGS), 'Tous')}</select></label>
@@ -93,7 +92,7 @@ function todo(s) {
 /* ---------- Gestes ---------- */
 window.plusClick = (d, t) => {
   const s = me() && cur();
-  if (d.alert) { toggleAlert(d.alert, t); return true; }
+  if (d.alert) { SUIVI.follow(d.alert, false); return true; }
   if (d.aldel) { go(t, {o:'me', p:{alerts:awords().filter(x => x !== d.aldel)}}, 'Alerte supprimée.'); return true; }
   if (d.pdf) { receiptPdf(d.pdf); return true; }
   if (d.goto) { $('#' + d.goto).scrollIntoView({behavior:still ? 'auto' : 'smooth', block:d.goto === 'for' ? 'start' : 'center'}); return true; }

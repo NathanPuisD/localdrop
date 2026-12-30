@@ -1,5 +1,12 @@
 /* Hopdurab : es. Textes français => traduction. Les nombres de "p" suivent l'ordre de ENR dans index.html. */
-VOISI_LANG("es", {d:{"Jardin":"Jardín",
+VOISI_LANG("es", {d:{"Suivis":"Siguiendo",
+"C'est noté, on te prévient.":"Anotado, te avisamos.",
+"Tu ne seras pas prévenu.":"No te avisaremos.",
+"Ce panier est réservé aux abonnés pour l'instant.":"Este pack es solo para seguidores por ahora.",
+"Voir le commerce":"Ver el comercio",
+"Lien copié.":"Enlace copiado.",
+"Abonne-toi à un commerce pour savoir quand il publie.":"Sigue un comercio para saber cuándo publica.",
+"Jardin":"Jardín",
 "Amis":"Amigos",
 "Ville":"Ciudad",
 "Passées":"Pasadas",
@@ -1036,4 +1043,7 @@ p:{"0":"{t1}, {2}, {3}",
 "130":"{1} te ha regalado una semilla.",
 "131":"{1} quiere visitar tu jardín.",
 "132":"{1} ha aceptado: vuestros jardines están abiertos.",
-"133":"Tu transferencia ha salido: {1}. Tu factura está en tu espacio comercio."}});
+"133":"Tu transferencia ha salido: {1}. Tu factura está en tu espacio comercio.",
+"134":"{t1}, {2} minutos antes que los demás",
+"135":"Ya abierto a todos: {t1}",
+"136":"¿Te queda algo, como siempre? {1}"}});

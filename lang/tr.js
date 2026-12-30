@@ -1,5 +1,12 @@
 /* Hopdurab : tr. Textes français => traduction. Les nombres de "p" suivent l'ordre de ENR dans index.html. */
-VOISI_LANG("tr", {d:{"Jardin":"Bahçe",
+VOISI_LANG("tr", {d:{"Suivis":"Takip",
+"C'est noté, on te prévient.":"Not aldık, haber vereceğiz.",
+"Tu ne seras pas prévenu.":"Sana haber verilmeyecek.",
+"Ce panier est réservé aux abonnés pour l'instant.":"Bu paket şimdilik yalnızca takipçilere.",
+"Voir le commerce":"Dükkânı gör",
+"Lien copié.":"Bağlantı kopyalandı.",
+"Abonne-toi à un commerce pour savoir quand il publie.":"Ne zaman yayınladığını bilmek için bir dükkânı takip et.",
+"Jardin":"Bahçe",
 "Amis":"Arkadaşlar",
 "Ville":"Şehir",
 "Passées":"Geçmiş",
@@ -1036,4 +1043,7 @@ p:{"0":"{t1}, {2}, {3}",
 "130":"{1} sana bir tohum hediye etti.",
 "131":"{1} bahçeni ziyaret etmek istiyor.",
 "132":"{1} kabul etti: bahçeleriniz açık.",
-"133":"Havalen gönderildi: {1}. Faturan dükkân alanında."}});
+"133":"Havalen gönderildi: {1}. Faturan dükkân alanında.",
+"134":"{t1}, herkesten {2} dakika önce",
+"135":"Artık herkese açık: {t1}",
+"136":"Her zamanki gibi elinde kalan var mı? {1}"}});

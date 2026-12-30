@@ -44,7 +44,7 @@ async def client(b, errs):
     ck('deux retraits', '(2)' in await g.inner_text('[data-rtab=next]')); await g.click('[data-rtab=next]'); await W(300); ck('second dans la liste', await g.locator('.rs').count()==1); ck('tournee', await g.locator('a[href="#/tournee"]').count())
     await E("D.res.filter(r=>r.userId==='d-cli'&&r.status==='pending').forEach(r=>{r.from='23:58';r.to='23:59'});keepDemo();paint(true)")
     await g.click('.nxi [data-fiche]'); await W(500); await g.click('#dlg [data-cancel]'); await g.click('#dlg [data-cancel]'); await W(500); ck('annulation', '(1)' in await g.inner_text('[data-rtab=off]') and not await E("$('#dlg').open"))
-    await E("D.offers=D.offers.filter(o=>o.shopId!=='s2');keepDemo();ui.rv.tab='old';paint(true)"); await g.click('[data-ralert=s2]'); await W(400); ck('alerte', await E("me().alerts.includes('s2')"))
+    await E("D.offers=D.offers.filter(o=>o.shopId!=='s2');keepDemo();ui.rv.tab='old';paint(true)"); await g.locator('[data-sv=suivre][data-id=s2]').first.click(); await W(400); ck('alerte', await E("me().alerts.includes('s2')"))
     await g.click('#who'); await W(200); await g.click('#menu a[href="#/parametres"]'); await W(500); ck('menu ferme', not await E("$('#menu').matches(':popover-open')")); ck('parametres', await g.locator('.pmc').count())
     await g.click('[data-av^="3|"]'); await W(300); await g.click('.avk[data-av$="|pizza"]'); await W(300); ck('avatar', await E("me().g.av==='3|pizza'"))
     await g.fill('#p-name','Nathan'); await g.click('[data-f=prof] button'); await W(300); ck('prenom','Nathan' in await g.inner_text('#who'))
@@ -54,8 +54,8 @@ async def client(b, errs):
     await g.click('#z-motion label:nth-child(2)'); ck('animations', await E("document.documentElement.classList.contains('calm')&&still")); await g.click('#z-theme label:nth-child(1)')
     await g.click('#snav a[href$=alimentation]'); await W(300); await g.click('text=Végétarien'); await W(200); await g.check('[data-mal=gluten]'); await g.check('[data-hide]',force=True); await W(200)
     t=await E("tonight().length"); await E("location.hash='#/offres'"); await W(500); k=await g.locator('.o').count(); ck('paniers caches %s/%s'%(k,t), k<t and await g.locator('.hdn').count()); await g.click('[data-seeall]'); await W(300); ck('afficher quand meme', await g.locator('.o').count()==t)
-    await E("location.hash='#/parametres/notifications'"); await W(400); await g.uncheck('[data-no=h]',force=True); await W(300); await g.check('[data-favs]',force=True); await W(300); await g.check('[data-calm]',force=True); await W(400); await g.select_option('#qa','23:00'); await W(300)
-    ck('preferences', await E("JSON.stringify(me().g)")=='{"av":"3|pizza","no":["h"],"q":"23:00-08:00"}' or await E("JSON.stringify(me().g)")); ck('favoris suivis', await E("me().favs.every(x=>me().alerts.includes(x))"))
+    await E("location.hash='#/parametres/notifications'"); await W(400); await g.uncheck('[data-no=h]',force=True); await W(300); await g.check('[data-calm]',force=True); await W(400); await g.select_option('#qa','23:00'); await W(300)
+    ck('preferences', await E("JSON.stringify(me().g)")=='{"av":"3|pizza","no":["h"],"q":"23:00-08:00"}' or await E("JSON.stringify(me().g)"))
     await E("location.hash='#/parametres/trajets'"); await W(400); await g.fill('#pl-home','10 rue de Rivoli Paris'); await g.click('#z-home button'); await W(500); ck('maison', '10 rue de Rivoli' in await g.inner_text('#z-home')); await g.click('[data-around=home]'); await W(500); ck('autour', await E("ui.posName==='Maison'&&location.hash==='#/offres'"))
     await E("location.hash='#/reglages'"); await W(300); ck('reglages redirige', await E("location.hash")=='#/parametres/affichage')
     await E("location.hash='#/parametres/donnees'"); await W(300)
@@ -266,7 +266,7 @@ async def pages(b, errs):
 async def tel(b, errs):
     """Téléphone : menu du bas, volet de recherche, carte, ticket"""
     g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await g.keyboard.press('a'); await W(1500)
-    await E("D.session='d-cli';keepDemo();location.hash='#/'"); await W(400); await g.click('#tabs a[href="#/offres"]'); await W(700)
+    await E("D.offers.forEach(o=>delete o.openAt);D.session='d-cli';keepDemo();location.hash='#/'"); await W(400); await g.click('#tabs a[href="#/offres"]'); await W(700)
     ck('un panier visible sans défiler', await E("$('.o').getBoundingClientRect().bottom<innerHeight+40"))
     await g.click('.fpf'); await W(400); ck('volet ouvert', await E("$('#fsh').matches(':popover-open')")); await g.fill('#fq', 'pizza'); await W(200); ck('compte dans le volet', "l'offre" in await g.inner_text('#fsn')); await g.click('#fsn'); await W(300)
     ck('filtre gardé', await g.locator('.o').count() == 1 and 'pizza' in await g.inner_text('#fpl')); await g.click('[data-map1]'); await W(300); ck('carte', await g.locator('#omap').is_visible() and not await g.locator('#list').is_visible()); await g.click('[data-map1]'); await W(300)
@@ -280,7 +280,7 @@ async def tel(b, errs):
 async def roles(b, errs):
     """Un seul compte : commerçant et équipe achètent comme tout le monde, jamais chez eux ; l'administration redemande le mot de passe"""
     g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await W(1200)
-    await E("D.session='d-pro';keepDemo();location.hash='#/offres'"); await W(500); ck('site commerçant : menu', await E("[...document.querySelectorAll('#tabs a')].map(x=>x.getAttribute('href')).join()") == '#/offres,#/reservations,#/pro,#/compte')
+    await E("D.offers.forEach(o=>delete o.openAt);D.session='d-pro';keepDemo();location.hash='#/offres'"); await W(500); ck('site commerçant : menu', await E("[...document.querySelectorAll('#tabs a')].map(x=>x.getAttribute('href')).join()") == '#/offres,#/suivis,#/reservations,#/pro,#/compte')
     x = await E("tonight().find(o=>o.shopId==='s1').id"); y = await E("tonight().find(o=>o.shopId!=='s1').id")
     await E(f"offerDlg('{x}')"); await W(400); ck('site : pas chez soi', await g.locator('[data-book]').count() == 0 and 'propre commerce' in await g.inner_text('#dlg')); await g.keyboard.press('Escape'); await W(200)
     await E(f"offerDlg('{y}')"); await W(400); await g.click('[data-book]'); await W(700); ck('site : achat ailleurs', await E("D.res.some(r=>r.userId==='d-pro'&&r.status==='pending')")); await g.keyboard.press('Escape'); await W(300)
@@ -292,13 +292,13 @@ async def roles(b, errs):
         await E("(i=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session=i;S.onboarded=1;localStorage[K]=JSON.stringify(S)})('" + i + "')"); await g.reload(); await W(6000)
         if await g.get_by_text('Passer', exact=True).first.is_visible(): await g.get_by_text('Passer', exact=True).first.click(); await W(500)
     vis = "[...document.querySelectorAll('nav [data-tab]')].filter(x=>!x.hidden).map(x=>x.dataset.tab).join()"
-    await qui('u-merch'); ck('app commerçant : pages', await E(vis) == 'client,res,jardin,pro,me', await E(vis)); await g.click('[data-tab=jardin]'); await W(400); ck('app commerçant : jardin', await g.locator('.jin .jds').first.is_visible()); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=pro]'); await W(2500); F = g.frame_locator('#fr iframe[data-fr=pro]'); ck('app : le commerce s\'ouvre dans l\'app', g.url.endswith('index.html?app') and await F.locator('.ld').is_visible() and await F.locator('aside [data-sec=plus]').count() == 1 and await g.locator('nav [data-tab=client]').is_visible() and not await F.locator('.top').is_visible() and not await F.locator('#tabs').is_visible(), g.url)
+    await qui('u-merch'); ck('app commerçant : pages', await E(vis) == 'client,suivi,res,jardin,pro,me', await E(vis)); await g.click('[data-tab=jardin]'); await W(400); ck('app commerçant : jardin', await g.locator('.jin .jds').first.is_visible()); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=pro]'); await W(2500); F = g.frame_locator('#fr iframe[data-fr=pro]'); ck('app : le commerce s\'ouvre dans l\'app', g.url.endswith('index.html?app') and await F.locator('.ld').is_visible() and await F.locator('aside [data-sec=plus]').count() == 1 and await g.locator('nav [data-tab=client]').is_visible() and not await F.locator('.top').is_visible() and not await F.locator('#tabs').is_visible(), g.url)
     await F.locator('aside [data-sec=plus]').click(); await W(300); await F.locator('#main .row a.b', has_text='Mon compte client').click(); await W(500); ck('app : retour aux offres', await E("document.querySelector('nav [aria-current]').dataset.tab") == 'client' and not await g.locator('#fr').is_visible())
     await g.click('nav [data-tab=pro]'); await W(400); ck('app : le commerce reste ouvert comme on l\'a laissé', await F.locator('#main .kls').is_visible()); await g.click('nav [data-tab=res]'); await W(300); ck('app : on change d\'onglet depuis le commerce', await g.locator('#v-res').is_visible())
-    await qui('u-admin'); ck('app admin : pages', await E(vis) == 'client,res,jardin,admin,me', await E(vis)); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=admin]'); await W(400); ck('app admin : fermé', await g.locator('#admF').is_visible() and 'Journal' not in await g.inner_text('#v-admin'))
+    await qui('u-admin'); ck('app admin : pages', await E(vis) == 'client,suivi,res,jardin,admin,me', await E(vis)); await g.click('[data-tab=me]'); await W(300); await g.click('[data-door=admin]'); await W(400); ck('app admin : fermé', await g.locator('#admF').is_visible() and 'Journal' not in await g.inner_text('#v-admin'))
     await g.fill('#admP', 'faux'); await g.click('#admF button'); await W(300); ck('app admin : mauvais mot de passe', 'incorrect' in await g.inner_text('#admErr')); await g.fill('#admP', 'admin1234'); await g.click('#admF button'); await W(500); ck('app admin : ouvert', 'Journal' in await g.inner_text('#v-admin')); await g.context.close()
     for w in (1366, 390):
-        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await W(1200); await E("D.users.find(u=>u.id==='d-cli').role='admin';D.session='d-cli';keepDemo();location.hash='#/offres';paint(true)"); await W(500)
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await W(1200); await E("D.offers.forEach(o=>delete o.openAt);D.users.find(u=>u.id==='d-cli').role='admin';D.session='d-cli';keepDemo();location.hash='#/offres';paint(true)"); await W(500)
         ck(f'site admin en {w} : lien visible', await g.locator(('#nav' if w > 900 else '#tabs') + ' a[href="#/admin"]').is_visible()); await E("offerDlg(tonight()[0].id)"); await W(400); n = await E("D.res.filter(r=>r.userId==='d-cli').length"); await g.click('[data-book]'); await W(700)
         ck(f'site admin en {w} : achète', await E("D.res.filter(r=>r.userId==='d-cli').length") == n + 1)
         await E("closeDlg();localStorage.setItem('voisidrop.mode','\"demo\"');location.hash='#/admin'"); await W(2500); A = g.frame_locator('.adm iframe'); ck(f'site admin en {w} : dans la page, menu gardé', await A.locator('#dp').count() == 1 and await g.locator(('#nav' if w > 900 else '#tabs') + ' a[href="#/offres"]').is_visible() and await A.locator('#side [data-tab=shops]' if w > 900 else '#bot [data-tab=shops]').is_visible() and await E("document.documentElement.scrollWidth<=innerWidth"))
@@ -308,7 +308,7 @@ async def roles(b, errs):
 async def double(b, errs):
     """Un administrateur a aussi son commerce : il s'en sert, mais n'y fait aucune action d'administration"""
     for w in (1366, 390):
-        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; nav = '#nav' if w > 900 else '#tabs'; await g.goto(B); await W(1200); await E("D.users.find(u=>u.id==='d-cli').role='admin';D.session='d-cli';keepDemo();location.hash='#/pro';paint(true)"); await W(500)
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; nav = '#nav' if w > 900 else '#tabs'; await g.goto(B); await W(1200); await E("D.offers.forEach(o=>delete o.openAt);D.users.find(u=>u.id==='d-cli').role='admin';D.session='d-cli';keepDemo();location.hash='#/pro';paint(true)"); await W(500)
         await g.click('.prem [data-step="0"]'); await W(300); ck(f'double {w} : formulaire ouvert', await g.locator('form[data-f=ask]').is_visible()); await E("location.hash='#/'"); await W(400); ck(f'double {w} : bouton sur l\'accueil', await g.locator('.opc').is_visible())
         await E("D.users.find(u=>u.id==='d-pro').role='admin';D.session='d-pro';keepDemo();location.hash='#/pro';paint(true)"); await W(500); ck(f'double {w} : bureau du commerce', await g.locator('.desk').is_visible())
         await E("location.hash='#/offres'"); await W(400); ck(f'double {w} : les deux entrées', await g.locator(nav + ' a[href="#/pro"]').is_visible() and await g.locator(nav + ' a[href="#/admin"]').is_visible() and await E("document.documentElement.scrollWidth<=innerWidth")); await g.screenshot(path=f'/tmp/dbs{w}.png'); await g.context.close()
@@ -321,7 +321,7 @@ async def double(b, errs):
     g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(6000)
     await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session='u-admin';S.onboarded=1;S.users.find(u=>u.id==='u-admin').shopIds=['s1'];S.shops.find(s=>s.id==='s1').owner='u-admin';localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(6000)
     if await g.locator('#onbSkip').is_visible(): await g.click('#onbSkip'); await W(400)
-    x = await E("[...document.querySelectorAll('nav [data-tab]')].filter(x=>!x.hidden).map(x=>x.dataset.tab).join()"); ck('double app : pages', x == 'client,res,pro,admin,me', x)
+    x = await E("[...document.querySelectorAll('nav [data-tab]')].filter(x=>!x.hidden).map(x=>x.dataset.tab).join()"); ck('double app : pages', x == 'client,suivi,res,pro,admin,me', x)
     await g.click('nav [data-tab=admin]'); await W(300); await g.fill('#admP', 'admin1234'); await g.click('#admF button'); await W(500); await g.locator('[data-adm=suspend][data-id=s1]').click(); await W(300); ck('double app : suspension refusée', await E("(JSON.parse(localStorage['localdrop.v1']).shops.find(s=>s.id==='s1').status||'active')==='active'")); await g.context.close()
 
 async def simple(b, errs):
@@ -351,23 +351,41 @@ async def gestes(b, errs):
         for i in range(1, 9): await T('touchMove', [{'x': x + dx * i / 8, 'y': y + dy * i / 8}]); await asyncio.sleep(.016)
         await T('touchEnd', []); await W(450)
     ici = "document.querySelector('nav [aria-current]').dataset.tab"
-    for t in ('res', 'jardin', 'pro', 'me'): await glisse(-200, 700 if t == 'me' else 520); await W(2000 if t == 'pro' else 0); ck('glisser vers ' + t, await E(ici) == t, await E(ici))
+    for t in ('suivi', 'res', 'jardin', 'pro', 'me'): await glisse(-200, 700 if t == 'me' else 520); await W(2000 if t == 'pro' else 0); ck('glisser vers ' + t, await E(ici) == t, await E(ici))
     await glisse(-200); ck('bout du menu', await E(ici) == 'me' and await E("!document.querySelector('#v-me').style.transform"))
     for k in ('info', 'ref', 'set'): await g.click(f'[data-x=sub][data-v={k}]'); await W(300); await glisse(-200); ck(k + ' : à gauche, rien', await g.locator('#setBack').is_visible()); await glisse(200, 650); ck(k + ' : glisser ferme', await g.inner_text('#h1') == 'Profil' and await E(ici) == 'me')
     await glisse(200, 700); ck('glisser vers le commerce', await E(ici) == 'pro' and await g.locator('#fr').is_visible()); await W(2500); await glisse(200, 700); ck('glisser depuis le commerce', await E(ici) == 'jardin', await E(ici)); await glisse(-200); await glisse(-200, 700); ck('et dans l\'autre sens', await E(ici) == 'me', await E(ici)); await g.click('nav [data-tab=jardin]'); await W(400)
     ck('jardin', await E(ici) == 'jardin'); await g.click('.jin [data-j=tab][data-v=cab]'); await W(500); await glisse(200, 330); ck('sortir du cabanon', await E(ici) == 'jardin' and not await E("JARDIN.inside()"))
     await g.click('.jin [data-j=deco]'); await W(300); await glisse(-120, 330, 300); ck('décorer garde son geste', await E(ici) == 'jardin' and await E("JARDIN.inside()")); await glisse(200, 700); ck('fin de décoration', not await E("JARDIN.inside()"))
-    await glisse(200, 330); await glisse(200, 600); ck('retour aux offres', await E(ici) == 'client')
+    await glisse(200, 330); await glisse(200, 600); await glisse(200, 600); ck('retour aux offres', await E(ici) == 'client')
     y = await E("document.querySelector('#chips').getBoundingClientRect().top+20"); await glisse(-200, y); ck('catégories', await E(ici) == 'client' and await E("document.querySelector('#chips').scrollLeft") > 20)
     await glisse(-34, 560); ck('petit mouvement ignoré', await E(ici) == 'client'); await glisse(-60, 500, 250, -260); ck('défiler ne change pas de page', await E(ici) == 'client' and await E('scrollY') > 40)
-    await E("scrollTo(0,150)"); await W(300); y0 = await E('scrollY'); await g.tap('.card[data-shop=s2] >> nth=0'); await W(500); await g.tap('#sheet [data-shopsheet]'); await W(400)
+    await E("scrollTo(0,150)"); await W(300); y0 = await E('scrollY'); await g.tap('.card[data-shop=s2] >> nth=0'); await W(500)
     for _ in range(5): await glisse(0, 700, 200, -350)
     bas = await E("(()=>{const s=document.querySelector('#sheet');return s.scrollTop+s.clientHeight>=s.scrollHeight-3})()"); ck('commerce : on arrive en bas, la page derrière ne bouge pas', bas and await E("parseFloat(document.body.style.top)") == -y0)
     await g.set_viewport_size({'width': 390, 'height': 480}); await W(300); await E("document.querySelector('#sheet').scrollTop=40"); y1 = await E("document.querySelector('#sheet').scrollTop"); await W(31500); ck('commerce : une nouveauté ne fait pas sauter', await E("document.querySelector('#sheet').scrollTop") == y1 > 5, y1)
-    await g.set_viewport_size({'width': 390, 'height': 844}); await W(300); await g.tap('#sheet [data-close]') if await g.locator('#sheet.on').count() else None; await W(500); ck('en fermant, on retrouve sa place', await E('scrollY') == y0 and await E("document.body.style.position") == '', await E('scrollY'))
+    await g.set_viewport_size({'width': 390, 'height': 844}); await W(300); await g.touchscreen.tap(200, 12) if await g.locator('#sheet.on').count() else None; await W(500); ck('en fermant, on retrouve sa place', await E('scrollY') == y0 and await E("document.body.style.position") == '', await E('scrollY'))
     await g.click('nav [data-tab=jardin]'); await W(500); await glisse(0, 330, 200, -200); ck('jardin : on défile depuis le dessin', await E('scrollY') > 60); await E("scrollTo(0,0)"); await g.click('.jin [data-j=deco]'); await W(300); await glisse(0, 215, 190, -120); ck('décorer : on défile depuis le ciel', await E('scrollY') > 30, await E('scrollY')); await E("scrollTo(0,0)"); await W(600); await g.click('.jin .jp > [data-j=deco]'); await W(200); await g.click('nav [data-tab=client]'); await W(400)
     await E("scrollTo(0,0)"); await g.tap('.card >> nth=1'); await W(500); ck('fiche ouverte', await g.locator('#sheet.on').count() == 1); await glisse(220, 600); ck('fiche fermée au doigt', await g.locator('#sheet.on').count() == 0)
     await g.click('nav [data-tab=me]'); await W(300); await g.click('[data-x=sub][data-v=info]'); await W(300); await g.go_back(); await W(400); ck('retour du téléphone : ferme la page', await g.inner_text('#h1') == 'Profil'); await g.go_back(); await W(400); ck('retour du téléphone : offres', await E(ici) == 'client'); await c.close()
+
+async def suivis(b, errs):
+    """8.0 : s'abonner, ventes privées, panier proposé, en clair et en sombre, sur le site et dans l'app"""
+    for w in (390, 1366):
+        g = await page(b, w, 860, errs); E, W = g.evaluate, g.wait_for_timeout; await g.goto(B); await W(4500); await E("D.session='d-cli';keepDemo();location.hash='#/suivis';paint(true)"); await W(500)
+        ck(f'suivis {w} : le fil', await g.locator('.sv-o').count() == 3 and await g.locator('.sv-c').count() == 1); ck(f'suivis {w} : rien ne dépasse', await E("document.documentElement.scrollWidth<=innerWidth"))
+        await g.locator('.sv-oh').first.click(); await W(500); ck(f'suivis {w} : la page s\'ouvre', await E("location.hash") == '#/commerce/s5' and '204' in await g.inner_text('.sv-st')); await g.click('[data-sv=onglet][data-id=avis]'); ck(f'suivis {w} : onglet avis', await g.locator('[data-svp=avis]').is_visible() and not await g.locator('[data-svp=soir]').is_visible())
+        await g.locator('.sv-a .sv-f').click(); await W(500); ck(f'suivis {w} : se désabonner', await E("me().alerts.includes('s5')||me().favs.includes('s5')") is False and '203' in await g.inner_text('.sv-st'))
+        await g.locator('.sv-a .sv-f').click(); await W(1300); ck(f'suivis {w} : s\'abonner', '204' in await g.inner_text('.sv-st') and 'Abonné' in await g.inner_text('.sv-a .sv-f')); await g.click('.sv-x'); await W(400); ck(f'suivis {w} : retour au fil', await E("location.hash") == '#/suivis')
+        await E("location.hash='#/offre/do2'"); await W(400); ck(f'suivis {w} : vente privée fermée', await g.locator('.sv-bar.lk').count() == 1 and await g.locator('.bki [data-offer]').count() == 0); r = await E("act({o:'book',code:'AAAA',lines:[{id:'zz1',offer:'do2',qty:1}]}).then(()=>'ok',e=>e.message)"); ck(f'suivis {w} : pas de triche', 'réservé aux abonnés' in r, r)
+        await g.click('[data-sv=attendre]'); await W(300); ck(f'suivis {w} : me prévenir', 'On te prévient' in await g.inner_text('[data-sv=attendre]')); await g.click('[data-sv=abonner-reserver]'); await W(500); ck(f'suivis {w} : s\'abonner et réserver', await g.locator('#dlg [data-book]').count() == 1)
+        await E("closeDlg();D.session='d-pro';keepDemo();location.hash='#/pro';paint(true)"); await W(500); ck(f'proposé {w}', await g.locator('.kpl2>div').count() == 2); n = await E("D.offers.length"); await g.click('[data-ab=oui]'); await W(400); ck(f'proposé {w} : publié', await E("D.offers.length") == n + 2 and 'en ligne' in await g.inner_text('.kpr')); await g.click('[data-ab=annule]'); await W(400); ck(f'proposé {w} : annulé', await E("D.offers.length") == n)
+        await g.click('[data-ab=non]'); await W(400); ck(f'proposé {w} : pas ce soir', await g.locator('.kpr').count() == 0)
+        await E("ui.pro.sec='abonnes';paint(true)"); await W(200); ck(f'abonnés {w}', '249' in await g.inner_text('.kfn') or '248' in await g.inner_text('.kfn')); await g.click('[data-ab=priv]'); await W(300); await g.click('[data-ab=priv][data-v="30"]'); await W(300); ck(f'abonnés {w} : 30 minutes', await E("cur().privSet") == 30); ck(f'abonnés {w} : rien ne dépasse', await E("document.documentElement.scrollWidth<=innerWidth")); await g.context.close()
+    g = await page(b, 390, 844, errs); E, W = g.evaluate, g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(5500)
+    await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session=S.users.find(u=>u.role==='client').id;S.onboarded=1;localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(5500)
+    L = "JSON.parse(localStorage['localdrop.v1']).users.find(u=>u.role==='client')"; await g.click('nav [data-tab=suivi]'); await W(500); ck('app suivis : le fil', await g.locator('.sv-o').count() > 0); await g.click('.sv-s .add'); await W(300); n = await g.locator('.sv-k').count(); await g.locator('.sv-k .sv-f').first.click(); await W(1300); ck('app suivis : s\'abonner', await g.locator('.sv-k').count() == n - 1 and await E(L + ".alerts.length===2&&" + L + ".favs.length===2"))
+    await g.locator('.sv-k>button').first.click(); await W(300); ck('app suivis : la page', await g.locator('.sv-st').count() == 1); await g.click('.sv-x'); await W(300); await g.click('.sv-x'); await W(300); ck('app suivis : retour', await g.locator('.sv-l').count() == 1); await g.click('nav [data-tab=res]'); await W(300); await g.click('#v-res .btn'); await W(300); ck('app suivis : les autres boutons répondent encore', await E("document.querySelector('nav [aria-current]').dataset.tab") != 'res' or await g.locator('#sheet.on').count() == 1); ck('app : plus de cœur', await g.locator('[data-fav]').count() == 0); await g.context.close()
 
 async def app(b, errs):
     g = await page(b, 390, 844, errs); await g.goto(BASE + 'index.html?app'); await g.wait_for_timeout(4500); await g.mouse.click(200, 300); await g.wait_for_timeout(1200)
@@ -379,7 +397,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, equipe, frais, robot, google, virements, admin, pages, tel, jardin, roles, double, simple, gestes, app):
+        for f in (client, pro, equipe, frais, robot, google, virements, admin, pages, tel, jardin, roles, double, simple, gestes, suivis, app):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()
