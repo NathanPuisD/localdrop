@@ -1234,7 +1234,7 @@ VOISI_SITE({
 "Commencer gratuitement":"ابدأ مجانًا",
 "Écris à tes clients":"راسل زبائنك",
 "Un message par jour à tous ceux qui te suivent.":"رسالة واحدة يوميًا لكل من يتابعك.",
-"Un cadeau de ton choix après {} paniers récupérés.":"هدية من اختيارك بعد استلام {} سلال.",
+"Ton cadeau, tes règles, tes couleurs.":"هديتك، قواعدك، ألوانك.",
 "{} soirs de Boost par mois":"{} أمسيات Boost شهريًا",
 "Tes offres passent en premier ces soirs-là.":"تظهر عروضك أولًا في تلك الأمسيات.",
 "Ta page en vitrine":"صفحتك كواجهة عرض",

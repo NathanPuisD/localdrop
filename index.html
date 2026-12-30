@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
 <link rel="stylesheet" href="carotte.css">
 <link rel="stylesheet" href="suivi.css">
+<link rel="stylesheet" href="fidele.css">
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="entree.css">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -753,7 +754,7 @@ html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-o
 @media(max-width:999px){.sheet .shead{position:sticky;top:-10px;z-index:3;background:var(--bg);padding:8px 0;margin-bottom:6px}.sheet .xbtn{width:44px;height:44px}}
 .pill.prv{background:light-dark(#163c31,#deeac5);color:light-dark(#fff8ea,#163c31)}
 body[data-page=suivi] header :is(#h1,#hsub){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}body[data-page=suivi] header{padding-bottom:0}body[data-page=suivi][data-sous="1"] header .mark{display:none}
-@media(max-width:999px){body[data-page=suivi][data-sous="1"] header{display:none}#v-suivi .sv-top{margin-inline:-20px;padding-top:calc(14px + env(safe-area-inset-top,0px));height:calc(128px + env(safe-area-inset-top,0px))}#v-suivi .sv-s{margin-inline:-20px;padding-inline:16px}#v-suivi .sv-h2{padding-top:calc(16px + env(safe-area-inset-top,0px))}nav:has(>button:not([hidden]):nth-child(6)) button{font-size:11px!important}}
+@media(max-width:999px){body[data-page=suivi][data-sous="1"] header{display:none}#v-suivi .sv-top{margin-inline:-20px;padding-top:calc(14px + env(safe-area-inset-top,0px));height:calc(128px + env(safe-area-inset-top,0px))}#v-suivi .sv-s{margin-inline:-16px;padding-inline:12px}#v-suivi .sv-h2{padding-top:calc(16px + env(safe-area-inset-top,0px))}nav:has(>button:not([hidden]):nth-child(6)) button{font-size:11px!important}}
 #v-suivi .sv{padding-bottom:110px}#v-suivi .rv{padding:14px 18px}
 </style>
 </head>
@@ -1061,6 +1062,7 @@ body[data-page=suivi] header :is(#h1,#hsub){position:absolute;width:1px;height:1
 <script src="api.js"></script>
 <script src="carotte.js"></script>
 <script src="suivi.js"></script>
+<script src="fidele.js"></script>
 <script src="jardin.js"></script>
 <script src="entree.js"></script>
 <script>
@@ -4521,14 +4523,16 @@ SUIVI.start({
   share:async s => { const url = APP_URL + 'site/#/commerce/' + encodeURIComponent(s.id); try { if (navigator.share) return void await navigator.share({title:s.name, url}); } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch (e) { toast(url); } },
   waits:o => (o.wait || []).includes((me() || {}).id), wait:(o, on) => { const id = me().id; o.wait = on ? [...(o.wait || []), id] : (o.wait || []).filter(x => x !== id); save(); drawSheet(); toast(on ? 'C\'est noté, on te prévient.' : 'Tu ne seras pas prévenu.'); }
 });
+/* La carte de fidélité (fidele.js) : elle se règle sur le site, l'app la montre au client */
+FID.start({lang:() => LANG, loc:() => LOC, eur, shop:shopOf, dirty:() => {}, cards:() => (S.fid || []).filter(x => x.userId === S.session)});
 function renderSuivi() {
   const B = $('#v-suivi'); if (ui.tab !== 'suivi' || !me()) { B.innerHTML = ''; return; }
   const s = ui.sv && ui.sv !== 'decouvrir' ? S.shops.find(x => x.id === ui.sv) : null; if (ui.sv && ui.sv !== 'decouvrir' && !s) ui.sv = '';
-  document.body.dataset.sous = ui.sv ? '1' : ''; if (!s) { const h = ui.sv ? SUIVI.dec() : SUIVI.fil(); if (B._h !== h) { B._h = h; B.innerHTML = h; } return; }
+  document.body.dataset.sous = ui.sv ? '1' : ''; if (!s) { const h = ui.sv ? SUIVI.dec() : SUIVI.fil() + FID.mine(); if (B._h !== h) { B._h = h; B.innerHTML = h; } return; }
   const rt = rating(s.id), avis = rt.list.slice().sort((a, b) => b.at - a.at).map(v => `<div class="it rv">
         <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${v.userId && v.userId === S.session ? 'Toi · ' : esc(v.name || 'Client') + ' · vérifié · '}${new Date(v.at).toLocaleDateString(LOC, {day:'numeric', month:'short'})}</span></div>
         ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}${v.text ? `<div>${esc(v.text)}</div>` : ''}${v.reply ? `<div class="reply"><b>Réponse du commerce</b><br>${esc(v.reply)}</div>` : ''}</div>`).join('');
-  const h = SUIVI.page(s, {avis:avis ? `<div class="group">${avis}</div>` : '', side:`<div class="group"><div class="it kv"><span>Adresse</span><span style="text-align:end" data-nt>${esc(s.addr)}</span></div>${hoursToday(s) ? `<div class="it kv"><span>Aujourd'hui</span><span>${hoursToday(s)}</span></div>` : ''}${s.note ? `<div class="it kv"><span>Consignes</span><span style="text-align:end" data-nt>${esc(s.note)}</span></div>` : ''}</div>`});
+  const h = SUIVI.page(s, {avis:avis ? `<div class="group">${avis}</div>` : '', side:`${FID.his(s)}<div class="group"><div class="it kv"><span>Adresse</span><span style="text-align:end" data-nt>${esc(s.addr)}</span></div>${hoursToday(s) ? `<div class="it kv"><span>Aujourd'hui</span><span>${hoursToday(s)}</span></div>` : ''}${s.note ? `<div class="it kv"><span>Consignes</span><span style="text-align:end" data-nt>${esc(s.note)}</span></div>` : ''}</div>`});
   if (B._h !== h) { B._h = h; B.innerHTML = h; }
 }
 /* Le jardin (jardin.js) : ce que l'app lui prête */

@@ -1234,7 +1234,7 @@ VOISI_SITE({
 "Commencer gratuitement":"Inizia gratis",
 "Écris à tes clients":"Scrivi ai tuoi clienti",
 "Un message par jour à tous ceux qui te suivent.":"Un messaggio al giorno a tutti quelli che ti seguono.",
-"Un cadeau de ton choix après {} paniers récupérés.":"Un regalo a tua scelta dopo {} buste ritirate.",
+"Ton cadeau, tes règles, tes couleurs.":"Il tuo regalo, le tue regole, i tuoi colori.",
 "{} soirs de Boost par mois":"{} sere di Boost al mese",
 "Tes offres passent en premier ces soirs-là.":"Le tue offerte passano per prime quelle sere.",
 "Ta page en vitrine":"La tua pagina in vetrina",

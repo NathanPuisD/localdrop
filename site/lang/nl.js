@@ -1234,7 +1234,7 @@ VOISI_SITE({
 "Commencer gratuitement":"Gratis beginnen",
 "Écris à tes clients":"Schrijf je klanten",
 "Un message par jour à tous ceux qui te suivent.":"Eén bericht per dag aan iedereen die je volgt.",
-"Un cadeau de ton choix après {} paniers récupérés.":"Een cadeau naar keuze na {} opgehaalde pakketten.",
+"Ton cadeau, tes règles, tes couleurs.":"Jouw cadeau, jouw regels, jouw kleuren.",
 "{} soirs de Boost par mois":"{} Boost-avonden per maand",
 "Tes offres passent en premier ces soirs-là.":"Die avonden staan jouw aanbiedingen bovenaan.",
 "Ta page en vitrine":"Je pagina als etalage",

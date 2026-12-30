@@ -6,6 +6,7 @@ const shopIds = () => { const u = me(); return u ? [...new Set([...(u.alerts || 
 const setSub = (id, on) => { const u = me(), l = new Set(shopIds()); on ? l.add(id) : l.delete(id); const own = (u.alerts || []).filter(w => aread(w)); return go(null, {o:'me', p:{favs:[...l], alerts:[...own, ...l]}}); };
 const oPic = o => { const u = o.photo && src().photos[o.photo] || (o.img ? `https://images.unsplash.com/photo-${o.img}?w=720&q=70&auto=format&fit=crop` : ''); return art(o.cat) + (u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''); };
 const facePic = s => { const p = (s.x && s.x.photos || []).map(x => src().photos[x]).find(Boolean); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="" onerror="this.remove()">` : ''); };
+FID.start({lang:() => VDL.code, loc:() => VDL.loc, eur, shop:shopOf, dirty:() => { ui.dirty = true; }, cards:() => (D.fid || []).filter(x => me() && x.userId === me().id)});
 SUIVI.start({
   lang:() => VDL.code, loc:() => VDL.loc, dec:() => (1.5).toLocaleString(VDL.loc).charAt(1), hm:t => t, eur, shops:() => src().shops.filter(s => s.status === 'active' && inKm(s)), shop:shopOf, find:id => src().offers.find(o => o.id === id),
   live:id => tonight().filter(o => o.shopId === id && !hidden1(o)), subs:shopIds, setSub, mine:id => !!me() && myShops().some(s => s.id === id), logged:() => !!me(), login:() => authDlg('login'),
@@ -19,13 +20,13 @@ SUIVI.start({
 });
 
 /* ---------- Pages ---------- */
-PAGES.suivis = {t:'Suivis', html:() => me() ? `<div class="wrap svw">${ui.arg === 'decouvrir' ? SUIVI.dec() : SUIVI.fil()}</div>` : gate('Suis tes commerces préférés', 'Connecte-toi pour voir leurs paniers dès qu\'ils sortent.')};
+PAGES.suivis = {t:'Suivis', html:() => me() ? `<div class="wrap svw">${ui.arg === 'decouvrir' ? SUIVI.dec() : SUIVI.fil() + FID.mine()}</div>` : gate('Suis tes commerces préférés', 'Connecte-toi pour voir leurs paniers dès qu\'ils sortent.')};
 const revs = v => v.length ? v.sort((a, b) => b.at - a.at).slice(0, 30).map(x => `<div class="rv"><div class="row sp"><b>${esc(x.name || 'Client')}</b><span class="m">${dfr(ymd(new Date(x.at)), {day:'numeric', month:'long'})}</span></div>${stars(x.stars)}${x.text ? `<p>${esc(x.text)}</p>` : ''}${x.reply ? `<div class="rep"><b>Réponse du commerce</b><p>${esc(x.reply)}</p></div>` : ''}</div>`).join('') : '';
 PAGES.commerce = {t:() => (shopOf(ui.arg) || {name:'Commerce'}).name, html:() => {
   const s = shopOf(ui.arg); if (!s) return `<section class="wrap">${statusBox() || '<div class="empty"><h3>Ce commerce n\'est pas sur Hopdurab</h3><p class="m">Il a peut-être été retiré, ou le lien est incomplet.</p><a class="b" href="#/offres">Voir les offres</a></div>'}</section>`;
   const us = usual(s);
   return `<div class="wrap svw">${SUIVI.page(s, {top:isClosed(s) ? '<p class="bar warn" style="padding:12px 18px;margin-bottom:16px;border-radius:20px">Ce commerce est fermé aujourd\'hui.</p>' : '', more:shopMore(s), avis:revs(rates(s.id)),
-    side:`${fidCard(s)}<div class="mapslot" id="smap" style="height:220px"></div><p data-nt>${esc(s.addr)}</p>${us.length ? `<div><h3>Publie souvent le</h3><div class="row" style="margin-top:8px">${us.map(k => `<span class="tag">${cap(JOURS[k])}</span>`).join('')}</div></div>` : ''}<div><h3>Horaires</h3>${hoursRows(s)}</div>${s.note ? `<div><h3>À savoir</h3><p>${esc(s.note)}</p></div>` : ''}`})}</div>`; },
+    side:`${FID.his(s)}<div class="mapslot" id="smap" style="height:220px"></div><p data-nt>${esc(s.addr)}</p>${us.length ? `<div><h3>Publie souvent le</h3><div class="row" style="margin-top:8px">${us.map(k => `<span class="tag">${cap(JOURS[k])}</span>`).join('')}</div></div>` : ''}<div><h3>Horaires</h3>${hoursRows(s)}</div>${s.note ? `<div><h3>À savoir</h3><p>${esc(s.note)}</p></div>` : ''}`})}</div>`; },
   after:() => { const s = shopOf(ui.arg); if (s) mapShop(s); }};
 
 /* ---------- Côté commerçant : le panier proposé d'avance (Pro) ---------- */

@@ -102,11 +102,23 @@ do $$ declare r jsonb; v jsonb; j text := vd.today(); j2 text := to_char(vd.loc(
   v := public.vd_pull(); assert v -> 'res' @> '[{"id":"resb0001"}]' and not v -> 'res' @> '[{"id":"resvieux"}]', 'l''employé voit les anciennes ventes';
   assert not exists (select 1 from jsonb_array_elements(v -> 'shops') q where q ? 'ibanEnd' or q ? 'staffCode'), 'l''employé voit l''IBAN ou le code';
   foreach k in array array['{"o":"shop_set","id":"s1","p":{"name":"Volé"}}', '{"o":"mcancel","id":"resb0001"}', '{"o":"team_inv","id":"s1","email":"x@y.fr"}', '{"o":"pro_x","id":"s1","p":{"story":"x"}}'] loop r := pg_temp.fait(k::jsonb); assert jsonb_array_length(r) = 1, 'l''employé peut : ' || k; end loop;
+  -- Les règles de la carte : bienvenue, prix minimum, jours doublés, et rien de perdu quand elles changent
+  assert vd.fid_set(null, '{"on":true,"n":5,"gift":"café","w":2,"min":3,"d":["1","9"],"color":"rose","icon":"coeur"}', 50) @> '{"n":5,"at":50,"color":"vert","icon":"coeur","rules":[{"at":0,"w":2,"min":3,"d":["1"]}]}', 'réglages de la carte';
+  assert jsonb_array_length(vd.fid_set('{"on":true,"n":5,"gift":"a","at":5}', '{"on":true,"n":5,"gift":"b"}', 50) -> 'rules') = 1 and jsonb_array_length(vd.fid_set('{"on":true,"n":5,"gift":"a","at":5}', '{"on":true,"n":5,"gift":"b","w":1}', 50) -> 'rules') = 2, 'histoire des règles';
+  assert vd.fid_rule('{"rules":[{"at":0,"w":1,"min":0,"d":[]},{"at":100,"w":0,"min":4,"d":["2"]}]}', 99) ->> 'w' = '1' and vd.fid_rule('{"rules":[{"at":0,"w":1,"min":0,"d":[]},{"at":100,"w":0,"min":4,"d":["2"]}]}', 100) ->> 'min' = '4', 'règle du jour';
   -- Carte de fidélité : pas avant d'être complète, et une seule fois
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert jsonb_array_length(r) = 1, 'cadeau remis trop tôt';
   update vd.shops set x = jsonb_set(x, '{fid,at}', '1') where id = 's1'; r := pg_temp.fait('{"o":"done","id":"resb0001"}'); assert r #>> '{0,msg}' like 'Il faut le code%', 'panier remis sans code : ' || r::text; r := pg_temp.fait('{"o":"done","shop":"s1","code":"ZZZZ"}'); assert r #>> '{0,msg}' like 'Aucun panier%', 'mauvais code accepté : ' || r::text;
   assert (select q ->> 'code' from jsonb_array_elements(public.vd_pull() -> 'res') q where q ->> 'id' = 'resb0001') = '', 'le commerce voit le code avant le retrait';
   r := pg_temp.fait('{"o":"done","shop":"s1","code":"fide "}'); assert r = '[]' and (select status from vd.bookings where id = 'resb0001') = 'done', 'l''employé ne peut pas remettre : ' || r::text;
+  declare sh vd.shops; k int; k2 int; dw text; begin select * into sh from vd.shops where id = 's1';
+    select user_id into sh.owner from vd.bookings where shop_id = 's1' and status = 'done' and user_id is not null limit 1;
+    assert sh.owner is not null, 'fidélité : aucun client à essayer';
+      sh.x := '{"fid":{"on":true,"n":5,"at":0,"rules":[{"at":0,"w":0,"min":0,"d":[]}]}}'; k := vd.stamps(sh, sh.owner);
+      sh.x := '{"fid":{"on":true,"n":5,"at":0,"rules":[{"at":0,"w":3,"min":0,"d":["0","1","2","3","4","5","6"]}]}}'; k2 := vd.stamps(sh, sh.owner); assert k2 = k * 2 + 3, 'points doublés : ' || k || ' ' || k2;
+      sh.x := '{"fid":{"on":true,"n":5,"at":0,"rules":[{"at":0,"w":0,"min":0,"d":[]},{"at":99999999999999,"w":0,"min":50,"d":[]}]}}'; assert vd.stamps(sh, sh.owner) = k, 'points perdus au changement de règle';
+      assert k > 0, 'aucun point à essayer';
+    end;
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert r = '[]', 'cadeau refusé : ' || r::text;
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert jsonb_array_length(r) = 1, 'cadeau remis deux fois';
   -- Commande pour un autre jour : prix normal, même commission, annulable avant la veille au soir

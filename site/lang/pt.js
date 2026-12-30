@@ -1234,7 +1234,7 @@ VOISI_SITE({
 "Commencer gratuitement":"Começar grátis",
 "Écris à tes clients":"Escreve aos teus clientes",
 "Un message par jour à tous ceux qui te suivent.":"Uma mensagem por dia a todos os que te seguem.",
-"Un cadeau de ton choix après {} paniers récupérés.":"Uma oferta à tua escolha após {} cabazes levantados.",
+"Ton cadeau, tes règles, tes couleurs.":"O teu presente, as tuas regras, as tuas cores.",
 "{} soirs de Boost par mois":"{} noites de Boost por mês",
 "Tes offres passent en premier ces soirs-là.":"As tuas ofertas aparecem primeiro nessas noites.",
 "Ta page en vitrine":"A tua página como montra",

@@ -1234,7 +1234,7 @@ VOISI_SITE({
 "Commencer gratuitement":"Ücretsiz başla",
 "Écris à tes clients":"Müşterilerine yaz",
 "Un message par jour à tous ceux qui te suivent.":"Seni takip eden herkese günde bir mesaj.",
-"Un cadeau de ton choix après {} paniers récupérés.":"{} paket alındıktan sonra seçtiğin hediye.",
+"Ton cadeau, tes règles, tes couleurs.":"Senin hediyen, senin kuralların, senin renklerin.",
 "{} soirs de Boost par mois":"Ayda {} akşam Boost",
 "Tes offres passent en premier ces soirs-là.":"O akşamlar tekliflerin en üstte çıkar.",
 "Ta page en vitrine":"Vitrin gibi sayfan",
