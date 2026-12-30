@@ -1046,4 +1046,5 @@ p:{"0":"{t1}, {2}, {3}",
 "133":"Il tuo bonifico è partito: {1}. La fattura è nel tuo spazio negozio.",
 "134":"{t1}, {2} minuti prima degli altri",
 "135":"Ora aperto a tutti: {t1}",
-"136":"Ti è rimasto qualcosa, come al solito? {1}"}});
+"136":"Ti è rimasto qualcosa, come al solito? {1}",
+"137":"{1} abbassa ancora il prezzo: {t2}"}});

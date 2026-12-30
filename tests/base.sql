@@ -102,11 +102,23 @@ do $$ declare r jsonb; v jsonb; j text := vd.today(); j2 text := to_char(vd.loc(
   v := public.vd_pull(); assert v -> 'res' @> '[{"id":"resb0001"}]' and not v -> 'res' @> '[{"id":"resvieux"}]', 'l''employé voit les anciennes ventes';
   assert not exists (select 1 from jsonb_array_elements(v -> 'shops') q where q ? 'ibanEnd' or q ? 'staffCode'), 'l''employé voit l''IBAN ou le code';
   foreach k in array array['{"o":"shop_set","id":"s1","p":{"name":"Volé"}}', '{"o":"mcancel","id":"resb0001"}', '{"o":"team_inv","id":"s1","email":"x@y.fr"}', '{"o":"pro_x","id":"s1","p":{"story":"x"}}'] loop r := pg_temp.fait(k::jsonb); assert jsonb_array_length(r) = 1, 'l''employé peut : ' || k; end loop;
+  -- Les règles de la carte : bienvenue, prix minimum, jours doublés, et rien de perdu quand elles changent
+  assert vd.fid_set(null, '{"on":true,"n":5,"gift":"café","w":2,"min":3,"d":["1","9"],"color":"rose","icon":"coeur"}', 50) @> '{"n":5,"at":50,"color":"vert","icon":"coeur","rules":[{"at":0,"w":2,"min":3,"d":["1"]}]}', 'réglages de la carte';
+  assert jsonb_array_length(vd.fid_set('{"on":true,"n":5,"gift":"a","at":5}', '{"on":true,"n":5,"gift":"b"}', 50) -> 'rules') = 1 and jsonb_array_length(vd.fid_set('{"on":true,"n":5,"gift":"a","at":5}', '{"on":true,"n":5,"gift":"b","w":1}', 50) -> 'rules') = 2, 'histoire des règles';
+  assert vd.fid_rule('{"rules":[{"at":0,"w":1,"min":0,"d":[]},{"at":100,"w":0,"min":4,"d":["2"]}]}', 99) ->> 'w' = '1' and vd.fid_rule('{"rules":[{"at":0,"w":1,"min":0,"d":[]},{"at":100,"w":0,"min":4,"d":["2"]}]}', 100) ->> 'min' = '4', 'règle du jour';
   -- Carte de fidélité : pas avant d'être complète, et une seule fois
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert jsonb_array_length(r) = 1, 'cadeau remis trop tôt';
   update vd.shops set x = jsonb_set(x, '{fid,at}', '1') where id = 's1'; r := pg_temp.fait('{"o":"done","id":"resb0001"}'); assert r #>> '{0,msg}' like 'Il faut le code%', 'panier remis sans code : ' || r::text; r := pg_temp.fait('{"o":"done","shop":"s1","code":"ZZZZ"}'); assert r #>> '{0,msg}' like 'Aucun panier%', 'mauvais code accepté : ' || r::text;
   assert (select q ->> 'code' from jsonb_array_elements(public.vd_pull() -> 'res') q where q ->> 'id' = 'resb0001') = '', 'le commerce voit le code avant le retrait';
   r := pg_temp.fait('{"o":"done","shop":"s1","code":"fide "}'); assert r = '[]' and (select status from vd.bookings where id = 'resb0001') = 'done', 'l''employé ne peut pas remettre : ' || r::text;
+  declare sh vd.shops; k int; k2 int; dw text; begin select * into sh from vd.shops where id = 's1';
+    select user_id into sh.owner from vd.bookings where shop_id = 's1' and status = 'done' and user_id is not null limit 1;
+    assert sh.owner is not null, 'fidélité : aucun client à essayer';
+      sh.x := '{"fid":{"on":true,"n":5,"at":0,"rules":[{"at":0,"w":0,"min":0,"d":[]}]}}'; k := vd.stamps(sh, sh.owner);
+      sh.x := '{"fid":{"on":true,"n":5,"at":0,"rules":[{"at":0,"w":3,"min":0,"d":["0","1","2","3","4","5","6"]}]}}'; k2 := vd.stamps(sh, sh.owner); assert k2 = k * 2 + 3, 'points doublés : ' || k || ' ' || k2;
+      sh.x := '{"fid":{"on":true,"n":5,"at":0,"rules":[{"at":0,"w":0,"min":0,"d":[]},{"at":99999999999999,"w":0,"min":50,"d":[]}]}}'; assert vd.stamps(sh, sh.owner) = k, 'points perdus au changement de règle';
+      assert k > 0, 'aucun point à essayer';
+    end;
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert r = '[]', 'cadeau refusé : ' || r::text;
   r := pg_temp.fait('{"o":"gift","id":"s1","user":"00000000-0000-0000-0000-000000000003"}'); assert jsonb_array_length(r) = 1, 'cadeau remis deux fois';
   -- Commande pour un autre jour : prix normal, même commission, annulable avant la veille au soir
@@ -419,4 +431,29 @@ do $$ declare r jsonb; v jsonb; m uuid := '00000000-0000-0000-0000-0000000000d2'
   update vd.settings set cleaned = ''; perform vd.tick(); assert (select n from vd.fan_days where shop_id = 'u1' and day = j) = 2, 'courbe des abonnés';
 end $$;
 
+-- 0.9 : « Ça revient souvent », « Préviens-moi » et la dernière chance
+do $$ declare r jsonb; v jsonb; sh jsonb; w text; m uuid := '00000000-0000-0000-0000-0000000000d2'; c uuid := '00000000-0000-0000-0000-0000000000d3'; x uuid := '00000000-0000-0000-0000-0000000000b8'; fin text; k int; begin
+  delete from vd.bookings where shop_id = 'u1'; delete from vd.offers where shop_id = 'u1'; delete from vd.messages; update vd.shops set status = 'active', priv = 0, vac = null, close1 = null where id = 'u1'; w := vd.pk('u1', ' éclairs ');
+  update vd.users set alerts = '["u1"]' where id = c;
+  for k in 1..3 loop insert into vd.offers (id, shop_id, cat, title, old, price, qty, qty0, day, t_from, t_to, created) values ('oft' || k, 'u1', 'patis', case when k = 1 then 'Éclairs' else 'éclairs ' end, 8, 3 + k, 0, 3, to_char(vd.loc() - k * interval '7 days', 'YYYY-MM-DD'), '17:00', '19:00', k), ('rar' || k, 'u1', 'patis', 'Rare ' || k, 8, 3, 0, 3, to_char(vd.loc() - k * interval '7 days', 'YYYY-MM-DD'), '17:00', '19:00', k); end loop;
+  select value into sh from jsonb_array_elements(public.vd_public() -> 'shops') where value ->> 'id' = 'u1';
+  assert jsonb_array_length(sh -> 'often') = 1 and sh #>> '{often,0,key}' = w and (sh #>> '{often,0,price}')::numeric = 5 and (sh #>> '{often,0,dow}')::int = extract(dow from vd.loc())::int, 'ça revient souvent : ' || sh::text;
+  -- Un produit gardé prévient, sans être abonné, et seulement pour ce produit
+  perform set_config('t.uid', x::text, false); r := pg_temp.fait(jsonb_build_object('o', 'me', 'p', jsonb_build_object('favs', '[]'::jsonb, 'alerts', jsonb_build_array(w)))); assert r = '[]' and (select alerts = jsonb_build_array(w) from vd.users where id = x), 'mot refusé : ' || r::text;
+  if vd.hm() < '23:50' then
+    perform set_config('t.uid', m::text, false); r := pg_temp.fait('{"o":"offer_new","id":"last0001","p":{"id":"last0001","shopId":"u1","cat":"patis","title":"Pain","old":7,"price":3,"qty":4,"from":"00:00","to":"23:59","fresh":{"k":"sans"}}}'); assert r = '[]', r::text; assert not exists (select 1 from vd.messages where user_id = x), 'prévenu pour un autre produit';
+    r := pg_temp.fait('{"o":"offer_new","id":"last0002","p":{"id":"last0002","shopId":"u1","cat":"patis","title":"Éclairs","old":7,"price":3,"qty":4,"from":"00:00","to":"23:59","fresh":{"k":"sans"}}}'); assert r = '[]', r::text; assert (select count(*) from vd.messages where user_id = x and offer_id = 'last0002') = 1, 'produit gardé : pas prévenu';
+    -- Dernière chance : ni trop tôt, ni vers le haut, ni deux fois, ni par un autre
+    if vd.hm() < '22:55' then r := pg_temp.fait('{"o":"offer_last","id":"last0002","price":1.5}'); assert r #>> '{0,msg}' like 'La dernière chance%', 'trop tôt : ' || r::text; end if;
+    fin := case when vd.hm() < '23:10' then to_char(vd.loc() + interval '40 minutes', 'HH24:MI') else '23:59' end; update vd.offers set t_to = fin where shop_id = 'u1' and day = vd.today(); delete from vd.messages;
+    r := pg_temp.fait('{"o":"offer_last","id":"last0002","price":3}'); assert r #>> '{0,msg}' like 'Le nouveau prix%', r::text; r := pg_temp.fait('{"o":"offer_last","id":"last0002","price":0}'); assert r #>> '{0,msg}' like 'Le nouveau prix%', r::text;
+    perform set_config('t.uid', x::text, false); r := pg_temp.fait('{"o":"offer_last","id":"last0002","price":1}'); assert jsonb_array_length(r) = 1, 'un client change un prix'; perform set_config('t.uid', m::text, false);
+    r := pg_temp.fait('{"o":"offer_last","id":"last0002","price":1.5}'); assert r = '[]' and (select price = 1.5 and price0 = 3 and last_at is not null from vd.offers where id = 'last0002'), r::text;
+    assert (select count(*) from vd.messages where txt like '% baisse encore le prix : Éclairs' and user_id in (c, x)) = 2, 'baisse mal annoncée'; r := pg_temp.fait('{"o":"offer_last","id":"last0002","price":1}'); assert r #>> '{0,msg}' like 'Le prix a déjà%', r::text;
+    r := pg_temp.fait('{"o":"offer_last","id":"last0001","price":1}'); assert r = '[]' and (select count(*) from vd.messages where user_id = c) = 1, 'deux messages de suite ' || r::text;
+    v := public.vd_public(); assert v -> 'offers' @> jsonb_build_array(jsonb_build_object('id', 'last0002', 'price', 1.5, 'pk', w)), 'prix public';
+    perform set_config('t.uid', x::text, false); r := pg_temp.fait('{"o":"book","code":"LAST","lines":[{"id":"lastres1","offer":"last0002","qty":1}]}'); assert r = '[]' and (select price = 1.5 from vd.bookings where id = 'lastres1'), 'réservé au mauvais prix ' || r::text;
+  end if;
+  update vd.users set alerts = '[]', favs = '[]' where id in (c, x);
+end $$;
 select 'BASE OK';

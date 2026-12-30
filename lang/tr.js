@@ -1046,4 +1046,5 @@ p:{"0":"{t1}, {2}, {3}",
 "133":"Havalen gönderildi: {1}. Faturan dükkân alanında.",
 "134":"{t1}, herkesten {2} dakika önce",
 "135":"Artık herkese açık: {t1}",
-"136":"Her zamanki gibi elinde kalan var mı? {1}"}});
+"136":"Her zamanki gibi elinde kalan var mı? {1}",
+"137":"{1} fiyatı bir kez daha düşürdü: {t2}"}});

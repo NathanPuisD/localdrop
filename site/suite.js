@@ -81,7 +81,7 @@ function lastTimes() {
 }
 /* Commerçant : les paniers de son dernier soir de vente, sans ceux déjà en ligne */
 function lastBatch(s) {
-  const key = o => o.title + '|' + o.price, on = o => o.date === today() && o.to > hmNow(), mine = D.offers.filter(o => o.shopId === s.id && !isCmd(o)), live = new Set(mine.filter(on).map(key)), old = mine.filter(o => !on(o)).sort((a, b) => b.date.localeCompare(a.date)), seen = new Set();
+  const key = o => o.title + '|' + o.price, on = o => o.date === today() && o.to > hmNow(), mine = D.offers.filter(o => o.shopId === s.id && !isCmd(o)).map(o => o.price0 ? {...o, price:o.price0} : o), live = new Set(mine.filter(on).map(key)), old = mine.filter(o => !on(o)).sort((a, b) => b.date.localeCompare(a.date)), seen = new Set();
   return old.filter(o => { const k = key(o); if (o.date !== old[0].date || seen.has(k) || live.has(k)) return false; seen.add(k); return true; });
 }
 /* « Comme hier » : tout le dernier soir en un geste, quantités réglables. Une date écrite sur le produit est à redire. */

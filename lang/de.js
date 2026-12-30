@@ -1046,4 +1046,5 @@ p:{"0":"{t1}, {2}, {3}",
 "133":"Deine Überweisung ist unterwegs: {1}. Die Rechnung liegt in deinem Geschäftsbereich.",
 "134":"{t1}, {2} Minuten vor allen anderen",
 "135":"Jetzt für alle offen: {t1}",
-"136":"Wie üblich etwas übrig? {1}"}});
+"136":"Wie üblich etwas übrig? {1}",
+"137":"{1} senkt den Preis noch einmal: {t2}"}});

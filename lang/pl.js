@@ -1046,4 +1046,5 @@ p:{"0":"{t1}, {2}, {3}",
 "133":"Twój przelew został wysłany: {1}. Faktura jest w panelu sklepu.",
 "134":"{t1}, {2} minut przed innymi",
 "135":"Teraz dla wszystkich: {t1}",
-"136":"Zostało ci coś, jak zwykle? {1}"}});
+"136":"Zostało ci coś, jak zwykle? {1}",
+"137":"{1} jeszcze raz obniża cenę: {t2}"}});

@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
 <link rel="stylesheet" href="carotte.css">
 <link rel="stylesheet" href="suivi.css">
+<link rel="stylesheet" href="fidele.css">
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="entree.css">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -752,9 +753,8 @@ nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-star
 html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media(max-width:999px){.sheet .shead{position:sticky;top:-10px;z-index:3;background:var(--bg);padding:8px 0;margin-bottom:6px}.sheet .xbtn{width:44px;height:44px}}
 .pill.prv{background:light-dark(#163c31,#deeac5);color:light-dark(#fff8ea,#163c31)}
-body[data-page=suivi] header :is(#h1,#hsub){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}body[data-page=suivi] header{padding-bottom:0}body[data-page=suivi][data-sous="1"] header .mark{display:none}
-@media(max-width:999px){body[data-page=suivi][data-sous="1"] header{display:none}#v-suivi .sv-top{margin-inline:-20px;padding-top:calc(14px + env(safe-area-inset-top,0px));height:calc(128px + env(safe-area-inset-top,0px))}#v-suivi .sv-s{margin-inline:-20px;padding-inline:16px}#v-suivi .sv-h2{padding-top:calc(16px + env(safe-area-inset-top,0px))}nav:has(>button:not([hidden]):nth-child(6)) button{font-size:11px!important}}
-#v-suivi .sv{padding-bottom:110px}#v-suivi .rv{padding:14px 18px}
+body[data-page=suivi] header{display:none}@media(max-width:999px){#v-suivi :is(.sv-h,.sv-h2){margin-top:env(safe-area-inset-top,0px)}nav:has(>button:not([hidden]):nth-child(6)) button{font-size:11px!important}}
+#v-suivi .sv-h .mark{display:block;height:40px;margin:4px 0 0}@media(min-width:1000px){#v-suivi .sv-h .mark{display:none}#v-suivi .sv-h .sv-vh{position:static;width:auto;height:auto;clip-path:none}}#v-suivi .sv{padding-bottom:110px}#v-suivi .rv{padding:14px 18px}
 </style>
 </head>
 <body>
@@ -1061,13 +1061,14 @@ body[data-page=suivi] header :is(#h1,#hsub){position:absolute;width:1px;height:1
 <script src="api.js"></script>
 <script src="carotte.js"></script>
 <script src="suivi.js"></script>
+<script src="fidele.js"></script>
 <script src="jardin.js"></script>
 <script src="entree.js"></script>
 <script>
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.8';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.0';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -2272,7 +2273,8 @@ const ENR = [
   [/^Ton virement est parti : (.+)\. Ta facture est dans ton espace commerçant\.$/, m => `Your transfer has been sent: ${m[1]}. Your invoice is in your shop area.`],
   [/^(.+), (\d+) minutes avant les autres$/, m => `${tr(m[1])}, ${m[2]} minutes before everyone`],
   [/^C'est ouvert à tous : (.+)$/, m => `Now open to all: ${tr(m[1])}`],
-  [/^Il te reste quelque chose, comme d'habitude \? (.+)$/, m => `Anything left, as usual? ${m[1]}`]
+  [/^Il te reste quelque chose, comme d'habitude \? (.+)$/, m => `Anything left, as usual? ${m[1]}`],
+  [/^(.+) baisse encore le prix : (.+)$/, m => `${m[1]} just cut the price again: ${tr(m[2])}`]
 ];
 
 /* Autres langues : un fichier lang/xx.js par langue, chargé seulement si besoin. Ce qui n'est pas traduit s'affiche en anglais. */
@@ -2554,6 +2556,7 @@ function migrate() {
   /* Démo : abonnés inventés, et une vente privée en cours */
   if (!NET.on) { const u = (S.users || []).find(x => x.id === 'u-client'), N = {s1:[247, 118, '17:30'], s2:[173, 140, '18:15', 15], s3:[131, 205, '17:00'], s4:[87, 61, '18:30'], s5:[203, 98, '17:45', 15]}; S.shops.forEach(s => { if (N[s.id] && s.saved === undefined) { [s.followers, s.saved, s.hab, s.priv] = N[s.id]; s.followers += S.favs.includes(s.id) ? 1 : 0; } }); if (u && !u.v80) { u.v80 = 1; u.alerts = u.favs = [...new Set([...(u.favs || []), ...(u.alerts || [])])]; }
     if (S.v80 !== today()) { S.v80 = today(); [['o6', 4, 11], ['o3', 3, 12]].forEach(([id, a, b]) => { const o = S.offers.find(x => x.id === id); if (o && o.seed && toMin(o.to) > nowMin() + 40) { o.created = Date.now() - a * 6e4; o.openAt = Date.now() + b * 6e4; } }); } }
+  if (!NET.on) { const N = {s1:[['Brioche à partager', 2.5, 4, 'o1'], ['2 baguettes tradition', 1.2, null, 'o2']], s2:[['Pizza margherita entière', 5, 0, 'o3']], s3:[['Panier fruits et légumes 3 kg', 3.9, 6, 'o4']], s4:[['2 parts de lasagnes', 5.5, 2, 'o5'], ['Salade composée', 2.9, 5, 'o7']], s5:[['Box 4 pâtisseries', 6, 4, 'o6']]}; S.shops.forEach(s => { s.often = (N[s.id] || []).map(([title, price, dow, k]) => ({key:SUIVI.key(s.id, title), title, price, dow, cat:s.cat, img:PH[k]})); }); }
   if (NET.on) { S.users = S.users || []; S.log = S.log || []; S.settings = S.settings || {commission:0.2, boostPrice:4.99, maxBoost:3}; placeShops(S.center || DEF_CENTER); applySettings(); settle(); return; }
   /* v4.7 : la commission de la démo passe à 15 % */
   if (!S.v47) { if (S.settings && S.settings.commission === 0.10) S.settings.commission = 0.15; S.v47 = true; }
@@ -4371,7 +4374,7 @@ function notify(userId, txt, offerId) {
 function published(o) {
   if (NET.on) return;
   const s = shopOf(o.shopId); if ((s.status || 'active') !== 'active' || isClosed(s)) return;
-  S.users.filter(u => u.id !== s.owner && (u.alerts || []).includes(o.shopId)).forEach(u => notify(u.id, `${s.name} vient de publier : ${o.title}`, o.id));
+  S.users.filter(u => u.id !== s.owner && (u.alerts || []).some(w => w === o.shopId || w === SUIVI.key(o.shopId, o.title))).forEach(u => notify(u.id, `${s.name} vient de publier : ${o.title}`, o.id));
 }
 /* Liste d'attente : dès qu'un panier se libère, on prévient ceux qui attendent (appelé à chaque sauvegarde) */
 function stockWatch() {
@@ -4505,30 +4508,32 @@ async function impactImg() {
   return c;
 }
 
-/* Suivis (suivi.js) : le fil, la page d'un commerce, Découvrir */
+/* Suivis (suivi.js) : le fil, la vitrine, la page d'un commerce, Rechercher */
 const subIds = () => { const u = me(); return u ? [...new Set([...(u.alerts || []), ...(u.favs || [])])].filter(x => S.shops.some(s => s.id === x)) : []; };
 const goShop = id => { closeSheet(); ui.set = false; const now = ui.tab === 'suivi' ? 'sv:' + (ui.sv || '') : ui.tab; if (id && now !== 'sv:' + id) (ui.svw = ui.svw || []).push(now); ui.tab = 'suivi'; ui.sv = id || ''; SUIVI.arrive(); render(); scrollTo(0, 0); };
 const svBack = () => { const p = (ui.svw || []).pop() || 'sv:'; SUIVI.arrive(); if (p.startsWith('sv:')) ui.sv = p.slice(3); else { ui.sv = ''; ui.tab = p; } render(); scrollTo(0, 0); };
 SUIVI.start({
   lang:() => LANG, loc:() => LOC, dec:() => DEC, hm, eur, shops:() => S.shops.filter(s => (s.status || 'active') === 'active' && (!S.me || !radius() || s.dist <= radius() * 1000)), shop:shopOf, find:id => S.offers.find(o => o.id === id),
   live:id => S.offers.filter(o => o.shopId === id && o.kind !== 'cmd' && onSale(o) && o.qty > 0), subs:subIds, mine:ownShop, logged:() => !!me(), login:() => {},
-  setSub:async (id, on) => { const u = me(), l = new Set(subIds()); on ? l.add(id) : l.delete(id); u.alerts = [...(u.alerts || []).filter(w => w.startsWith('a_')), ...l]; S.favs = u.favs = [...l]; save(); buzz(); return true; },
+  setSub:async (id, on) => { const u = me(), l = new Set(subIds()); on ? l.add(id) : l.delete(id); u.alerts = [...(u.alerts || []).filter(w => /^[ap]_/.test(w)), ...l]; S.favs = u.favs = [...l]; save(); buzz(); return true; },
   pic:o => pic(o, 720), face:s => { const p = (s.x && s.x.photos || []).map(x => S.photos[x]).find(Boolean); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="">` : COVER[s.id] ? imgTag(UNS(COVER[s.id], 400)) : ''); }, tint:c => (CATS[c] || CATS.trait).c, cat:c => T((CATS[c] || CATS.trait).l),
   far:s => s.dist, km:s => s.dist ? fmtDist(s.dist) : '', rate:id => { const r = rating(id); return {n:r.count, avg:r.avg}; },
-  gal:s => { const own = (s.x && s.x.photos || []).map(x => S.photos[x]).filter(Boolean).map(u => `<img src="${esc(u)}" alt="">`), seen = new Set(); return [...own, ...S.offers.filter(o => o.shopId === s.id && (o.photo && S.photos[o.photo] || o.img)).filter(o => { const k = o.photo || o.img; return !seen.has(k) && seen.add(k); }).map(o => pic(o, 720))].slice(0, 5); },
+  logo:() => $('header .mark').outerHTML, gone:id => S.offers.filter(o => o.shopId === id && o.kind !== 'cmd' && onSale(o) && o.qty < 1 && !o.gone), demo:() => !NET.on, words:() => ((me() || {}).alerts || []), keep:async (k, on) => { const u = me(); u.alerts = on ? [...new Set([...(u.alerts || []), k])] : (u.alerts || []).filter(x => x !== k); save(); buzz(); return true; },
   open:s => { if (!s.hours) return null; const h = s.hours[new Date().getDay()], n = nowMin(); return h && toMin(h[0]) <= n && n < toMin(h[1]) && !isClosed(s) ? h[1] : ''; },
-  route:mapUrl, refresh:() => { renderSuivi(); renderClient(false); if (ui.sm === 'offer') softSheet(); }, toast, go:x => goShop(x), back:() => svBack(), offer:id => openSheet('offer', id), book:id => openSheet('offer', id),
+  route:mapUrl, refresh:() => { renderSuivi(); renderClient(false); if (ui.sm === 'offer') softSheet(); }, toast, go:x => goShop(x), back:() => svBack(), offer:id => openSheet('offer', id), book:id => openSheet('offer', id), pay:id => { openSheet('offer', id); const o = S.offers.find(x => x.id === id); if (o && onSale(o) && o.qty > 0 && isClient() && !ownShop(o.shopId) && !SUIVI.lock(o)) { ui.sm = 'pay'; drawSheet(); } },
   share:async s => { const url = APP_URL + 'site/#/commerce/' + encodeURIComponent(s.id); try { if (navigator.share) return void await navigator.share({title:s.name, url}); } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch (e) { toast(url); } },
   waits:o => (o.wait || []).includes((me() || {}).id), wait:(o, on) => { const id = me().id; o.wait = on ? [...(o.wait || []), id] : (o.wait || []).filter(x => x !== id); save(); drawSheet(); toast(on ? 'C\'est noté, on te prévient.' : 'Tu ne seras pas prévenu.'); }
 });
+/* La carte de fidélité (fidele.js) : elle se règle sur le site, l'app la montre au client */
+FID.start({lang:() => LANG, loc:() => LOC, eur, shop:shopOf, dirty:() => {}, cards:() => (S.fid || []).filter(x => x.userId === S.session)});
 function renderSuivi() {
   const B = $('#v-suivi'); if (ui.tab !== 'suivi' || !me()) { B.innerHTML = ''; return; }
-  const s = ui.sv && ui.sv !== 'decouvrir' ? S.shops.find(x => x.id === ui.sv) : null; if (ui.sv && ui.sv !== 'decouvrir' && !s) ui.sv = '';
-  document.body.dataset.sous = ui.sv ? '1' : ''; if (!s) { const h = ui.sv ? SUIVI.dec() : SUIVI.fil(); if (B._h !== h) { B._h = h; B.innerHTML = h; } return; }
+  const s = ui.sv && ui.sv !== 'rechercher' ? S.shops.find(x => x.id === ui.sv) : null; if (ui.sv && ui.sv !== 'rechercher' && !s) ui.sv = ''; if (document.activeElement && document.activeElement.matches('.sv-in') && ui.sv === 'rechercher') return;
+  document.body.dataset.sous = ui.sv ? '1' : ''; if (!s) { const h = ui.sv ? SUIVI.find() : SUIVI.fil() + FID.mine(); if (B._h !== h) { B._h = h; B.innerHTML = h; } return; }
   const rt = rating(s.id), avis = rt.list.slice().sort((a, b) => b.at - a.at).map(v => `<div class="it rv">
         <div class="kv"><span style="color:var(--ink)">${starsHtml(v.stars)}</span><span class="meta">${v.userId && v.userId === S.session ? 'Toi · ' : esc(v.name || 'Client') + ' · vérifié · '}${new Date(v.at).toLocaleDateString(LOC, {day:'numeric', month:'short'})}</span></div>
         ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}${v.text ? `<div>${esc(v.text)}</div>` : ''}${v.reply ? `<div class="reply"><b>Réponse du commerce</b><br>${esc(v.reply)}</div>` : ''}</div>`).join('');
-  const h = SUIVI.page(s, {avis:avis ? `<div class="group">${avis}</div>` : '', side:`<div class="group"><div class="it kv"><span>Adresse</span><span style="text-align:end" data-nt>${esc(s.addr)}</span></div>${hoursToday(s) ? `<div class="it kv"><span>Aujourd'hui</span><span>${hoursToday(s)}</span></div>` : ''}${s.note ? `<div class="it kv"><span>Consignes</span><span style="text-align:end" data-nt>${esc(s.note)}</span></div>` : ''}</div>`});
+  const h = SUIVI.page(s, {avis:avis ? `<div class="group">${avis}</div>` : '', carte:FID.his(s), side:`<div class="group"><div class="it kv"><span>Adresse</span><span style="text-align:end" data-nt>${esc(s.addr)}</span></div>${hoursToday(s) ? `<div class="it kv"><span>Aujourd'hui</span><span>${hoursToday(s)}</span></div>` : ''}${s.note ? `<div class="it kv"><span>Consignes</span><span style="text-align:end" data-nt>${esc(s.note)}</span></div>` : ''}</div>`});
   if (B._h !== h) { B._h = h; B.innerHTML = h; }
 }
 /* Le jardin (jardin.js) : ce que l'app lui prête */

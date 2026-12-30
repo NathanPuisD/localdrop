@@ -3,7 +3,7 @@ import {readFileSync, existsSync, readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 let n = 0; const bad = [], ok = (v, m) => { n++; if (!v) bad.push(m); }, rd = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'suivi.js', 'glisse.js', 'jardin.js', 'entree.js', 'facture.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
+const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'suivi.js', 'fidele.js', 'glisse.js', 'jardin.js', 'entree.js', 'facture.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
 for (const f of JS) { try { execFileSync('node', ['--check', new URL('../' + f, import.meta.url).pathname], {stdio:'pipe'}); ok(1); } catch (e) { ok(0, `${f} : ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); } }
 
 /* Une seule version partout, sinon les téléphones ne se mettent pas à jour */
@@ -22,6 +22,11 @@ for (const l in D) { const miss = Object.keys(D.en).filter(k => !(k in D[l])), m
 
 /* Les abonnements : dix langues, mêmes trous */
 { const w = {addEventListener() {}}; w.window = w; vm.runInNewContext(rd('suivi.js'), {window:w, document:{addEventListener() {}}, setInterval() {}, matchMedia() {}}); const {FR, TX} = w.SUIVI, H = s => (s.match(/\{\w\}/g) || []).length; for (const l in TX) { ok(TX[l].length === FR.length, `suivi.js, ${l} : ${TX[l].length} textes au lieu de ${FR.length}`); ok(!TX[l].some((x, i) => H(x) !== H(FR[i])), `suivi.js, ${l} : trous différents`); } }
+
+/* La carte de fidélité : dix langues, mêmes trous, et les points se comptent comme dans la base */
+{ const w = {}; w.window = w; vm.runInNewContext(rd('fidele.js'), {window:w, document:{addEventListener() {}}}); const {FR, TX, points, change} = w.FID, H = s => (s.match(/\{\w\}/g) || []).length; for (const l in TX) { ok(TX[l].length === FR.length, `fidele.js, ${l} : ${TX[l].length} textes au lieu de ${FR.length}`); ok(!TX[l].some((x, i) => H(x) !== H(FR[i])), `fidele.js, ${l} : trous différents`); }
+  const a = change(null, {on:true, n:5, gift:'café', w:2, min:3, d:['1']}, 50), b = change(a, {...a, w:0, min:0, d:[]}, 100), p = [{at:60, price:3.5, qty:1, dow:1}, {at:70, price:2, qty:1, dow:1}, {at:120, price:1, qty:2, dow:1}];
+  ok(points(a, p.slice(0, 2)) === 4, 'fidele.js : points de bienvenue et jour doublé'); ok(points(b, p) === 6, 'fidele.js : points perdus au changement de règle'); ok(change(b, {...b, w:0, min:0, d:[]}, 200).rules.length === 2, 'fidele.js : règle répétée'); }
 
 /* L'entrée : dix langues, mêmes trous, et la version de la charte est celle écrite dans conditions.html */
 { const w = {VDNET:{}, CAROTTE:{}}; w.window = w; vm.runInNewContext(rd('entree.js'), w); const {FR, TX, CHARTE} = w.ENTREE, H = s => (s.match(/\{\w\}|\[/g) || []).sort().join();
