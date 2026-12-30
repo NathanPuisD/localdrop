@@ -11,16 +11,18 @@
 .mark{display:inline-block;vertical-align:middle;height:52px;line-height:0}.mark img{height:100%;width:auto;max-width:none}
 .crt{display:inline-grid;place-items:end center;width:150px;height:150px;flex:none;line-height:0}span.crt .cj{display:block;width:100%}span.crt img{width:100%;height:auto;max-width:none}svg.crt{overflow:visible}
 .ptg{display:block;width:100%;height:auto}
-.prt{position:relative;display:grid;justify-items:stretch}.prc{display:grid;justify-items:center;height:112px;align-items:end}.prc .crt{width:128px;height:128px;margin-bottom:-6px}
-.prs{height:16px;border-radius:99px;background:#163c31;position:relative;z-index:2;box-shadow:inset 0 -5px 0 #0c2a21}
-.prw{overflow:hidden;margin:-8px 14px 0;padding-bottom:4px}
-.prp{background:#fff8ea;color:#163c31;padding:30px 20px 34px;--ink:#163c31;--mute:#4f665b;--sep:#e6dcc5;--fld:#ffffff;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%}
+/* Le ticket d'une réservation, et le panier qui l'apporte (livre, dans carotte.js) */
+.tkt{position:relative;padding:134px 20px 22px;margin:-14px -20px 0;overflow-x:clip;-webkit-tap-highlight-color:transparent}.tkt>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:light-dark(#163c31,#deeac5)}
+.tkt-k{width:min(300px,100%);margin:auto;color:#163c31;--ink:#163c31;--mute:#4f665b;--sep:#e6dcc5;--fld:#fff8ea;filter:drop-shadow(0 6px 14px rgb(12 34 27/.14))}
+.tkt-a{background:#e56736;color:#10291f;border-radius:26px 26px 0 0;padding:16px 18px 13px;display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:0 10px;align-items:start;text-align:start;-webkit-mask:radial-gradient(circle 11px at 0 100%,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 97%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 100%,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 97%,#000) 100% 0/51% 100% no-repeat}
+.tkt-h{display:grid;gap:2px;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}.tkt-h b{font-family:var(--t,var(--f));font-size:20px;line-height:1.1;font-weight:700}.tkt-p{width:70px;height:70px;border-radius:20px;background:color-mix(in srgb,var(--c) 26%,#fff);display:grid;place-items:center;overflow:hidden}.tkt-p svg{width:88%;height:88%}
+.tkt-a strong{grid-column:1/-1;font-family:var(--t,var(--f));font-weight:700;font-size:33px;line-height:1.05;margin-top:10px;white-space:nowrap}.tkt-a strong small{display:block;font-size:16px}
+.tkt-q{background:#fff;border-radius:0 0 26px 26px;margin-top:-1px;padding:18px 18px 16px;display:grid;justify-items:center;gap:8px;text-align:center;font-size:14.5px;position:relative;-webkit-mask:radial-gradient(circle 11px at 0 0,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,#0000 97%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 0,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,#0000 97%,#000) 100% 0/51% 100% no-repeat}.tkt-q::before{content:"";position:absolute;inset:0 18px auto;border-top:3px dashed #e6dcc5}
+.tkt-q .qr{width:164px;min-height:164px;display:grid;place-items:center;margin:0!important;padding:0!important;background:none!important;white-space:normal}.tkt-q .qr svg{width:164px!important;height:164px!important;display:block}.tkt-q .code{font-family:var(--t,var(--f));font-weight:700;font-size:46px;line-height:1;letter-spacing:.06em;color:#163c31;direction:ltr;background:none;padding:0}.tkt-q p{margin:0;color:#4f665b}
 @media(prefers-reduced-motion:no-preference){
   .c-joie .cj{animation:cj 1s cubic-bezier(.3,0,.4,1) infinite;transform-origin:50% 100%}
   @keyframes cj{0%,100%{transform:translateY(2%) scale(1.04,.95)}18%{transform:translateY(0) scale(.98,1.03)}50%{transform:translateY(-14%)}82%{transform:none}}
   .c-ok .cj,.c-pro .cj{animation:ck 3.4s ease-in-out infinite;transform-origin:50% 100%}@keyframes ck{50%{transform:rotate(-3deg)}}
   .c-dodo .cj{animation:cb 3.6s ease-in-out infinite;transform-origin:50% 100%}@keyframes cb{50%{transform:scale(1.015,1.03)}}
   .ptg .pg{animation:pg .7s cubic-bezier(.2,1.5,.4,1) backwards;transform-origin:0 0}@keyframes pg{from{transform:scale(0)}}
-  .prp{animation:prp 1.5s steps(14) .15s backwards}@keyframes prp{from{transform:translateY(-101%)}}
 }
-@media print{.prc,.prs{display:none}}

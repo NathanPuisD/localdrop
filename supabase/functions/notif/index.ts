@@ -50,7 +50,7 @@ async function seal(sub, text) {
 }
 async function send(m) {
   const r = await fetch(m.endpoint, {method: 'POST', signal: AbortSignal.timeout(8000), headers: {Authorization: await ticket(m.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '14400', Urgency: 'high'},
-    body: await seal(m, JSON.stringify({b: String(m.txt).slice(0, 600), id: m.id, p: m.page}))});
+    body: await seal(m, JSON.stringify({b: String(m.txt).slice(0, 600), id: m.id, p: m.page, ...(m.k ? {k: m.k} : {})}))});
   if (!r.ok) console.warn('refus', new URL(m.endpoint).host, r.status, (await r.text()).slice(0, 200));
   return r.status;
 }

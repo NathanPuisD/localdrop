@@ -13,7 +13,7 @@ const avatar = (u, big) => { const a = avRead(u); return `<span class="av${big ?
 const menuHtml = () => {
   const u = me(); if (!u) return ''; const cl = true, n = (u.inbox || []).filter(m => !m.read).length, go1 = (h, i, l, x) => `<a href="${h}" data-menugo>${IC[i]}<span>${l}</span>${x ? `<b>${x}</b>` : ''}</a>`;
   return `<div class="mnh">${avatar(u, 1)}<div><b data-nt>${esc(u.name)}</b><span class="m" data-nt>${esc(u.email)}</span></div></div>
-    ${cl ? go1('#/compte', 'user', 'Mon compte') + go1('#/reservations', 'tick', 'Mes réservations') + go1('#/compte/eco', 'leaf', 'Mon impact') + go1('#/compte/fav', 'heart', 'Favoris') + go1('#/compte/alertes', 'bell', 'Alertes') : ''}${go1('#/compte/msg', 'mail', 'Messages', n || '')}
+    ${cl ? go1('#/compte', 'user', 'Mon compte') + go1('#/reservations', 'tick', 'Mes réservations') + go1('#/compte/eco', 'leaf', 'Mon impact') + go1('#/suivis', 'shop', 'Suivis') + go1('#/compte/alertes', 'bell', 'Alertes') : ''}${go1('#/compte/msg', 'mail', 'Messages', n || '')}
     ${trader(u) || u.role === 'admin' ? '<hr>' + go1('#/pro', 'home', trader(u) ? 'Mon commerce' : 'Ouvrir un commerce') + (u.role === 'admin' ? go1('#/admin', 'lock', 'Administration') : '') : ''}<hr>${go1('#/aide', 'mail', 'Aide')}${go1('#/parametres', 'gear', 'Paramètres')}<button data-menugo data-out>${IC.out}<span>Se déconnecter</span></button>`;
 };
 const menuBtn = u => `<button class="who" id="who" popovertarget="menu" aria-label="Mon compte">${avatar(u)}<span data-nt>${esc(u.name)}</span>${(u.inbox || []).some(m => !m.read) ? '<i></i>' : ''}</button>`;
@@ -46,7 +46,7 @@ function again(r) {
   const s = shopOf(r.shopId); if (!s || s.status !== 'active') return '';
   const l = tonight().filter(o => o.shopId === s.id), o = l.find(x => same0(x.title) === same0(r.title));
   if (o || l[0]) return `<button class="b s sm" data-offer="${esc((o || l[0]).id)}">${o ? 'Réserver à nouveau' : 'Voir l\'offre de ce soir'}</button>`;
-  const on = awords().includes(s.id); return `<button class="b s sm" data-ralert="${esc(s.id)}" aria-pressed="${on}">${on ? IC.ok + 'Alerte active' : IC.bell + 'M\'alerter'}</button>`;
+  return SUIVI.btn(s.id, 's');
 }
 const canCancel = r => r.status === 'pending' && (r.kind === 'cmd' ? before21(r.date) : r.date === today() && hmNow() < r.from);
 
@@ -135,7 +135,7 @@ const putPlace = (k, v) => { const a = jget(LIEU, {}), l = {...places()}; if (v)
 const SETS = {
   profil:{l:'Profil', i:'user', z:[['avatar', 'Avatar', 'photo image couleur'], ['nom', 'Prénom et quartier', 'nom profil ville']]},
   alimentation:{l:'Alimentation', i:'food', c:1, z:[['regime', 'Régime', 'végétarien vegan halal sans gluten'], ['cacher', 'Cacher les paniers qui ne me vont pas', 'masquer filtre'], ['allergies', 'Mes allergies', 'allergènes lait oeufs arachides']]},
-  notifications:{l:'Notifications', i:'bell', z:[['appareil', 'Notifications sur cet appareil', 'push alerte activer'], ['types', 'Ce que je veux recevoir', 'rappel favoris alertes messages'], ['mails', 'Rappel de retrait par e-mail', 'mail courrier'], ['calme', 'Heures calmes', 'nuit silence déranger']]},
+  notifications:{l:'Notifications', i:'bell', z:[['appareil', 'Notifications sur cet appareil', 'push alerte activer'], ['types', 'Ce que je veux recevoir', 'rappel suivis alertes messages'], ['mails', 'Rappel de retrait par e-mail', 'mail courrier'], ['calme', 'Heures calmes', 'nuit silence déranger']]},
   affichage:{l:'Affichage', i:'eye', z:[['theme', 'Apparence', 'sombre clair nuit couleur thème'], ['zoom', 'Taille du texte', 'grand zoom lecture'], ['motion', 'Animations', 'mouvement réduire'], ['langue', 'Langue', 'anglais english traduction'], ['clock', 'Heures', 'format 24 12']]},
   trajets:{l:'Trajets', i:'nav', z:[['home', 'Adresse de la maison', 'domicile'], ['work', 'Adresse du travail', 'bureau'], ['move', 'Moyen de transport', 'vélo voiture pied'], ['gps', 'Application GPS', 'google maps plans'], ['unit', 'Distances', 'kilomètres miles']]},
   securite:{l:'Sécurité', i:'lock', z:[['mdp', 'Mot de passe', 'changer code'], ['email', 'Adresse e-mail', 'mail connexion'], ['appareils', 'Appareils connectés', 'session déconnecter téléphone ordinateur']]},
@@ -149,7 +149,6 @@ const radios = (k, l, o) => { const c = String(VDL.set[k] || o[0][0]); return `<
 const THEMES = [['auto', 'Comme l\'appareil'], ['light', 'Clair'], ['dark', 'Sombre']], MOVES = [['on', 'Normales'], ['off', 'Réduites']];
 const NOTIF = [['r', 'Rappel avant la fin du retrait', '45 minutes avant la fermeture du créneau.'], ['a', 'Nouveaux paniers', 'Quand un commerce suivi ou une de tes alertes a quelque chose.'], ['c', 'Changements sur mes réservations', 'Annulation par le commerce et remboursement.'], ['j', 'Le jardin', 'Graines et demandes d\'amis, un message par jour au maximum.'], ['h', 'Messages de l\'équipe Hopdurab', '']];
 const hourOpts = v => [...Array(24)].map((_, h) => `<option value="${p2(h)}:00" ${v === p2(h) + ':00' ? 'selected' : ''}>${VDL.h12 ? p2(h) + ':00' : h + ' h'}</option>`).join('');
-const favsOn = () => { const f = me().favs || []; return f.length > 0 && f.every(x => awords().includes(x)); };
 const invited = () => { const c = jget('voisidrop.site.parrain', ''); return /^[A-Z0-9]{4,7}$/.test(c) && !me().refBy && c !== me().code ? c : ''; };
 
 const SV = {
@@ -161,7 +160,7 @@ const SV = {
     + srow('allergies', 'Mes allergies', 'Elles restent dans ce navigateur et ne sont jamais envoyées. Les allergènes sont déclarés par les commerces : en cas d\'allergie grave, demande toujours au comptoir.', `<div class="alg">${Object.entries(ALLERG).map(([k, t]) => `<label class="ck"><input type="checkbox" data-mal="${k}" ${myAl().includes(k) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`, 1); },
   notifications() { const x = PUSH[ui.push], off = gOf().no || [], q = String(gOf().q || '').split('-'), pro = trader(me());
     return srow('appareil', 'Notifications sur cet appareil', DEMO ? 'Dans la démo, aucune notification n\'est envoyée.' : x ? x[0] : 'Vérification…', x && x[1] ? `<button class="b ${ui.push === 'on' ? 's ' : ''}sm" data-push="${ui.push === 'on' ? '' : 1}">${x[1]}</button>` : '')
-    + (`<div class="srw col" id="z-types"><div><h3>Ce que je veux recevoir</h3><p class="m">Tout reste lisible dans Messages, même ce que tu coupes ici.</p></div>${NOTIF.map(([k, l, d]) => `<div class="sln"><span><b>${l}</b>${d ? `<br><span class="m">${d}</span>` : ''}</span>${sw(`data-no="${k}"`, !off.includes(k), l)}</div>`).join('')}<div class="sln"><span><b>Suivre tous mes favoris</b><br><span class="m">${(me().favs || []).length ? 'Un message quand un commerce favori publie un panier.' : 'Ajoute d\'abord un commerce en favori.'}</span></span>${sw(`data-favs ${(me().favs || []).length ? '' : 'disabled'}`, favsOn(), 'Suivre tous mes favoris')}</div></div>${srow('mails', 'Rappel de retrait par e-mail', 'La confirmation, l\'annulation et le remboursement arrivent toujours par e-mail.', sw('data-nm', gOf().nm !== '1', 'Rappel de retrait par e-mail'))}` + (pro ? srow('soir', 'La question du soir', 'Une heure avant la fermeture, si tu n\'as rien publié : « Il te reste quelque chose ? »', sw('data-no="v"', !off.includes('v'), 'La question du soir')) : ''))
+    + (`<div class="srw col" id="z-types"><div><h3>Ce que je veux recevoir</h3><p class="m">Tout reste lisible dans Messages, même ce que tu coupes ici.</p></div>${NOTIF.map(([k, l, d]) => `<div class="sln"><span><b>${l}</b>${d ? `<br><span class="m">${d}</span>` : ''}</span>${sw(`data-no="${k}"`, !off.includes(k), l)}</div>`).join('')}</div>${srow('mails', 'Rappel de retrait par e-mail', 'La confirmation, l\'annulation et le remboursement arrivent toujours par e-mail.', sw('data-nm', gOf().nm !== '1', 'Rappel de retrait par e-mail'))}` + (pro ? srow('soir', 'La question du soir', 'Une heure avant la fermeture, si tu n\'as rien publié : « Il te reste quelque chose ? »', sw('data-no="v"', !off.includes('v'), 'La question du soir')) : ''))
     + srow('calme', 'Heures calmes', `Pas de notification pendant ces heures, sauf le rappel de retrait. Tu retrouves tout dans Messages.`, `<div class="row">${q.length === 2 ? `<label class="inl">De <select id="qa">${hourOpts(q[0])}</select></label><label class="inl">à <select id="qb">${hourOpts(q[1])}</select></label>` : ''}${sw('data-calm', q.length === 2, 'Heures calmes')}</div>`); },
   affichage: () => srow('theme', 'Apparence', '', radios('theme', 'Apparence', THEMES), 1) + srow('zoom', 'Taille du texte', '', radios('zoom', 'Taille du texte', [['1', 'Normal'], ['1.12', 'Grand'], ['1.25', 'Très grand']]), 1) + srow('motion', 'Animations', 'Réduis-les si les mouvements te gênent.', radios('motion', 'Animations', MOVES), 1)
     + srow('langue', 'Langue', '', `<select id="lang2" data-nt aria-label="Langue" style="max-width:260px">${$('#lang').innerHTML}</select>`) + srow('clock', 'Heures', '', radios('clock', 'Heures', [['auto', 'Auto'], ['24', '18:30'], ['12', '6:30 pm']]), 1) + '<p class="m">Ces réglages valent pour ce navigateur.</p>',
@@ -170,7 +169,7 @@ const SV = {
     + srow('move', 'Moyen de transport', '', radios('move', 'Moyen de transport', Object.entries(MODES).map(([k, m]) => [k, m.l])), 1) + srow('gps', 'Application GPS', '', radios('gps', 'Application GPS', [['auto', 'Auto'], ['apple', 'Plans'], ['google', 'Google Maps']]), 1) + srow('unit', 'Distances', '', radios('unit', 'Distances', [['auto', 'Auto'], ['km', 'Kilomètres'], ['mi', 'Miles']]), 1); },
   securite: () => srow('mdp', 'Mot de passe', NET.nopw ? 'Tu te connectes avec Google. Tu peux aussi choisir un mot de passe.' : 'Au moins 8 caractères.', `<button class="b s sm" data-pw>${NET.nopw ? 'Choisir' : 'Changer'}</button>`) + srow('email', 'Adresse e-mail', `<span data-nt>${esc(me().email)}</span>`, '<button class="b s sm" data-newmail>Changer</button>')
     + srow('appareils', 'Appareils connectés', 'Un appareil que tu ne connais pas ? Déconnecte les autres, puis change ton mot de passe.', `<div id="devs">${devsHtml()}</div><div class="row"><button class="b s sm" data-others>Déconnecter les autres appareils</button><button class="b s sm red" data-out>Se déconnecter ici</button></div>`, 1),
-  donnees() { const u = me(), n = [['Réservations', myRes().length], ['Avis', D.reviews.filter(v => v.userId === u.id).length], ['Favoris', (u.favs || []).length], ['Alertes', awords().length], ['Messages', (u.inbox || []).length]];
+  donnees() { const u = me(), n = [['Réservations', myRes().length], ['Avis', D.reviews.filter(v => v.userId === u.id).length], ['Commerces suivis', shopIds().length], ['Alertes', awords().filter(aread).length], ['Messages', (u.inbox || []).length]];
     return srow('export', 'Télécharger mes données', 'Un fichier avec tout ce que ton compte contient, et ce qui est gardé dans ce navigateur.', `<div class="dts">${n.map(([l, v]) => `<div><b class="num">${v}</b><span class="m">${l}</span></div>`).join('')}</div><div class="row"><button class="b sm" data-mydata>${IC.dl}Télécharger</button><a href="../confidentialite.html" target="_blank">Lire la page confidentialité</a></div><p class="m" id="charte" data-nt></p>`, 1)
     + (u.role === 'admin' ? '' : srow('suppr', 'Supprimer mon compte', 'C\'est définitif. Les réservations en cours sont annulées sans rien prélever.', '<button class="b s sm red" data-del>Supprimer</button>')); },
   parrainage() { const u = me(), n = refs(u), inv = invited(); return !u.code ? '<p class="m">Ton code arrive bientôt.</p>' : `<div class="srw prr" id="z-code"><div class="qr" data-qr="${esc(refUrl())}"></div><div class="stack"><h3>Mon code</h3><span class="code" data-nt>${esc(u.code)}</span><p class="m">Fais scanner ce QR code, ou envoie ton lien. Au premier filleul, tu gagnes le badge Ambassadeur.</p><div class="row"><button class="b sm" data-reflink>${IC.share}Envoyer mon lien</button></div></div></div>`
@@ -213,7 +212,6 @@ window.compteClick = (d, t) => {
   if ('rclear' in d) { Object.assign(f, {q:'', cat:'', per:'', pr:''}); return yes(paint(true)); }
   if ('rmore' in d) { f.n = (f.n || 30) + 30; $('#rl').innerHTML = resList(); return true; }
   if (d.fiche) return yes(fiche(d.fiche));
-  if (d.ralert) { const x = $('#dlg[open] [data-fi]'); toggleAlert(d.ralert, t).then(() => { if (x && x.isConnected) fiche(x.dataset.fi); }); return true; }
   if ('seeall' in d) { ui.seeAll = !ui.seeAll; return yes(paint(true)); }
   if (!me()) return false;
   if (d.av) return yes(gPut(t, {av:d.av}).then(() => { paint(true); const b = $(`[data-av="${d.av}"]`); if (b) b.focus({preventScroll:true}); }));
@@ -235,7 +233,6 @@ window.compteInput = t => {
   if (t.dataset.diet) { go(t, {o:'me', p:{diets:$$('[data-diet]:checked').map(x => x.dataset.diet)}}, 'Régime enregistré.'); return true; }
   if (t.dataset.no) { const l = $$('[data-no]').filter(x => !x.checked).map(x => x.dataset.no); gPut(t, {no:l}, t.checked ? 'Notification activée.' : 'Notification coupée.'); return true; }
   if ('nm' in t.dataset) { gPut(t, {nm:t.checked ? undefined : '1'}, t.checked ? 'Rappel par e-mail activé.' : 'Rappel par e-mail coupé.'); return true; }
-  if ('favs' in t.dataset) { const F = me().favs || [], a = awords().filter(x => !F.includes(x)); go(t, {o:'me', p:{alerts:t.checked ? [...a, ...F] : a}}, t.checked ? 'Tu suis tous tes favoris.' : 'Tu ne suis plus tes favoris.'); return true; }
   if ('calm' in t.dataset) { gPut(t, {q:t.checked ? '22:00-08:00' : ''}).then(() => paint(true)); return true; }
   if (t.id === 'qa' || t.id === 'qb') { const a = $('#qa').value, b = $('#qb').value; if (a === b) toast('Choisis deux heures différentes.'); else gPut(t, {q:a + '-' + b}, 'Heures calmes enregistrées.'); return true; }
   return false;

@@ -81,7 +81,7 @@
 /* 4.9 : titres ronds, menu du bas, volet de recherche, comptoir, Pro */
 h1,h2,h3,.num,.o b.t,.price,.code,.rst b,.big,.o .pr b{font-family:var(--t)}h1,h2,.num{font-weight:700;letter-spacing:-.022em}h1{line-height:1}h2{line-height:1.1}.verger h1{font-weight:700;letter-spacing:-.03em;line-height:.95}h3{font-weight:700;letter-spacing:-.01em}.num,.kp .num,.goal .num,.bil .num,.calc .num,.sim .num,.prix .num,.sellp .num{letter-spacing:-.025em;line-height:1.05}.o b.t{font-weight:700;line-height:1.15}.code{font-weight:700}
 .empty>.crt{width:170px;height:150px;margin-bottom:12px}
-.okh{font-size:38px!important;text-align:center;padding-inline:44px!important}.prp .tk{background:none;padding:0;display:grid;justify-items:center;text-align:center;gap:16px}.prp .tk .stack{justify-items:center}.prp .tk .qr{width:200px;height:200px}.prp .tk .code{font-size:52px}.prp .row{justify-content:center}.prp .cd i{margin-inline:auto}
+.side .tka{justify-content:center}.okh{font-size:38px!important;text-align:center;padding-inline:44px!important}
 /* Potager */
 .pot{background:#a4c979;border-radius:40px;overflow:hidden;margin-bottom:16px;color:#163c31}.potx{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap;padding:8px 32px 30px}.potx>div{flex:1 1 320px}.potx p{margin-top:6px;max-width:62ch}.potx .b{background:#163c31;color:#fff8ea}
 /* Offres : volet de recherche. Sur grand écran, il reste posé dans la page. */
@@ -120,3 +120,8 @@ h1,h2,h3,.num,.o b.t,.price,.code,.rst b,.big,.o .pr b{font-family:var(--t)}h1,h
 @media(max-width:620px){.prhd{padding:22px 24px;border-radius:30px}.prhd .crt{width:104px;height:104px}.prh .crt{display:none}.gph{padding:20px 16px}.wkb{padding:18px 10px 12px;gap:4px}.wkb .m{font-size:11px;letter-spacing:-.03em}}
 .pot,.cnt,.gph{max-width:none}.pot{padding:0}.redo+.rth{margin-top:34px}
 @media(max-width:560px){.split .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.ofs .split .o .ph{aspect-ratio:1/.92}.ofs .split h1{font-size:27px}.ofs #list>.row:first-child{flex-wrap:nowrap;gap:8px}.ofs #list .inl{font-size:0;gap:0}.ofs #sort{font-size:15px}}
+
+/* 0.8 : Suivis et page d'un commerce */
+.svw{padding-block:18px 60px}.svl{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}.svl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;flex:none}
+.sv-side .mapslot{border-radius:30px}.sv .grid{margin-top:14px}.sv .rv:first-child{padding-top:4px}
+@media(max-width:899px){.svw{padding-top:0}.sv-h{padding-top:18px}.sv-h2{padding-top:14px}}

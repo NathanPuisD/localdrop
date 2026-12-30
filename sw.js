@@ -1,7 +1,7 @@
 /* Hopdurab hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
-const CACHE = 'voisidrop-7.5';
+const CACHE = 'voisidrop-0.8';
 const PAGE = './index.html';
-const LOCAL = ['ouverture.js', 'carotte.js', 'glisse.js', 'img/produits.webp', 'img/logo-fonce.webp', 'img/logo-clair.webp', 'img/panier-fonce.webp', 'img/panier-clair.webp', 'carotte.css', 'jardin.js', 'jardin.css', 'entree.js', 'entree.css', 'facture.js', 'fonts/baloo2-latin.woff2', 'fonts/baloo2-latin-ext.woff2', 'api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'conditions.html', 'mentions.html', 'site/', 'site/lang.js', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'site/plus.js', 'site/suite.js', 'site/compte.js', 'site/atout.js', 'site/commerce.js', 'site/commerce.css', 'site/compte.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+const LOCAL = ['ouverture.js', 'carotte.js', 'suivi.js', 'suivi.css', 'glisse.js', 'img/produits.webp', 'img/logo-fonce.webp', 'img/logo-clair.webp', 'img/panier-fonce.webp', 'img/panier-clair.webp', 'carotte.css', 'jardin.js', 'jardin.css', 'entree.js', 'entree.css', 'facture.js', 'fonts/baloo2-latin.woff2', 'fonts/baloo2-latin-ext.woff2', 'api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'conditions.html', 'mentions.html', 'site/', 'site/lang.js', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'site/plus.js', 'site/suite.js', 'site/compte.js', 'site/atout.js', 'site/commerce.js', 'site/abonnes.js', 'site/commerce.css', 'site/compte.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`), ...['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `site/lang/${l}.js`)];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
@@ -55,15 +55,21 @@ self.addEventListener('fetch', e => {
   }
 });
 
-/* Notification reçue, même app fermée */
+/* Notification reçue, même app fermée. k : « Oui, publie » d'un commerçant, sans ouvrir l'app (Android et ordinateur ; ailleurs, toucher la notification ouvre « Ce soir »). */
+let CFG = {}; try { self.window = self; importScripts('config.js'); CFG = self.VD_CONFIG || {}; } catch (x) {}
+async function propose(k, oui) {
+  let n = -1; try { const r = await fetch(`${CFG.url}/rest/v1/rpc/vd_prop_say`, {method:'POST', headers:{apikey:CFG.key, 'Content-Type':'application/json'}, body:JSON.stringify({cle:k, oui})}); if (r.ok) n = await r.json(); } catch (x) {}
+  if (oui || n < 0) await self.registration.showNotification('Hopdurab', {body:n > 0 ? (n > 1 ? `C'est en ligne : ${n} paniers.` : 'C\'est en ligne : 1 panier.') : 'Rien n\'a été publié. Touche ici pour le faire toi-même.', icon:'icons/icon-192.png', tag:'vdprop', data:{pro:1}});
+}
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (x) {}
-  e.waitUntil(self.registration.showNotification('Hopdurab', {body: (d.b || '').replace(/VoisiDrop|Yadurab/g, 'Hopdurab') || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site'}}));
+  e.waitUntil(self.registration.showNotification('Hopdurab', {body: (d.b || '').replace(/VoisiDrop|Yadurab/g, 'Hopdurab') || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site', k: d.k || '', pro: /^Il te reste quelque chose/.test(d.b || '') ? 1 : 0}, ...(d.k ? {actions: [{action:'oui', title:'Oui, publie'}, {action:'non', title:'Pas ce soir'}]} : {})}));
 });
 self.addEventListener('notificationclick', e => {
-  e.notification.close(); const nd = e.notification.data || {}, site = !!nd.site, base = self.registration.scope;
+  e.notification.close(); const nd = e.notification.data || {}; if (nd.k && (e.action === 'oui' || e.action === 'non')) { e.waitUntil(propose(nd.k, e.action === 'oui')); return; }
+  const site = !!nd.site, base = self.registration.scope;
   e.waitUntil((async () => {
-    for (const w of await self.clients.matchAll({type: 'window', includeUncontrolled: true})) { const p = w.url.slice(base.length); if (w.url.startsWith(base) && !/^(admin|confidentialite|conditions|mentions|commerce|ville)/.test(p) && p.startsWith('site/') === site) { w.postMessage({vd: nd.tk ? 'ticket' : 'inbox'}); return w.focus(); } }
-    return self.clients.openWindow(base + (site ? 'site/#/compte/msg' : nd.tk ? 'index.html?app' : 'index.html?app&msg'));
+    for (const w of await self.clients.matchAll({type: 'window', includeUncontrolled: true})) { const p = w.url.slice(base.length); if (w.url.startsWith(base) && !/^(admin|confidentialite|conditions|mentions|commerce|ville)/.test(p) && p.startsWith('site/') === site) { w.postMessage({vd: nd.tk ? 'ticket' : nd.pro ? 'pro' : 'inbox'}); return w.focus(); } }
+    return self.clients.openWindow(base + (site ? nd.pro ? 'site/#/pro' : 'site/#/compte/msg' : nd.pro ? 'index.html?app&pro' : nd.tk ? 'index.html?app' : 'index.html?app&msg'));
   })());
 });

@@ -3,7 +3,7 @@ import {readFileSync, existsSync, readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 let n = 0; const bad = [], ok = (v, m) => { n++; if (!v) bad.push(m); }, rd = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'glisse.js', 'jardin.js', 'entree.js', 'facture.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
+const JS = ['api.js', 'config.js', 'ouverture.js', 'carotte.js', 'suivi.js', 'glisse.js', 'jardin.js', 'entree.js', 'facture.js', 'admin.js', 'sw.js', ...['', 'lang/'].flatMap(d => readdirSync(new URL('../site/' + d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'site/' + d + f)), ...readdirSync(new URL('../lang/', import.meta.url)).map(f => 'lang/' + f)];
 for (const f of JS) { try { execFileSync('node', ['--check', new URL('../' + f, import.meta.url).pathname], {stdio:'pipe'}); ok(1); } catch (e) { ok(0, `${f} : ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); } }
 
 /* Une seule version partout, sinon les téléphones ne se mettent pas à jour */
@@ -19,6 +19,9 @@ for (const f of [...JS, 'index.html', 'site/index.html', 'supabase/functions/not
 const D = {}; for (const l of ['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar']) vm.runInNewContext(rd(`site/lang/${l}.js`), {VOISI_SITE: d => { D[l] = d; }});
 for (const l in D) { const miss = Object.keys(D.en).filter(k => !(k in D[l])), more = Object.keys(D[l]).filter(k => !(k in D.en)); ok(!miss.length, `${l} : ${miss.length} textes manquants, ex. « ${miss[0]} »`); ok(!more.length, `${l} : ${more.length} textes en trop, ex. « ${more[0]} »`);
   const hole = Object.entries(D[l]).filter(([k, v]) => !v || (k.match(/\{\*?\}/g) || []).length < (v.match(/\{[t\d]?\}/g) || []).length); ok(!hole.length, `${l} : trous différents, ex. « ${hole[0]} »`); }
+
+/* Les abonnements : dix langues, mêmes trous */
+{ const w = {addEventListener() {}}; w.window = w; vm.runInNewContext(rd('suivi.js'), {window:w, document:{addEventListener() {}}, setInterval() {}, matchMedia() {}}); const {FR, TX} = w.SUIVI, H = s => (s.match(/\{\w\}/g) || []).length; for (const l in TX) { ok(TX[l].length === FR.length, `suivi.js, ${l} : ${TX[l].length} textes au lieu de ${FR.length}`); ok(!TX[l].some((x, i) => H(x) !== H(FR[i])), `suivi.js, ${l} : trous différents`); } }
 
 /* L'entrée : dix langues, mêmes trous, et la version de la charte est celle écrite dans conditions.html */
 { const w = {VDNET:{}, CAROTTE:{}}; w.window = w; vm.runInNewContext(rd('entree.js'), w); const {FR, TX, CHARTE} = w.ENTREE, H = s => (s.match(/\{\w\}|\[/g) || []).sort().join();
