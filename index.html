@@ -1067,7 +1067,7 @@ body[data-page=suivi] header :is(#h1,#hsub){position:absolute;width:1px;height:1
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.8';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.8.1';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
