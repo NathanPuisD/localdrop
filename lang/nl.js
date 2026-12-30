@@ -1046,4 +1046,5 @@ p:{"0":"{t1}, {2}, {3}",
 "133":"Je overschrijving is vertrokken: {1}. Je factuur staat in je winkelruimte.",
 "134":"{t1}, {2} minuten eerder dan de rest",
 "135":"Nu open voor iedereen: {t1}",
-"136":"Iets over, zoals gewoonlijk? {1}"}});
+"136":"Iets over, zoals gewoonlijk? {1}",
+"137":"{1} verlaagt de prijs nog eens: {t2}"}});

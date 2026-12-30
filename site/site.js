@@ -52,7 +52,7 @@ async function pull() {
   try {
     const r = await NET.pub('vd_public'), sig = JSON.stringify({...r, now:0}); pubState = 'ok';
     if (sig !== pubSig) { const ph = P.photos; pubSig = sig; P = {...blank(), ...r, photos:ph}; paint(); }
-    const want = [...new Set([...[...P.offers, ...P.weekly || []].map(o => o.photo), ...P.shops.flatMap(s => s.x && s.x.photos || [])].filter(x => x && !P.photos[x]))].slice(0, 60);
+    const want = [...new Set([...[...P.offers, ...P.weekly || []].map(o => o.photo), ...P.shops.flatMap(s => [...s.x && s.x.photos || [], ...(s.often || []).map(o => o.photo)])].filter(x => x && !P.photos[x]))].slice(0, 60);
     for (let i = 0; i < want.length; i += 12) { const g = await NET.pub('vd_public_photos', {ids:want.slice(i, i + 12)}); if (Object.keys(g).length) { Object.assign(P.photos, g); paint(); } }
   } catch (e) { const s = e.code === 'net' ? (pubState === 'ok' ? 'ok' : 'net') : 'setup'; if (s !== pubState) { pubState = s; paint(); } }
 }

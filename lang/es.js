@@ -1046,4 +1046,5 @@ p:{"0":"{t1}, {2}, {3}",
 "133":"Tu transferencia ha salido: {1}. Tu factura está en tu espacio comercio.",
 "134":"{t1}, {2} minutos antes que los demás",
 "135":"Ya abierto a todos: {t1}",
-"136":"¿Te queda algo, como siempre? {1}"}});
+"136":"¿Te queda algo, como siempre? {1}",
+"137":"{1} baja aún más el precio: {t2}"}});

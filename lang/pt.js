@@ -1046,4 +1046,5 @@ p:{"0":"{t1}, {2}, {3}",
 "133":"A tua transferência saiu: {1}. A fatura está no teu espaço de comerciante.",
 "134":"{t1}, {2} minutos antes dos outros",
 "135":"Agora aberto a todos: {t1}",
-"136":"Sobrou-te algo, como de costume? {1}"}});
+"136":"Sobrou-te algo, como de costume? {1}",
+"137":"{1} baixa ainda mais o preço: {t2}"}});
