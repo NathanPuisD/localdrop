@@ -1,7 +1,7 @@
--- Hopdurab 8.0 : à coller une fois dans Supabase (SQL Editor, puis Run), après la mise à jour 7.2. Ne supprime aucune donnée. Peut être relancé.
+-- Hopdurab 0.8 : à coller une fois dans Supabase (SQL Editor, puis Run), après la mise à jour 7.2. Ne supprime aucune donnée. Peut être relancé.
 -- S'abonner à un commerce, ventes privées pour les abonnés, panier proposé d'avance, et l'enregistrement du profil réparé.
 
--- 8.0 : s'abonner à un commerce (alerts), ventes privées pour les abonnés, panier proposé d'avance
+-- 0.8 : s'abonner à un commerce (alerts), ventes privées pour les abonnés, panier proposé d'avance
 alter table vd.shops add column if not exists priv int; -- minutes d'avance pour les abonnés : 10, 15 ou 30, avec Pro
 alter table vd.shops add column if not exists proposed text; alter table vd.shops add column if not exists prop_no text; alter table vd.shops add column if not exists prop_key text;
 alter table vd.offers add column if not exists open_at bigint; -- réservée aux abonnés jusque-là
@@ -59,7 +59,7 @@ begin
   if q is null or q < 1 or q > 99 then raise exception 'La quantité doit être entre 1 et 99.'; end if;
   if not vd.is_hm(o ->> 'from') or not vd.is_hm(o ->> 'to') or o ->> 'from' >= o ->> 'to' then raise exception 'L''heure de fin doit être après l''heure de début.'; end if;
   if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic', 'fleur', 'autre') then raise exception 'Catégorie inconnue.'; end if;
-  -- 8.0 : les abonnés d'abord, s'il en a et si le retrait ne finit pas trop vite
+  -- 0.8 : les abonnés d'abord, s'il en a et si le retrait ne finit pas trop vite
   if s.priv > 0 and s.status = 'active' and not cmd and d = vd.today() and vd.hm() < '23:00' and to_char(vd.loc() + make_interval(mins => s.priv + 30), 'HH24:MI') < o ->> 'to' and vd.ispro(s.owner) and vd.fans(s.id) > 0 then av := vd.ms() + s.priv * 60000; end if;
   insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, photo, created, kind, fresh, open_at)
   values (vd.ident(o ->> 'id'), s.id, o ->> 'cat', vd.txt(o, 'title', 60), vd.txt(o, 'desc', 160), x, p, q, q, d, o ->> 'from', o ->> 'to',
@@ -150,7 +150,7 @@ begin
     perform vd.notify(c.qui, 'À retirer avant ' || c.fin || ' : ' || c.quoi);
   end loop;
   update vd.bookings bk set nudged = true where bk.status = 'pending' and not bk.nudged and bk.day = d and bk.t_to > h and bk.t_to > '00:45' and to_char(bk.t_to::time - interval '45 minutes', 'HH24:MI') <= h and bk.created < n - 1200000;
-  -- 8.0 : fin d'une vente privée, le panier s'ouvre à tous
+  -- 0.8 : fin d'une vente privée, le panier s'ouvre à tous
   for f in update vd.offers set open_at = null where open_at <= n returning * loop
     if f.gone or f.qty < 1 or f.day <> d or f.t_to <= h then delete from vd.waits where offer_id = f.id; continue; end if;
     select * into s from vd.shops where id = f.shop_id;
@@ -160,7 +160,7 @@ begin
     end loop;
     for c in delete from vd.waits where offer_id = f.id returning user_id loop perform vd.notify(c.user_id, 'C''est ouvert à tous : ' || f.title, f.id); end loop;
   end loop;
-  -- 8.0 : « Il t'en reste souvent, je les publie ? », une fois par jour, un quart d'heure avant l'heure habituelle
+  -- 0.8 : « Il t'en reste souvent, je les publie ? », une fois par jour, un quart d'heure avant l'heure habituelle
   for s in select * from vd.to_prop() loop
     q := vd.propose(s);
     if q is null then update vd.shops set proposed = d where id = s.id; continue; end if;
@@ -772,4 +772,4 @@ end $$;
 
 revoke all on function public.vd_prop_say(text, boolean) from public;
 grant execute on function public.vd_prop_say(text, boolean) to anon, authenticated;
-select 'Hopdurab 8.0 : la base est à jour.' as resultat;
+select 'Hopdurab 0.8 : la base est à jour.' as resultat;

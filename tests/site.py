@@ -370,7 +370,7 @@ async def gestes(b, errs):
     await g.click('nav [data-tab=me]'); await W(300); await g.click('[data-x=sub][data-v=info]'); await W(300); await g.go_back(); await W(400); ck('retour du téléphone : ferme la page', await g.inner_text('#h1') == 'Profil'); await g.go_back(); await W(400); ck('retour du téléphone : offres', await E(ici) == 'client'); await c.close()
 
 async def suivis(b, errs):
-    """8.0 : s'abonner, ventes privées, panier proposé, en clair et en sombre, sur le site et dans l'app"""
+    """0.8 : s'abonner, ventes privées, panier proposé, en clair et en sombre, sur le site et dans l'app"""
     for w in (390, 1366):
         g = await page(b, w, 860, errs); E, W = g.evaluate, g.wait_for_timeout; await g.goto(B); await W(4500); await E("D.session='d-cli';keepDemo();location.hash='#/suivis';paint(true)"); await W(500)
         ck(f'suivis {w} : le fil', await g.locator('.sv-o').count() == 3 and await g.locator('.sv-c').count() == 1); ck(f'suivis {w} : rien ne dépasse', await E("document.documentElement.scrollWidth<=innerWidth"))

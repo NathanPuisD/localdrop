@@ -1,4 +1,4 @@
-/* Hopdurab 8.0 sur le site : Suivis, la page d'un commerce, et côté commerçant « Mes abonnés », les ventes privées et le panier proposé.
+/* Hopdurab 0.8 sur le site : Suivis, la page d'un commerce, et côté commerçant « Mes abonnés », les ventes privées et le panier proposé.
    Les écrans du client viennent de ../suivi.js, communs avec l'app. Se charge en dernier. */
 
 /* ---------- Ce que suivi.js a besoin de savoir ---------- */

@@ -367,7 +367,7 @@ do $$ declare r jsonb; v jsonb; m uuid := '00000000-0000-0000-0000-0000000000d2'
   r := pg_temp.fait('{"o":"shop_ph","id":"u1","p":{"photo":"pvitrine1"},"photo":"data:image/png;base64,AAAA"}'); assert r = '[]' and public.vd_public_photos('["pvitrine1"]') ? 'pvitrine1', 'photo de vitrine : ' || r::text;
   update vd.staff set can = '["scan","fiche"]' where user_id = e[1]; perform set_config('t.uid', e[1]::text, false); r := pg_temp.fait('{"o":"shop_set","id":"u1","p":{"note":"Sonner","ibanEnd":"9999"}}'); assert r = '[]' and (select note || iban_end from vd.shops where id = 'u1') = 'Sonner77AA', 'IBAN changé par un employé';
 end $$;
--- 8.0 : abonnés, ventes privées, panier proposé d'avance
+-- 0.8 : abonnés, ventes privées, panier proposé d'avance
 do $$ declare r jsonb; v jsonb; m uuid := '00000000-0000-0000-0000-0000000000d2'; c uuid := '00000000-0000-0000-0000-0000000000d3'; x uuid := '00000000-0000-0000-0000-0000000000b8'; j text := vd.today(); k int; cle text; sh jsonb; begin
   perform set_config('t.sid', '', false); insert into auth.users (id, email, raw_user_meta_data) values (x, 'autre8@x.fr', '{"name":"Ana"}'); perform set_config('t.uid', x::text, false); perform vd.me();
   delete from vd.offers where shop_id = 'u1'; delete from vd.scheds where shop_id = 'u1'; delete from vd.staff; update vd.shops set status = 'active', cat = 'boul', vac = null, close1 = null, hours = null, priv = null where id = 'u1'; update vd.users set pro_until = vd.ms() + 9e9, pro_on = true, status = 'active', seen = vd.ms() where id = m; update vd.users set alerts = '[]', favs = '[]', status = 'active', created = 1;

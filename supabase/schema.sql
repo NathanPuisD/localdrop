@@ -206,7 +206,7 @@ alter table vd.invites enable row level security; revoke all on vd.invites from 
 alter table vd.issues add column if not exists say boolean; alter table vd.issues add column if not exists say_txt text not null default '';
 alter table vd.issues add column if not exists say_at bigint; alter table vd.issues add column if not exists say_by text not null default '';
 alter table vd.shops add column if not exists phone text not null default ''; alter table vd.shops add column if not exists bill text not null default ''; alter table vd.shops add column if not exists holder text not null default '';
--- 8.0 : s'abonner à un commerce (alerts), ventes privées pour les abonnés, panier proposé d'avance
+-- 0.8 : s'abonner à un commerce (alerts), ventes privées pour les abonnés, panier proposé d'avance
 alter table vd.shops add column if not exists priv int; -- minutes d'avance pour les abonnés : 10, 15 ou 30, avec Pro
 alter table vd.shops add column if not exists proposed text; alter table vd.shops add column if not exists prop_no text; alter table vd.shops add column if not exists prop_key text;
 alter table vd.offers add column if not exists open_at bigint; -- réservée aux abonnés jusque-là
@@ -397,7 +397,7 @@ begin
   if q is null or q < 1 or q > 99 then raise exception 'La quantité doit être entre 1 et 99.'; end if;
   if not vd.is_hm(o ->> 'from') or not vd.is_hm(o ->> 'to') or o ->> 'from' >= o ->> 'to' then raise exception 'L''heure de fin doit être après l''heure de début.'; end if;
   if o ->> 'cat' not in ('boul', 'patis', 'pizza', 'trait', 'fruit', 'bouch', 'epic', 'fleur', 'autre') then raise exception 'Catégorie inconnue.'; end if;
-  -- 8.0 : les abonnés d'abord, s'il en a et si le retrait ne finit pas trop vite
+  -- 0.8 : les abonnés d'abord, s'il en a et si le retrait ne finit pas trop vite
   if s.priv > 0 and s.status = 'active' and not cmd and d = vd.today() and vd.hm() < '23:00' and to_char(vd.loc() + make_interval(mins => s.priv + 30), 'HH24:MI') < o ->> 'to' and vd.ispro(s.owner) and vd.fans(s.id) > 0 then av := vd.ms() + s.priv * 60000; end if;
   insert into vd.offers (id, shop_id, cat, title, descr, old, price, qty, qty0, day, t_from, t_to, tags, allerg, photo, created, kind, fresh, open_at)
   values (vd.ident(o ->> 'id'), s.id, o ->> 'cat', vd.txt(o, 'title', 60), vd.txt(o, 'desc', 160), x, p, q, q, d, o ->> 'from', o ->> 'to',
@@ -420,7 +420,7 @@ begin
   end loop;
 end $$;
 
--- ---------- 8.0 : les abonnés d'un commerce ----------
+-- ---------- 0.8 : les abonnés d'un commerce ----------
 create or replace function vd.fans(sid text) returns int language sql stable as $$
   select count(*)::int from vd.users y where y.status = 'active' and y.alerts ? sid and not vd.inshop(y.id, sid) $$;
 -- À quelle heure ses paniers sortent d'habitude : la moyenne, sur les 30 derniers jours, de l'heure du premier panier publié chaque jour.
@@ -440,7 +440,7 @@ create or replace function vd.fan_view(s vd.shops) returns jsonb language sql st
     'fanDays', (select coalesce(jsonb_agg(jsonb_build_array(f.day, f.n) order by f.day), '[]'::jsonb) from vd.fan_days f where f.shop_id = s.id and f.day >= to_char(vd.loc() - interval '56 days', 'YYYY-MM-DD') and (vd.today()::date - f.day::date) % 7 = 0),
     'fanShare', (select jsonb_build_object('n', coalesce(sum(b.qty) filter (where y.alerts ? s.id), 0), 'all', coalesce(sum(b.qty), 0)) from vd.bookings b left join vd.users y on y.id = b.user_id
       where b.shop_id = s.id and b.kind = 'soir' and b.status in ('pending', 'done', 'noshow') and b.day >= to_char(vd.loc() - interval '30 days', 'YYYY-MM-DD'))) $$;
--- ---------- 8.0 : le panier proposé d'avance ----------
+-- ---------- 0.8 : le panier proposé d'avance ----------
 -- Le même produit, le même jour de la semaine, au moins 3 fois sur les 5 dernières semaines. « ask » : la date limite est à redire.
 create or replace function vd.propose(s vd.shops) returns jsonb language sql stable as $$
   with j as (select vd.today() d, vd.hm() h, extract(dow from vd.loc())::int w, to_char(vd.loc() - interval '35 days', 'YYYY-MM-DD') z),
@@ -473,7 +473,7 @@ create or replace function vd.to_ask() returns setof vd.shops language sql stabl
     and not exists (select 1 from vd.offers o where o.shop_id = s.id and o.day = q.d and o.kind = 'soir')
     and not exists (select 1 from vd.scheds c where c.shop_id = s.id and c.active and c.last <> q.d and c.days @> to_jsonb(q.w) and coalesce(c.tpl ->> 'kind', '') <> 'cmd') $$;
 
--- 8.0 : commerces Pro à qui proposer les paniers d'habitude, un quart d'heure avant leur heure
+-- 0.8 : commerces Pro à qui proposer les paniers d'habitude, un quart d'heure avant leur heure
 create or replace function vd.to_prop() returns setof vd.shops language sql stable as $$
   select s.* from vd.shops s join vd.users u on u.id = s.owner, (select vd.today() d, vd.hm() h) q
   where s.status = 'active' and u.pro_until > vd.ms() and u.status = 'active' and coalesce(s.proposed, '') <> q.d and not vd.closed(s, q.d)
@@ -547,7 +547,7 @@ begin
     perform vd.notify(c.qui, 'À retirer avant ' || c.fin || ' : ' || c.quoi);
   end loop;
   update vd.bookings bk set nudged = true where bk.status = 'pending' and not bk.nudged and bk.day = d and bk.t_to > h and bk.t_to > '00:45' and to_char(bk.t_to::time - interval '45 minutes', 'HH24:MI') <= h and bk.created < n - 1200000;
-  -- 8.0 : fin d'une vente privée, le panier s'ouvre à tous
+  -- 0.8 : fin d'une vente privée, le panier s'ouvre à tous
   for f in update vd.offers set open_at = null where open_at <= n returning * loop
     if f.gone or f.qty < 1 or f.day <> d or f.t_to <= h then delete from vd.waits where offer_id = f.id; continue; end if;
     select * into s from vd.shops where id = f.shop_id;
@@ -557,7 +557,7 @@ begin
     end loop;
     for c in delete from vd.waits where offer_id = f.id returning user_id loop perform vd.notify(c.user_id, 'C''est ouvert à tous : ' || f.title, f.id); end loop;
   end loop;
-  -- 8.0 : « Il t'en reste souvent, je les publie ? », une fois par jour, un quart d'heure avant l'heure habituelle
+  -- 0.8 : « Il t'en reste souvent, je les publie ? », une fois par jour, un quart d'heure avant l'heure habituelle
   for s in select * from vd.to_prop() loop
     q := vd.propose(s);
     if q is null then update vd.shops set proposed = d where id = s.id; continue; end if;
@@ -1321,7 +1321,7 @@ begin
   from m join vd.subs q on q.user_id = m.user_id join vd.users w on w.id = m.user_id and w.status = 'active' where not m.read and vd.may_push(w, m.txt);
   return r;
 end $$;
--- 8.0 : « Oui, publie » ou « Pas ce soir » touché dans la notification, sans ouvrir l'app. La clé ne sert qu'une fois, le jour même, et ne permet rien d'autre.
+-- 0.8 : « Oui, publie » ou « Pas ce soir » touché dans la notification, sans ouvrir l'app. La clé ne sert qu'une fois, le jour même, et ne permet rien d'autre.
 create or replace function public.vd_prop_say(cle text, oui boolean) returns int language plpgsql security definer set search_path = vd, pg_temp as $$
 declare s vd.shops; n int := 0;
 begin
