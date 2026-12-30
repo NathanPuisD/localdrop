@@ -11,7 +11,7 @@ SUIVI.start({
   lang:() => VDL.code, loc:() => VDL.loc, dec:() => (1.5).toLocaleString(VDL.loc).charAt(1), hm:t => t, eur, shops:() => src().shops.filter(s => s.status === 'active' && inKm(s)), shop:shopOf, find:id => src().offers.find(o => o.id === id),
   live:id => tonight().filter(o => o.shopId === id && !hidden1(o)), subs:shopIds, setSub, mine:id => !!me() && myShops().some(s => s.id === id), logged:() => !!me(), login:() => authDlg('login'),
   pic:oPic, face:facePic, tint:c => catOf(c).c, cat:c => catOf(c).l, far:dist, km:s => { const d = dist(s); return d == null ? '' : km(d); }, rate:id => { const v = rates(id); return {n:v.length, avg:v.length ? avg(v) : 0}; },
-  gone:id => src().offers.filter(o => o.shopId === id && !isCmd(o) && o.date === today() && o.to > hmNow() && o.qty < 1), demo:() => DEMO, words:() => (me() && me().alerts || []), infos:s => mapShop(s),
+  gone:id => src().offers.filter(o => o.shopId === id && !isCmd(o) && o.date === today() && o.to > hmNow() && o.qty < 1), demo:() => DEMO, hist:true, words:() => (me() && me().alerts || []), infos:s => mapShop(s),
   keep:(k, on) => { const l = (me().alerts || []).filter(x => x !== k); return go(null, {o:'me', p:{alerts:on ? [...l, k] : l}}); },
   open:s => { if (!s.hours) return null; const h = s.hours[new Date().getDay()], n = hmNow(); return h && h[0] <= n && n < h[1] && !isClosed(s) ? h[1] : ''; },
   route:s => gpsUrl([s]), refresh:() => paint(), toast, go:x => { location.hash = x === 'rechercher' ? '#/suivis/rechercher' : '#/commerce/' + encodeURIComponent(x); },

@@ -1068,7 +1068,7 @@ body[data-page=suivi] header{display:none}@media(max-width:999px){#v-suivi :is(.
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.0';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.1';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -3634,7 +3634,7 @@ let held = false;
 const hold = () => { if (held || WIDE.matches || !me() || !(ui.sm || isSub() || ui.tab !== 'client')) return; held = true; try { history.pushState({vd:1}, ''); } catch (e) { held = false; } };
 addEventListener('popstate', () => {
   if (!held) return; held = false;
-  if (!$('#qrbig').hidden) $('#qrX').click(); else if (!$('#scan').hidden) $('#scanX').click(); else if (stepBack()) { /* fermé */ } else if (me() && ui.tab !== 'client') { ui.set = false; ui.tab = 'client'; render(); scrollTo(0, 0); } else return history.back();
+  if (SUIVI.shut()) { /* la vitrine se ferme d'abord */ } else if (!$('#qrbig').hidden) $('#qrX').click(); else if (!$('#scan').hidden) $('#scanX').click(); else if (stepBack()) { /* fermé */ } else if (me() && ui.tab !== 'client') { ui.set = false; ui.tab = 'client'; render(); scrollTo(0, 0); } else return history.back();
   setTimeout(hold, 0);
 });
 document.addEventListener('click', () => setTimeout(hold, 0)); document.addEventListener('touchend', () => setTimeout(hold, 0));
@@ -4527,7 +4527,7 @@ SUIVI.start({
 /* La carte de fidélité (fidele.js) : elle se règle sur le site, l'app la montre au client */
 FID.start({lang:() => LANG, loc:() => LOC, eur, shop:shopOf, dirty:() => {}, cards:() => (S.fid || []).filter(x => x.userId === S.session)});
 function renderSuivi() {
-  const B = $('#v-suivi'); if (ui.tab !== 'suivi' || !me()) { B.innerHTML = ''; return; }
+  const B = $('#v-suivi'); if (ui.tab !== 'suivi' || !me()) { B._h = B.innerHTML = ''; return; }
   const s = ui.sv && ui.sv !== 'rechercher' ? S.shops.find(x => x.id === ui.sv) : null; if (ui.sv && ui.sv !== 'rechercher' && !s) ui.sv = ''; if (document.activeElement && document.activeElement.matches('.sv-in') && ui.sv === 'rechercher') return;
   document.body.dataset.sous = ui.sv ? '1' : ''; if (!s) { const h = ui.sv ? SUIVI.find() : SUIVI.fil() + FID.mine(); if (B._h !== h) { B._h = h; B.innerHTML = h; } return; }
   const rt = rating(s.id), avis = rt.list.slice().sort((a, b) => b.at - a.at).map(v => `<div class="it rv">
