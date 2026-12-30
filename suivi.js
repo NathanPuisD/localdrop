@@ -133,8 +133,10 @@ window.SUIVI = (() => {
 
   /* ---------- Plein écran : la vitrine d'un commerce, et « Ça finit bientôt » qu'on fait défiler ---------- */
   let box = null, V = null;
-  const boxOn = () => { if (!box) { box = document.createElement('dialog'); box.className = 'sv sv-v'; document.body.append(box); box.addEventListener('close', () => { V = null; box.innerHTML = ''; }); box.addEventListener('animationend', e => { if (e.animationName === 'sv-seg') step(1); }); box.addEventListener('keydown', e => { if (V && V.s && /^Arrow(Left|Right)$/.test(e.key)) step((e.key === 'ArrowRight') === (document.dir !== 'rtl') ? 1 : -1); }); } if (!box.open) box.showModal(); };
-  const shut = () => { if (box && box.open) box.close(); };
+  const boxOn = () => { if (!box) { box = document.createElement('dialog'); box.className = 'sv sv-v'; document.body.append(box); box.addEventListener('cancel', e => { e.preventDefault(); leave(); }); box.addEventListener('close', () => { V = null; box.innerHTML = ''; }); box.addEventListener('animationend', e => { if (e.animationName === 'sv-seg') step(1); }); box.addEventListener('keydown', e => { if (V && V.s && /^Arrow(Left|Right)$/.test(e.key)) step((e.key === 'ArrowRight') === (document.dir !== 'rtl') ? 1 : -1); }); } if (!box.open) { box.showModal(); if (H.hist && !(history.state && history.state.sv)) history.pushState({sv:1}, ''); } };
+  const shut = () => { if (!box || !box.open) return false; box.close(); return true; };
+  /* Le bouton retour du téléphone ferme la vitrine. L'app a déjà sa règle ; sur le site, une étape d'historique est posée à l'ouverture. */
+  const leave = () => { if (shut() && H.hist && history.state && history.state.sv) history.back(); };
   const slide = o => `<button type="button" class="sv-gl" data-sv="glisse" data-id="${esc(o.id)}" data-nt><i>${CAROTTE.svg('ok', 'on-l')}</i><span>${X('Glisse pour réserver')}</span></button>`;
   const infoV = o => [till(o), few(o)].filter(Boolean).join(' · ');
   const topV = s => `<button type="button" class="sv-vs" data-sv="page" data-id="${esc(s.id)}">${av(s, 36)}<b data-nt>${esc(s.name)}</b></button>`;
@@ -147,7 +149,7 @@ window.SUIVI = (() => {
   }
   function step(n) {
     if (!V || !V.s) return; const l = live(H.shop(V.s[V.k]) || {}); V.i += n;
-    if (V.i >= l.length || V.i < 0) { V.k += n; if (V.k >= V.s.length) return shut(); if (V.k < 0) { V.k = 0; V.i = 0; } else V.i = n > 0 ? 0 : 99; }
+    if (V.i >= l.length || V.i < 0) { V.k += n; if (V.k >= V.s.length) return leave(); if (V.k < 0) { V.k = 0; V.i = 0; } else V.i = n > 0 ? 0 : 99; }
     drawV();
   }
   const vitrine = id => { const l = shelf().on.map(s => s.id), k = l.indexOf(id); V = {s:k < 0 ? [id] : l, k:Math.max(0, k), i:0}; boxOn(); drawV(); };
@@ -171,7 +173,7 @@ window.SUIVI = (() => {
   document.addEventListener('click', async e => {
     const b = H && e.target.closest && e.target.closest('[data-sv]'); if (!b) return; const id = b.dataset.id, a = b.dataset.sv; e.preventDefault(); e.stopPropagation();
     if (a === 'suivre') { if (run) return; return follow(id, !isSub(id)); }
-    if (a === 'fermer') return shut(); if (a === 'vn') return step(1); if (a === 'vp') return step(-1); if (a === 'vitrine') return vitrine(id); if (a === 'bientot') return bientot();
+    if (a === 'fermer') return leave(); if (a === 'vn') return step(1); if (a === 'vp') return step(-1); if (a === 'vitrine') return vitrine(id); if (a === 'bientot') return bientot();
     if (a === 'glisse') { if (Date.now() - slid < 400) return; if (e.pointerType === 'touch' && !b.dataset.vu) { b.dataset.vu = '1'; b.classList.remove('nu'); void b.offsetWidth; b.classList.add('nu'); return; } return pay(id); }
     if (a === 'coeur') { if (!H.logged()) { shut(); return H.login(); } const on = !kept(id); if (await H.keep(id, on) === false) return; document.querySelectorAll(`[data-sv=coeur][data-id="${CSS.escape(id)}"]`).forEach(x => { x.setAttribute('aria-pressed', on); if (x.classList.contains('sv-pm')) x.innerHTML = bell(id, on); }); return H.toast(T(on ? 'On te prévient quand ça revient.' : 'Tu ne seras plus prévenu.')); }
     if (a === 'tri') { tri = id; return show(b); }
@@ -184,5 +186,5 @@ window.SUIVI = (() => {
   document.addEventListener('toggle', e => { if (H && e.target.matches && e.target.matches('.sv-if')) { inf = e.target.open ? e.target.dataset.id : ''; if (e.target.open && H.infos) H.infos(H.shop(e.target.dataset.id)); } }, true);
   /* Les minutes avancent toutes seules ; à l'ouverture, la page se redessine */
   setInterval(() => { if (!H || document.hidden) return; let end = false; document.querySelectorAll('[data-svt]').forEach(x => { const o = H.find(x.dataset.svt); if (!o || !priv(o)) { end = true; return; } const t = document.createElement('div'); t.innerHTML = x.classList.contains('sv-c') ? ring(o) : bar(o); if (t.firstElementChild && t.firstElementChild.outerHTML !== x.outerHTML) x.replaceWith(t.firstElementChild); }); if (end) H.refresh(); }, 10000);
-  return {start:h => { H = h; }, arrive:() => { vu = ''; }, fil, find, page, bar, cta, btn, lock, priv, at, left, isSub, follow, key:k0, T, I, FR, TX};
+  return {shut, start:h => { H = h; if (h.hist) addEventListener('popstate', e => { if (!shut() && e.state && e.state.sv) history.back(); }); }, arrive:() => { vu = ''; }, fil, find, page, bar, cta, btn, lock, priv, at, left, isSub, follow, key:k0, T, I, FR, TX};
 })();
