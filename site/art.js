@@ -32,4 +32,4 @@ const ART = {
   autre: SH + '<path d="M28 30v-6a12 12 0 0 1 24 0v6" fill="none" stroke="#7a62b0" stroke-width="4" stroke-linecap="round"/><path d="M18 29h44l4 33a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#a58bd8"/><path d="M18 29h44l1 8H17z" fill="#8d72c4"/><path d="M40 58c-8-5-12-9-12-13.500a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 4.500-4 8.500-12 13.500z" fill="#fdf4df"/>',
   epic: SH + '<rect x="14" y="30" width="22" height="34" rx="4" fill="#6fa8c9"/><path d="M14 38h22v16H14z" fill="#fdf4df"/><circle cx="25" cy="46" r="5" fill="#e34b3a"/><rect x="13" y="28" width="24" height="5" rx="2.500" fill="#4d7f9c"/><path d="M44 24h14v7l5 6v23a4 4 0 0 1-4 4H43a4 4 0 0 1-4-4V37l5-6z" fill="#f6f1e4"/><path d="M39 44h24v11H39z" fill="#7cbf4a"/><rect x="43" y="19" width="16" height="6" rx="2" fill="#4f9a3a"/><path d="M45 49.500h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'
 };
-const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;
+const art = (cat, t) => `<svg viewBox="0 0 80 80" aria-hidden="true">${t && SUIVI.dess(cat, t) || ART[cat] || ART.trait}</svg>`;

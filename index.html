@@ -753,8 +753,20 @@ nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-star
 html{overscroll-behavior-x:none}.sheet,.ov{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media(max-width:999px){.sheet .shead{position:sticky;top:-10px;z-index:3;background:var(--bg);padding:8px 0;margin-bottom:6px}.sheet .xbtn{width:44px;height:44px}}
 .pill.prv{background:light-dark(#163c31,#deeac5);color:light-dark(#fff8ea,#163c31)}
-body[data-page=suivi] header{display:none}@media(max-width:999px){#v-suivi :is(.sv-h,.sv-h2){margin-top:env(safe-area-inset-top,0px)}nav:has(>button:not([hidden]):nth-child(6)) button{font-size:11px!important}}
+body[data-page=suivi] header{display:none}@media(max-width:999px){#v-suivi :is(.sv-h,.sv-h2){margin-top:env(safe-area-inset-top,0px)}nav.six button{font-size:11px!important}}
 #v-suivi .sv-h .mark{display:block;height:40px;margin:4px 0 0}@media(min-width:1000px){#v-suivi .sv-h .mark{display:none}#v-suivi .sv-h .sv-vh{position:static;width:auto;height:auto;clip-path:none}}#v-suivi .sv{padding-bottom:110px}#v-suivi .rv{padding:14px 18px}
+/* L'app allégée : un logo sur Offres et Suivis, des boutons assez grands, l'orange pour réserver */
+@media(max-width:999px){body:is([data-page=res],[data-page=jardin],[data-page=me],[data-page=admin],[data-page=pro]) header .mark{display:none}body:is([data-page=res],[data-page=jardin],[data-page=me]) header{padding-top:calc(24px + env(safe-area-inset-top,0px))}}
+.btn.oz{background:var(--acc);color:#10291f}.btn.sm{min-height:44px}.lnk.small,#setBack{min-height:44px}.favbig.sh{width:44px;height:44px;flex:none}.shead [data-back]{min-height:44px;display:inline-flex;align-items:center}
+.pill.prv{display:inline-flex;max-width:100%}.pill.prv svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+details.plus>summary{display:flex;align-items:center;justify-content:space-between;min-height:30px;list-style:none;cursor:pointer}details.plus>summary::-webkit-details-marker{display:none}details.plus>summary svg{transition:transform .2s}details.plus[open]>summary svg{transform:rotate(90deg)}details.plus>.it{padding-inline:0}
+#acctForm label[for]{display:block;margin:0;padding:12px 16px 0;font-size:14px;font-weight:600;color:var(--mute)}
+.slide{align-content:start;padding-top:14vh}.slide .ill{aspect-ratio:auto;height:230px}.slide .ill img{max-height:78%;width:auto}.slide h2{min-height:2.1em;display:grid;align-content:center}
+.stat strong,.stat span{font-family:inherit}#mestats .stat:first-child{display:block;grid-column:auto}#mestats .stat span,#mestats .stat:first-child span{font-size:14px;font-weight:500;color:var(--mute)}#mestats .stat strong{font-size:24px}
+@media(max-width:999px){nav button,nav button[aria-current=page]{font-size:13px;letter-spacing:-.01em}nav.six button{font-size:11.5px!important;letter-spacing:-.03em}}
+@media(max-width:350px){header .mark{height:42px}nav button,nav button[aria-current=page]{font-size:11.5px;letter-spacing:-.03em}.hbtns{gap:4px}.hbtns .mapb{padding-inline:14px}}
+.checks input[type=checkbox]{flex:none}header a.mark,header .mark{max-width:calc(100% - 172px);object-fit:contain;object-position:left}
+@media(max-width:999px){main{overflow-x:clip}}
 </style>
 </head>
 <body>
@@ -1068,7 +1080,7 @@ body[data-page=suivi] header{display:none}@media(max-width:999px){#v-suivi :is(.
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.1';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.2';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1150,7 +1162,7 @@ const ART = {
   autre: SH + '<path d="M28 30v-6a12 12 0 0 1 24 0v6" fill="none" stroke="#7a62b0" stroke-width="4" stroke-linecap="round"/><path d="M18 29h44l4 33a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#a58bd8"/><path d="M18 29h44l1 8H17z" fill="#8d72c4"/><path d="M40 58c-8-5-12-9-12-13.500a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 4.500-4 8.500-12 13.500z" fill="#fdf4df"/>',
   epic: SH + '<rect x="14" y="30" width="22" height="34" rx="4" fill="#6fa8c9"/><path d="M14 38h22v16H14z" fill="#fdf4df"/><circle cx="25" cy="46" r="5" fill="#e34b3a"/><rect x="13" y="28" width="24" height="5" rx="2.500" fill="#4d7f9c"/><path d="M44 24h14v7l5 6v23a4 4 0 0 1-4 4H43a4 4 0 0 1-4-4V37l5-6z" fill="#f6f1e4"/><path d="M39 44h24v11H39z" fill="#7cbf4a"/><rect x="43" y="19" width="16" height="6" rx="2" fill="#4f9a3a"/><path d="M45 49.500h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'
 };
-const art = cat => `<svg viewBox="0 0 80 80" aria-hidden="true">${ART[cat] || ART.trait}</svg>`;
+const art = (cat, t) => `<svg viewBox="0 0 80 80" aria-hidden="true">${t && SUIVI.dess(cat, t) || ART[cat] || ART.trait}</svg>`;
 /* L'icône de l'app */
 const LOGO = '<img src="icons/icon-192.png" alt="" width="96" height="96">';
 /* Photos d'exemple (Unsplash, licence libre) : si elles ne chargent pas, l'illustration reste */
@@ -1613,7 +1625,7 @@ const EN = {
   "Touche le QR code pour l'agrandir au comptoir":"Tap the QR code to enlarge it at the counter",
   "Je ne viens plus tout de suite":"I'm not coming right now",
   "J'arrive":"I'm on my way",
-  "Le créneau a commencé : la réservation ne peut plus être annulée.":"The pickup window has started: the booking can no longer be cancelled.",
+  "Le retrait a commencé : on ne peut plus annuler.":"Pickup has started: you can no longer cancel.",
   "Aucune réservation en cours.":"No current bookings.",
   "Choisis un panier près de chez toi.":"Choose a bag near you.",
   "Voir les offres":"See offers",
@@ -1630,7 +1642,13 @@ const EN = {
   "Nourriture sauvée":"Food saved",
   "CO₂ évité":"CO₂ avoided",
   "Premier panier":"First bag",
-  "Réserver une fois":"Book once",
+  "Sauver un panier":"Save a bag",
+  "Mon jardin":"My garden",
+  "Aucune offre trouvée":"No offers found",
+  "Le mien":"Mine",
+  "En savoir plus":"More details",
+  "Remettre":"Put it back",
+  "Confirmer l'annulation":"Confirm cancellation",
   "Explorateur":"Explorer",
   "3 commerces différents":"3 different shops",
   "Fidèle":"Loyal",
@@ -2512,9 +2530,9 @@ function settle() {
 
 /* Comptes : simulation locale. À l'étape 2, un vrai serveur gérera Apple, Google, les mots de passe et l'envoi des e-mails. */
 const DEMO = [
-  {id:'u-client', role:'client', name:'Camille', email:'client@voisidrop.test', pw:'demo1234', quarter:'Centre-ville'},
-  {id:'u-merch', role:'merchant', name:'Karim', email:'commerce@voisidrop.test', pw:'demo1234', shopIds:['s1', 's2']},
-  {id:'u-admin', role:'admin', name:'Équipe Hopdurab', email:'admin@voisidrop.test', pw:'admin1234'}
+  {id:'u-client', role:'client', name:'Camille', email:'client@hopdurab.test', pw:'demo1234', quarter:'Centre-ville'},
+  {id:'u-merch', role:'merchant', name:'Karim', email:'commerce@hopdurab.test', pw:'demo1234', shopIds:['s1', 's2']},
+  {id:'u-admin', role:'admin', name:'Équipe Hopdurab', email:'admin@hopdurab.test', pw:'admin1234'}
 ];
 function cyrb(str) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -2552,6 +2570,7 @@ function migrate() {
   S.favs = S.favs || []; S.photos = S.photos || {}; S.sort = S.sort || 'reco'; S.zoom = S.zoom || 1; S.reviews = S.reviews || [];
   if (S.onboarded === undefined) S.onboarded = true;
   S.offers.forEach(o => { if (!o.tags) o.tags = o.seed ? (SEEDTAGS[o.id] || []) : []; if (o.seed && !o.img && PH[o.id]) o.img = PH[o.id]; if (o.seed) { o.allerg = SEEDALG[o.id]; o.fresh = SEEDFR[o.id]; } });
+  if (!NET.on) (S.users || []).forEach(u => { u.email = String(u.email || '').replace('@voisidrop.test', '@hopdurab.test'); });
   S.scheds = S.scheds || []; S.issues = S.issues || []; S.lang = S.lang || 'auto';
   /* Démo : abonnés inventés, et une vente privée en cours */
   if (!NET.on) { const u = (S.users || []).find(x => x.id === 'u-client'), N = {s1:[247, 118, '17:30'], s2:[173, 140, '18:15', 15], s3:[131, 205, '17:00'], s4:[87, 61, '18:30'], s5:[203, 98, '17:45', 15]}; S.shops.forEach(s => { if (N[s.id] && s.saved === undefined) { [s.followers, s.saved, s.hab, s.priv] = N[s.id]; s.followers += S.favs.includes(s.id) ? 1 : 0; } }); if (u && !u.v80) { u.v80 = 1; u.alerts = u.favs = [...new Set([...(u.favs || []), ...(u.alerts || [])])]; }
@@ -2601,7 +2620,7 @@ const shopOf = id => S.shops.find(s => s.id === id) || {name:'Commerce', dist:0,
 const pct = o => Math.round((1 - o.price / o.old) * 100);
 const fmtDist = m => MILES ? (m < 160 ? Math.round(m * 3.281 / 50) * 50 + ' ft' : (m / 1609.344).toFixed(1).replace('.', DEC) + ' mi') : m < 1000 ? m + ' m' : (m/1000).toFixed(1).replace('.', DEC) + ' km';
 const isLive = o => o.date === today() && toMin(o.to) > nowMin();
-const pic = (o, w) => o.photo && S.photos[o.photo] ? `<img src="${esc(S.photos[o.photo])}" alt="">` : art(o.cat) + (o.img ? imgTag(UNS(o.img, w)) : '');
+const pic = (o, w) => o.photo && S.photos[o.photo] ? `<img src="${esc(S.photos[o.photo])}" alt="">` : art(o.cat, o.title) + (o.img ? imgTag(UNS(o.img, w)) : '');
 function ringSvg(o) {
   const n = nowMin(), f = toMin(o.from), t = toMin(o.to), tm = timer(o);
   const frac = o.date !== today() || t <= n ? 0 : n < f ? 1 : Math.max(0, Math.min(1, (t - n) / Math.max(1, t - f)));
@@ -2613,7 +2632,7 @@ function badgeList(o, b) {
   const out = [], n = nowMin(), r = rating(o.shopId);
   const cf = myConflicts(o);
   if (cf.length) out.push(`<span class="pill hot">Contient : ${esc(allergNames(cf))}</span>`);
-  if (SUIVI.priv(o)) out.push(`<span class="pill prv" data-nt>${esc(SUIVI.lock(o) ? SUIVI.T('Ouvert à tous à {n}', SUIVI.at(o)) : SUIVI.T('Rien que pour les abonnés'))}</span>`);
+  if (SUIVI.priv(o)) out.push(`<span class="pill prv" data-nt>${SUIVI.I.lock}${esc(SUIVI.tag(o))}</span>`);
   if (b) out.push('<span class="pill spon">Sponsorisé</span>');
   if (o.qty > 0 && isLive(o) && n >= toMin(o.from) && toMin(o.to) - n <= 30) out.push('<span class="pill hot">Bientôt fini</span>');
   if (o.qty === 1 && isLive(o)) out.push('<span class="pill last">Dernier</span>');
@@ -2703,7 +2722,7 @@ const emptyBox = (icon, txt, btn) => `<div class="empty">${emptyArt(typeof icon 
 function cardHtml(o, b, i, big) {
   const s = shopOf(o.shopId), bd = badgeList(o, b);
   /* Dans la liste, seulement ce qu'il faut savoir avant de toucher : un allergène à éviter, une mise en avant payée. Le reste est dans la fiche. */
-  const one = bd.filter(x => /Contient : |pill spon|pill prv/.test(x));
+  const one = bd.filter(x => /Contient : |pill prv/.test(x)).slice(0, 1), spon = b ? '<span>Sponsorisé</span> · ' : '';
   const qtyTxt = o.qty > 0 ? (o.qty === 1 ? '1 restant' : o.qty + ' restants') : 'Épuisé';
   const sid = s.id || o.shopId, sh = {...s, id:sid};
   const open = `<div class="card${big ? ' bigc' : ''}${o.qty > 0 ? '' : ' out'}" data-o="${esc(o.id)}" data-shop="${esc(sid)}" role="button" tabindex="0" aria-label="${esc(o.title)}, ${esc(s.name)}, ${eur(o.price)}">`;
@@ -2716,9 +2735,9 @@ function cardHtml(o, b, i, big) {
         <div class="price"><strong>${eur(o.price)}</strong><s>${eur(o.old)}</s><span class="off">−${pct(o)} %</span></div></div>`);
   return wrap(`<div class="art" style="--c:${CATS[o.cat].c}">${pic(o)}</div>
       <div>
-        <div class="shop">${esc(s.name)} · ${fmtDist(s.dist)}${rateHtml(o.shopId)}</div>
+        <div class="shop">${esc(s.name)} · ${fmtDist(s.dist)}</div>
         <div class="title">${esc(o.title)}</div>
-        <div class="meta">${timerHtml(o)}${o.qty > 2 ? '' : ' · ' + qtyTxt}</div>
+        <div class="meta">${spon}${timerHtml(o)}${o.qty > 2 ? '' : ' · ' + qtyTxt}</div>
         ${one.length ? `<div class="bdgs">${one.join('')}</div>` : ''}
       </div>
       <div class="price"><strong>${eur(o.price)}</strong><s>${eur(o.old)}</s><span class="off">−${pct(o)} %</span></div>`);
@@ -2727,7 +2746,7 @@ function cardHtml(o, b, i, big) {
 function renderClient(anim) {
   const list = visibleOffers();
   const live = S.offers.filter(o => onSale(o) && o.qty > 0 && nearMe(o)).length;
-  if (ui.tab === 'client') $('#hsub').textContent = live + ' offre' + (live > 1 ? 's' : '') + ' près de toi ce soir';
+  if (ui.tab === 'client') $('#hsub').textContent = !list.length && (ui.q.trim() || ui.qf.length || ui.diet || ui.cat !== 'all') ? 'Aucune offre trouvée' : live + ' offre' + (live > 1 ? 's' : '') + ' près de toi ce soir';
   $('#shopbarWrap').innerHTML = ui.shopF ? `<div class="shopbar"><span>${esc(shopOf(ui.shopF).name)}</span><button class="btn sec sm" data-shopf="">Tout voir</button></div>` : '';
   const box = $('#offers'), big = ui.view === 'big';
   box.classList.toggle('anim', !!anim && !reduced);
@@ -2849,8 +2868,8 @@ function renderRes() {
         ${cc ? `<button class="btn danger sm" data-cancel="${esc(r.id)}">Annuler</button>` : ''}
         ${r.from ? `<button class="btn sec sm" data-x="ics" data-v="${esc(r.id)}">${CAL}Calendrier</button>` : ''}
         ${r.from && r.date === today() ? `<button class="btn sec sm" data-x="lock" data-v="${esc(r.id)}">${QRI}Écran verrouillé</button>` : ''}
-        ${G.map(x => issueBtn(x) ? `<span>${G.length > 1 ? `<span class="meta">${esc(x.title)}</span> ` : ''}${issueBtn(x)}</span>` : issueTxt(x)).join('')}
-      ${cc ? '' : `<p class="meta" style="margin:0">Le créneau a commencé : la réservation ne peut plus être annulée.</p>`}</div></details>
+        ${G.map(x => issueBtn(x) ? `<span>${G.length > 1 ? `<span class="meta">${esc(x.title)}</span> ` : ''}${issueBtn(x)}</span>` : issueTxt(x)).join('')}</div></details>
+        ${cc || !r.from ? '' : '<p class="meta" style="margin:8px 0 0">Le retrait a commencé : on ne peut plus annuler.</p>'}
       </div>
     </div>`;
   }).join('') : emptyBox('ticket', 'Aucune réservation en cours.<br>Choisis un panier près de chez toi.', '<button class="btn sm" data-go="client">Voir les offres</button>'));
@@ -2889,7 +2908,7 @@ const BADGE_ART = {
 BADGE_ART.amb = '<path d="M12 21v7h5l12 7V14l-12 7z" fill="#fff"/><path d="M17 28l2 8h4l-2-6" fill="#163c31"/><path d="M33 19q4 5 0 11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>';
 const MEDAL = (c, on, k) => `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${on ? c : '#c7c7cc'}"/><circle cx="24" cy="24" r="22" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/><path d="M8 18a17 17 0 0 1 14-12" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>${BADGE_ART[k] || ''}</svg>`;
 function renderMe() {
-  const mine = S.res.filter(r => isMine(r) && r.status !== 'cancelled');
+  const mine = S.res.filter(r => isMine(r) && r.status === 'done');
   const n = mine.length;
   const items = mine.reduce((t, r) => t + r.qty, 0);
   const saved = mine.reduce((t, r) => t + (r.old - r.price) * r.qty, 0);
@@ -2898,13 +2917,13 @@ function renderMe() {
   const next = LEVELS[li + 1];
   const prog = next ? (n - LEVELS[li][0]) / (next[0] - LEVELS[li][0]) * 100 : 100;
   $('#mestats').innerHTML = [
-    ['Économisés', eur(saved)], ['Paniers sauvés', n],
+    ['Argent économisé', eur(saved)], ['Paniers sauvés', n],
     ['Nourriture sauvée', '≈ ' + kg.toFixed(1).replace('.', DEC) + ' kg'], ['CO₂ évité', '≈ ' + co2.toFixed(1).replace('.', DEC) + ' kg']
   ].map(([l, v]) => `<div class="stat"><span>${l}</span><strong>${v}</strong></div>`).join('');
   const per = {}; mine.forEach(r => per[r.shopId] = (per[r.shopId] || 0) + 1);
   const myRv = S.reviews.filter(v => v.userId && v.userId === S.session).length;
   const B = [
-    ['Premier panier', 'Réserver une fois', n >= 1, '#e8a800', 'first'],
+    ['Premier panier', 'Sauver un panier', n >= 1, '#e8a800', 'first'],
     ['Explorateur', '3 commerces différents', Object.keys(per).length >= 3, '#5fa83a', 'explorer'],
     ['Fidèle', '3 paniers au même endroit', Math.max(0, ...Object.values(per)) >= 3, '#e06b93', 'loyal'],
     ['Oiseau de nuit', 'Réserver après 21 h', mine.some(r => new Date(r.created).getHours() >= 21), '#5b6fd6', 'night'],
@@ -3087,23 +3106,26 @@ addEventListener('message', e => {
   if (m.do === 'end') { if (m.far && to) { box.style.transition = box.style.transform = ''; to.click(); } else { box.style.transition = reduced ? '' : 'transform .2s cubic-bezier(.2,.8,.3,1)'; box.style.transform = ''; } }
   if (m.do === 'tab') { if (m.tab === 'suivi') { ui.set = false; return goShop(m.shop && S.shops.some(s => s.id === m.shop) ? m.shop : ''); } ui.set = false; ui.tab = ['client', 'res', 'jardin', 'me', 'admin'].includes(m.tab) ? m.tab : 'client'; render(true); scrollTo(0, 0); }
 });
-const ROLE_TABS = {client:['client', 'suivi', 'res', 'jardin', 'me'], merchant:['client', 'suivi', 'res', 'jardin', 'pro', 'me'], admin:['client', 'suivi', 'res', 'jardin', 'admin', 'me']};
+const ROLE_TABS = {client:['client', 'suivi', 'res', 'jardin', 'me'], merchant:['client', 'suivi', 'res', 'pro', 'me'], admin:['client', 'suivi', 'res', 'admin', 'me']};
+/* Cinq onglets au plus, comme sur le site. Quand le commerce ou l'admin prend la place du jardin, il s'ouvre depuis le profil. */
+const inGdn = () => ui.tab === 'jardin' || ui.tab === 'me' && ui.set === 'jardin';
 const HOME = {client:'client', merchant:'client', admin:'client'};
 function applyRole() {
   const u = me(), role = u ? u.role : 'client', tabs = role === 'admin' && trader(u) ? ['client', 'suivi', 'res', 'pro', 'admin', 'me'] : [...ROLE_TABS[trader(u) ? 'merchant' : role]];
   /* Il vient d'ouvrir l'inscription d'un commerce : l'onglet Commerce apparaît */
-  if (u && ui.wantPro && !tabs.includes('pro')) role === 'admin' ? tabs.splice(tabs.indexOf('jardin'), 1, 'pro') : tabs.splice(-1, 0, 'pro');
+  if (u && ui.wantPro && !tabs.includes('pro')) role === 'admin' ? tabs.splice(-2, 0, 'pro') : tabs.splice(tabs.indexOf('jardin'), 1, 'pro');
+  if (ui.tab === 'jardin' && !tabs.includes('jardin')) { ui.tab = 'me'; ui.set = 'jardin'; }
   if (!tabs.includes(ui.tab)) ui.tab = HOME[role];
   const nav = document.querySelector('nav');
   const cur = [...nav.children].filter(b => !b.hidden).map(b => b.dataset.tab).join();
   if (cur === tabs.join()) return;
   nav.querySelectorAll('button').forEach(b => { b.hidden = !tabs.includes(b.dataset.tab); });
   tabs.forEach(t => nav.append(nav.querySelector(`[data-tab="${t}"]`)));
-  nav.style.gridTemplateColumns = `repeat(${tabs.length},1fr)`;
+  nav.style.gridTemplateColumns = `repeat(${tabs.length},1fr)`; nav.classList.toggle('six', tabs.length > 5);
 }
 function render(anim) {
   applyRole(); document.body.dataset.page = ui.tab;
-  for (const t of ['client', 'suivi', 'res', 'jardin', 'me', 'pro', 'admin']) $('#v-' + t).hidden = ui.tab !== t || framed() === t;
+  for (const t of ['client', 'suivi', 'res', 'jardin', 'me', 'pro', 'admin']) $('#v-' + t).hidden = t === 'jardin' ? !inGdn() : ui.tab !== t || framed() === t || t === 'me' && inGdn();
   drawFrames();
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#h1').textContent = HEADS[ui.tab][0]; $('#barTitle').textContent = HEADS[ui.tab][0];
@@ -3247,7 +3269,7 @@ function drawSheet() {
       <label>Moyen de paiement</label>
       <div class="group methods" role="radiogroup">${Object.entries(METHODS).map(([k, m]) => `<label class="it" style="margin:0;color:var(--ink);font-size:16px">${m.logo}${m.l}<input type="radio" name="pm" data-method="${k}" ${ui.method === k ? 'checked' : ''}></label>`).join('')}</div>
       <div class="note">${ICON.lock}<span>Le montant est <b style="color:var(--ink)">bloqué</b>, pas prélevé. Il n'est prélevé que lorsque le commerçant scanne ton QR code. Annulation gratuite jusqu'à ${hm(W.from)}. Si tu ne viens pas, le panier est dû.</span></div>
-      <div class="cta"><button class="btn ${ui.method === 'applepay' ? 'dark' : ''} full" data-paynow>${ui.method === 'applepay' ? 'Payer avec Apple Pay · ' : 'Payer · '}${eur(total)}</button>
+      <div class="cta"><button class="btn oz full" data-paynow>${ui.method === 'applepay' ? 'Payer avec Apple Pay · ' : 'Payer · '}${eur(total)}</button>
       <p class="test" style="margin:6px 0 0">Mode test : paiement simulé, aucun argent réel n'est débité.</p></div>`;
     return;
   }
@@ -3262,21 +3284,22 @@ function drawSheet() {
     <h2 style="margin:4px 0 4px;font-size:24px">${esc(o.title)}</h2>
     ${o.desc ? `<p style="margin:0 0 6px">${esc(o.desc)}</p>` : ''}
     ${tagsHtml(o)}${allergNote(o)}
+    <div class="kv" style="margin-top:12px">
+      <div class="price" style="justify-items:start;text-align:left"><strong style="font-size:30px">${eur(o.price)}</strong><span><s>${eur(o.old)}</s> <span class="off">−${pct(o)} %</span></span></div>
+      ${live && !lk ? `<div class="step"><button data-sq="-1" aria-label="Moins">−</button><b>${n}</b><button data-sq="1" aria-label="Plus">+</button></div>` : ''}
+    </div>
     <div class="group" style="margin-top:14px">
-      <div class="it kv"><span>Retrait aujourd'hui</span><span>${hm(o.from)}–${hm(o.to)} · ${timerHtml(o)}</span></div>
-      ${freshRow(o)}
+      <div class="it kv"><span>Retrait aujourd'hui</span><span>${hm(o.from)}–${hm(o.to)}</span></div>
       ${allergRow(o)}
+      <details class="it plus" ${ui.plus ? 'open' : ''}><summary>En savoir plus${ICON.chev}</summary>
+      ${freshRow(o)}
       <div class="it kv"><span>Adresse</span><span style="text-align:right">${esc(s.addr)}</span></div>
       ${s.note ? `<div class="it kv"><span>Consignes</span><span style="text-align:end" data-nt>${esc(s.note)}</span></div>` : ''}
       <a class="it kv lnk rowbtn" href="${mapUrl(s)}" target="_blank" rel="noopener"><span>Itinéraire</span>${ICON.chev}</a>
       <div class="it kv"><span>Disponibles</span><span>${o.qty > 0 ? o.qty : 'Épuisé'}</span></div>
-      <button class="it kv lnk" data-shopsheet="${esc(o.shopId)}" style="width:100%;font-weight:400;font-size:16px"><span>Voir le commerce</span><span>${rt.count ? `${starsHtml(rt.avg)} ${fmtAvg(rt.avg)} (${rt.count})` : 'Pas encore d\'avis'} ${ICON.chev}</span></button>
+      <button class="it kv lnk" data-shopsheet="${esc(o.shopId)}" style="width:100%;font-weight:400;font-size:16px"><span>Voir le commerce</span><span>${rt.count ? `${starsHtml(rt.avg)} ${fmtAvg(rt.avg)} (${rt.count})` : 'Pas encore d\'avis'} ${ICON.chev}</span></button></details>
     </div>
-    <div class="kv" style="margin-top:16px">
-      <div class="price" style="justify-items:start;text-align:left"><strong style="font-size:26px">${eur(o.price)}</strong><span><s>${eur(o.old)}</s> <span class="off">−${pct(o)} %</span></span></div>
-      ${live && !lk ? `<div class="step"><button data-sq="-1" aria-label="Moins">−</button><b>${n}</b><button data-sq="1" aria-label="Plus">+</button></div>` : ''}
-    </div>
-    ${live && ownShop(o.shopId) ? `<div class="note">${ICON.info}<span>Tu ne peux pas acheter dans ton propre commerce.</span></div>` : lk ? SUIVI.cta(o) : live && isClient() ? cartMore(o) + `<div class="cta"><button class="btn full" data-book>Réserver · ${eur(cartLines(o).reduce((t, x) => t + x.o.price * x.n, 0))}</button></div>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : isLive(o) && isClosed(s) ? `<p class="err">Ce commerce est fermé aujourd'hui.</p>` : isLive(o) && isClient() ? (w => `<div class="note">${ICON.info}<span>${w ? 'Tu es sur la liste d\'attente. On te prévient si un panier se libère.' : 'Tout est parti. On peut te prévenir si un panier se libère.'}</span></div><button class="btn ${w ? 'sec' : ''} full" style="margin-top:10px" data-x="wait" data-v="${esc(o.id)}">${w ? 'Quitter la liste d\'attente' : 'Me prévenir'}</button>`)((o.wait || []).includes(S.session)) : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}`;
+    ${live && ownShop(o.shopId) ? `<div class="note">${ICON.info}<span>Tu ne peux pas acheter dans ton propre commerce.</span></div>` : lk ? SUIVI.cta(o) : live && isClient() ? `<div class="cta"><button class="btn full oz" data-book>Réserver · ${eur(cartLines(o).reduce((t, x) => t + x.o.price * x.n, 0))}</button></div>` : live ? `<div class="note">${ICON.info}<span>Les réservations se font avec un compte client.</span></div>` : isLive(o) && isClosed(s) ? `<p class="err">Ce commerce est fermé aujourd'hui.</p>` : isLive(o) && isClient() ? (w => `<div class="note">${ICON.info}<span>${w ? 'Tu es sur la liste d\'attente. On te prévient si un panier se libère.' : 'Tout est parti. On peut te prévenir si un panier se libère.'}</span></div><button class="btn ${w ? 'sec' : ''} full" style="margin-top:10px" data-x="wait" data-v="${esc(o.id)}">${w ? 'Quitter la liste d\'attente' : 'Me prévenir'}</button>`)((o.wait || []).includes(S.session)) : `<p class="err">${o.qty > 0 ? 'Le créneau de retrait est terminé.' : 'Cette offre est épuisée.'}</p>`}`;
 }
 
 /* ---------- QR codes ---------- */
@@ -3396,8 +3419,8 @@ async function share(o) {
 }
 
 let toastT, undoFn = null;
-function toast(msg, undo) {
-  $('#toastMsg').textContent = msg;
+function toast(msg, undo, lab) {
+  $('#toastMsg').textContent = msg; $('#toastAct').textContent = T(lab || 'Annuler');
   undoFn = undo || null; $('#toastAct').hidden = !undo;
   const el = $('#toast'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); undoFn = null; }, 4500);
@@ -3524,11 +3547,12 @@ document.addEventListener('click', e => {
   }
   if (d.cancel) {
     const r = S.res.find(x => x.id === d.cancel);
+    if (r && canCancel(r) && !t.dataset.sure) { t.dataset.sure = 1; t.textContent = T('Confirmer l\'annulation'); return; }
     if (!r || !canCancel(r)) { toast('Le créneau a commencé : cette réservation ne peut plus être annulée.'); render(); return; }
     const G = pendOf(r), prev = G.map(x => ({...x.pay})), amt = sumOf(G).pay.amount, off = x => S.offers.find(y => y.id === x.offerId);
     G.forEach(x => { x.status = 'cancelled'; x.cancelledBy = 'me'; if (x.pay.status === 'authorized') x.pay.status = 'released'; const o = off(x); if (o) o.qty += x.qty; });
     save(); render();
-    toast(prev[0].status === 'authorized' ? `Réservation annulée : ${eur(amt)} débloqués.` : 'Réservation annulée.', () => { if (G.every(x => off(x) && off(x).qty >= x.qty)) { G.forEach((x, i) => { off(x).qty -= x.qty; x.status = 'pending'; x.cancelledBy = null; x.pay = prev[i]; }); save(); render(); } else toast('L\'offre n\'est plus disponible.'); });
+    toast(prev[0].status === 'authorized' ? `Réservation annulée : ${eur(amt)} débloqués.` : 'Réservation annulée.', () => { if (G.every(x => off(x) && off(x).qty >= x.qty)) { G.forEach((x, i) => { off(x).qty -= x.qty; x.status = 'pending'; x.cancelledBy = null; x.pay = prev[i]; }); save(); render(); } else toast('L\'offre n\'est plus disponible.'); }, 'Remettre');
     return;
   }
   if (d.mcancel) {
@@ -3558,6 +3582,7 @@ document.addEventListener('click', e => {
     return;
   }
 }, true);
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.plus')) ui.plus = e.target.open; }, true);
 document.addEventListener('input', e => {
   const d = e.target.dataset || {};
   if (d.rvtext && ui.rv[d.rvtext]) ui.rv[d.rvtext].text = e.target.value;
@@ -3578,7 +3603,7 @@ const isSub = () => ui.tab === 'me' && ui.set || ui.tab === 'jardin' && (ui.gt |
 /* Un pas en arrière. Répond non s'il n'y a rien à fermer */
 function stepBack() {
   if (ui.sm) { if (ui.sm === 'paying') return true; const b = document.querySelector('#sheetBody [data-back]'); b ? b.click() : closeSheet(); return true; }
-  if (ui.tab === 'jardin' && JARDIN.inside()) { JARDIN.leave(); return true; }
+  if (inGdn() && (ui.gt || 'moi') !== 'num' && JARDIN.inside()) { JARDIN.leave(); return true; }
   if (ui.tab === 'suivi' && ui.sv) { svBack(); return true; }
   if (isSub()) { $('#setBack').click(); return true; }
   return false;
@@ -4086,8 +4111,8 @@ function renderAccount() {
   $('#account').innerHTML = `<div class="pcard slim"><div class="avatar" aria-hidden="true" data-nt>${esc((u.name || '?').charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="pname">${esc(u.name)}</div><div class="psub">${esc(u.email)}</div></div></div>${(u.invites || []).length ? `<button class="btn full" data-door="pro" style="margin:0 0 12px">Répondre à une invitation</button>` : ''}${trader(u) ? '<button class="btn full" data-door="pro" style="margin:0 0 12px">Mon commerce</button>' : ''}${u.role === 'admin' ? '<button class="btn full" data-door="admin" style="margin:0 0 12px">Administration</button>' : ''}`;
   if (!typing('#acctForm')) {
     const cl = true;
-    $('#acctForm').innerHTML = gi(`<input id="p-name" placeholder="Prénom" aria-label="Prénom" value="${esc(u.name)}">`)
-      + (cl ? gi(`<input id="p-quarter" placeholder="Quartier" aria-label="Quartier" value="${esc(u.quarter || '')}">`)
+    $('#acctForm').innerHTML = gi(`<label for="p-name">Prénom</label><input id="p-name" value="${esc(u.name)}">`)
+      + (cl ? gi(`<label for="p-quarter">Quartier</label><input id="p-quarter" value="${esc(u.quarter || '')}">`)
         + `<div class="it checks" style="padding:0">${Object.entries(TAGS).map(([k, l]) => `<label><input type="checkbox" data-pdiet="${k}" ${(u.diets || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
         <details class="it" ${(u.allergies || []).length ? 'open' : ''}><summary>Mes allergies</summary><p class="meta" style="margin:4px 0 0">L'app te prévient si un panier en contient. Ces infos restent sur ton téléphone.</p><div class="checks" style="margin:0 -16px">${Object.entries(ALLERG).map(([k, l]) => `<label><input type="checkbox" data-pal="${k}" ${(u.allergies || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></details>` : '')
       + `<div class="it"><button class="btn sm" type="submit">Enregistrer</button></div>`;
@@ -4304,14 +4329,14 @@ function admAction(a, id) {
   const ov = $('#onb'), sl = $('#slides'), dots = [...document.querySelectorAll('#dots i')];
   let cur = 0, lock = 0;
   const idx = () => Math.round(sl.scrollLeft / Math.max(1, sl.clientWidth));
-  const sync = () => { dots.forEach((d, k) => d.classList.toggle('on', k === cur)); $('#onbNext').textContent = cur === dots.length - 1 ? 'Commencer' : 'Continuer'; };
+  const sync = () => { dots.forEach((d, k) => d.classList.toggle('on', k === cur)); $('#onbNext').textContent = cur === dots.length - 1 ? 'Commencer' : 'Continuer'; $('#onbSkip').style.visibility = cur === dots.length - 1 ? 'hidden' : ''; };
   const go = i => { cur = Math.max(0, Math.min(dots.length - 1, i)); lock = Date.now(); sl.scrollTo({left:cur * sl.clientWidth, behavior: reduced ? 'auto' : 'smooth'}); sync(); };
   const finish = () => { ov.hidden = true; S.onboarded = true; save(); if (!me()) showAuth(); };
   sl.addEventListener('scroll', () => { if (Date.now() - lock > 700) { cur = idx(); sync(); } }, {passive:true});
   $('#onbNext').addEventListener('click', () => { if (cur >= dots.length - 1) finish(); else go(cur + 1); });
   $('#onbSkip').addEventListener('click', finish);
   ov.addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('#onbNext').click(); if (e.key === 'ArrowLeft') go(cur - 1); });
-  window.showOnb = () => { ov.hidden = false; sl.scrollLeft = 0; cur = 0; sync(); $('#onbNext').focus(); };
+  window.showOnb = () => { ov.hidden = false; sl.scrollLeft = 0; cur = 0; sync(); ov.tabIndex = -1; ov.focus({preventScroll:true}); };
   $('#onbAgain').addEventListener('click', () => window.showOnb());
   if (!S.onboarded) setTimeout(window.showOnb, reduced ? 800 : 1400);
 }
@@ -4385,7 +4410,7 @@ function stockWatch() {
   });
 }
 function renderBell() {
-  const b = $('#bell'), u = me(); b.hidden = !u || ui.tab === 'suivi' || !WIDE.matches && !['client', 'pro'].includes(ui.tab); if (b.hidden) return;
+  const b = $('#bell'), u = me(); b.hidden = !u || ui.tab === 'suivi'; if (b.hidden) return;
   const n = (u.inbox || []).filter(x => !x.read).length;
   b.innerHTML = BELL + (n ? `<span class="badge">${n}</span>` : '');
   b.setAttribute('aria-label', 'Messages' + (n ? ' : ' + n : ''));
@@ -4430,7 +4455,7 @@ const SHEETS = {
     B.innerHTML = `${head('Messages')}
       ${list.length ? `<div class="group">${list.map(m => `<button class="it lnk rowbtn msg" ${m.offerId ? `data-x="msgo" data-v="${esc(m.offerId)}"` : /^Il te reste quelque chose/.test(m.txt) ? 'data-x="msgpub"' : 'disabled'}><span><span class="${m.read ? '' : 'unread'}">${esc(m.txt)}</span><br><span class="meta">${new Date(m.at).toLocaleString(LOC, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:H12})}</span></span></button>`).join('')}</div>`
         : emptyBox('bag', 'Aucun message pour l\'instant.<br>Abonne-toi à un commerce pour savoir quand il publie.')}
-      ${NET.on ? ui.push === 'off' ? '<p style="margin-top:14px"><button class="btn sec full" data-x="push" data-v="1">Activer les notifications</button></p>' : '' : '<p class="dm test">Mode test : les messages s\'affichent seulement dans l\'app, sur ce téléphone.</p>'}`;
+      ${NET.on ? ui.push === 'off' ? '<p style="margin-top:14px"><button class="btn sec full" data-x="push" data-v="1">Activer les notifications</button></p>' : '' : '<p class="dm test">Mode test : les messages s\'affichent seulement dans l\'app, sur ce téléphone.</p>'}${SUIVI.list()}`;
     if (list.some(m => !m.read)) { list.forEach(m => { m.read = true; }); save(); renderBell(); }
   },
   issue(B) {
@@ -4492,7 +4517,7 @@ const posterFor = s => async () => {
   return c;
 };
 function myImpact() {
-  const mine = S.res.filter(r => isMine(r) && r.status !== 'cancelled'), items = mine.reduce((t, r) => t + r.qty, 0);
+  const mine = S.res.filter(r => isMine(r) && r.status === 'done'), items = mine.reduce((t, r) => t + r.qty, 0);
   return {n:mine.length, kg:items * KG_PER_ITEM, saved:mine.reduce((t, r) => t + (r.old - r.price) * r.qty, 0), month:mine.filter(r => r.date.slice(0, 7) === today().slice(0, 7)).length};
 }
 async function impactImg() {
@@ -4518,7 +4543,7 @@ SUIVI.start({
   setSub:async (id, on) => { const u = me(), l = new Set(subIds()); on ? l.add(id) : l.delete(id); u.alerts = [...(u.alerts || []).filter(w => /^[ap]_/.test(w)), ...l]; S.favs = u.favs = [...l]; save(); buzz(); return true; },
   pic:o => pic(o, 720), face:s => { const p = (s.x && s.x.photos || []).map(x => S.photos[x]).find(Boolean); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="">` : COVER[s.id] ? imgTag(UNS(COVER[s.id], 400)) : ''); }, tint:c => (CATS[c] || CATS.trait).c, cat:c => T((CATS[c] || CATS.trait).l),
   far:s => s.dist, km:s => s.dist ? fmtDist(s.dist) : '', rate:id => { const r = rating(id); return {n:r.count, avg:r.avg}; },
-  logo:() => $('header .mark').outerHTML, gone:id => S.offers.filter(o => o.shopId === id && o.kind !== 'cmd' && onSale(o) && o.qty < 1 && !o.gone), demo:() => !NET.on, words:() => ((me() || {}).alerts || []), keep:async (k, on) => { const u = me(); u.alerts = on ? [...new Set([...(u.alerts || []), k])] : (u.alerts || []).filter(x => x !== k); save(); buzz(); return true; },
+  logo:() => $('header .mark').outerHTML, gone:id => S.offers.filter(o => o.shopId === id && o.kind !== 'cmd' && onSale(o) && o.qty < 1 && !o.gone), demo:() => !NET.on, words:() => ((me() || {}).alerts || []), keep:async (k, on) => { const u = me(); if (ui.sm === 'inbox') setTimeout(() => { if (ui.sm === 'inbox') drawSheet(); }, 60); u.alerts = on ? [...new Set([...(u.alerts || []), k])] : (u.alerts || []).filter(x => x !== k); save(); buzz(); return true; },
   open:s => { if (!s.hours) return null; const h = s.hours[new Date().getDay()], n = nowMin(); return h && toMin(h[0]) <= n && n < toMin(h[1]) && !isClosed(s) ? h[1] : ''; },
   route:mapUrl, refresh:() => { renderSuivi(); renderClient(false); if (ui.sm === 'offer') softSheet(); }, toast, go:x => goShop(x), back:() => svBack(), offer:id => openSheet('offer', id), book:id => openSheet('offer', id), pay:id => { openSheet('offer', id); const o = S.offers.find(x => x.id === id); if (o && onSale(o) && o.qty > 0 && isClient() && !ownShop(o.shopId) && !SUIVI.lock(o)) { ui.sm = 'pay'; drawSheet(); } },
   share:async s => { const url = APP_URL + 'site/#/commerce/' + encodeURIComponent(s.id); try { if (navigator.share) return void await navigator.share({title:s.name, url}); } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch (e) { toast(url); } },
@@ -4537,7 +4562,7 @@ function renderSuivi() {
   if (B._h !== h) { B._h = h; B.innerHTML = h; }
 }
 /* Le jardin (jardin.js) : ce que l'app lui prête */
-const myBags = () => S.res.filter(r => isMine(r) && r.status !== 'cancelled').sort((a, b) => a.created - b.created), catBag = r => (S.offers.find(o => o.id === r.offerId) || shopOf(r.shopId) || {}).cat || 'fruit';
+const myBags = () => S.res.filter(r => isMine(r) && r.status === 'done').sort((a, b) => a.created - b.created), catBag = r => (S.offers.find(o => o.id === r.offerId) || shopOf(r.shopId) || {}).cat || 'fruit';
 JARDIN.init({
   get lang() { return LANG; }, id:() => S.session || '', list:() => myBags().map(catBag), prefs:() => ((me() || {}).g || {}).j,
   shops:() => { const m = new Map(); myBags().forEach(r => { const x = m.get(r.shopId) || {cat:catBag(r), name:shopOf(r.shopId).name, n:0}; x.n++; m.set(r.shopId, x); }); return [...m.values()].sort((a, b) => b.n - a.n); },
@@ -4553,9 +4578,9 @@ function refCode(u) {
   return u.code;
 }
 /* La page Jardin : une page entière, plus une fenêtre */
-const GT = {moi:'Jardin', amis:'Amis', ville:'Ville', num:'Badges'};
+const GT = {moi:'Le mien', amis:'Amis', ville:'Ville', num:'Badges'};
 function renderJardin() {
-  if (ui.tab !== 'jardin' || !me()) return; const g = ui.gt || 'moi';
+  if (!inGdn() || !me()) return; const g = ui.gt || 'moi';
   $('#gseg').innerHTML = Object.entries(GT).map(([k, l]) => `<button type="button" data-x="gtab" data-v="${k}" aria-pressed="${g === k}">${l}</button>`).join('');
   $('#gnum').hidden = g !== 'num'; $('#gdn').hidden = g === 'num'; if (g !== 'num') JARDIN.embed($('#gdn'), g);
 }
@@ -4570,7 +4595,7 @@ function renderGoal() {
   }
   if (typing('#refBox')) return;
   const n = refCount(u), merch = u.role === 'merchant';
-  $('#refBox').innerHTML = `<h2>Parrainage</h2><div class="group"><div class="it">
+  $('#refBox').innerHTML = `<div class="group"><div class="it">
       <p style="margin:0 0 10px">${merch ? 'Parraine un autre commerçant : vous gagnez chacun 1 mois de Boost.' : 'Invite tes amis et gagne le badge Ambassadeur.'}</p>
       <div class="kv"><div class="rnd refcode" data-nt>${esc(refCode(u))}</div><button class="btn sm" data-x="refshare">${ICON.share}Partager</button></div>
       <div class="meta" style="margin-top:6px">${n > 1 ? n + ' filleuls' : n ? '1 filleul' : 'Pas encore de filleul'}</div></div>
@@ -5133,7 +5158,7 @@ const pushHtml = () => PUSH[ui.push] ? `<div class="group"><div class="it mine">
 async function pushLook() { const s = await NET.pushState().catch(() => 'no'); if (s === ui.push) return; ui.push = s; renderSet(); }
 async function pushSet(yes) { try { await (yes ? NET.pushOn() : NET.pushOff()); toast(yes ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (e) { toast(e.message); } await pushLook(); if (ui.sm === 'inbox') drawSheet(); }
 /* Une page = un sujet. Le profil et le commerce sont de courtes listes ; chaque ligne ouvre sa page, avec un seul bouton de retour. */
-const SUBS = {info:'Mes informations', ref:'Parrainage', set:'Paramètres'}, PSUBS = {offres:'Mes offres', ventes:'Mes ventes', commerce:'Ma fiche'};
+const SUBS = {info:'Mes informations', ref:'Parrainage', set:'Paramètres', jardin:'Jardin'}, PSUBS = {offres:'Mes offres', ventes:'Mes ventes', commerce:'Ma fiche'};
 const mrow = (at, l, x) => `<button class="it lnk rowbtn mrow" type="button" ${at}><span>${l}</span>${x ? `<b data-nt>${x}</b>` : ''}${ICON.chev}</button>`;
 function subHead(t, back) { $('#h1').textContent = t; $('#barTitle').textContent = t; $('#hsub').textContent = ''; $('#setBack').textContent = '‹ ' + T(back); $('#setBack').hidden = false; }
 $('#mapBtn').addEventListener('click', () => { setView(ui.view === 'map' ? 'list' : 'map'); render(); scrollTo(0, 0); });
@@ -5143,7 +5168,7 @@ function renderSet() {
   $('#proMain').classList.toggle('psub', !!ps);
   if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(SUBS[sub], 'Profil');
   if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;
-    $('#meMenu').innerHTML = mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="inbox"', 'Messages et alertes', n || '') + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (!trader(u) ? `<a class="it lnk rowbtn mrow" href="site/index.html?app#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
+    $('#meMenu').innerHTML = (document.querySelector('nav [data-tab=jardin]').hidden ? mrow('data-x="sub" data-v="jardin"', 'Mon jardin') : '') + mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (!trader(u) ? `<a class="it lnk rowbtn mrow" href="site/index.html?app#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
   if (!on) return;
   const cur = LANGS[S.lang] ? S.lang : 'auto', sel = $('#langSel');
   if (document.activeElement !== sel) sel.innerHTML = `<option value="auto">${T('Langue du téléphone')} (${LANGS[phoneLang()][0]})</option>` + Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');

@@ -4,7 +4,7 @@
 /* ---------- Ce que suivi.js a besoin de savoir ---------- */
 const shopIds = () => { const u = me(); return u ? [...new Set([...(u.alerts || []), ...(u.favs || [])])].filter(x => src().shops.some(s => s.id === x)) : []; };
 const setSub = (id, on) => { const u = me(), l = new Set(shopIds()); on ? l.add(id) : l.delete(id); const own = (u.alerts || []).filter(w => aread(w) || w.startsWith('p_')); return go(null, {o:'me', p:{favs:[...l], alerts:[...own, ...l]}}); };
-const oPic = o => { const u = o.photo && src().photos[o.photo] || (o.img ? `https://images.unsplash.com/photo-${o.img}?w=720&q=70&auto=format&fit=crop` : ''); return art(o.cat) + (u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''); };
+const oPic = o => { const u = o.photo && src().photos[o.photo] || (o.img ? `https://images.unsplash.com/photo-${o.img}?w=720&q=70&auto=format&fit=crop` : ''); return art(o.cat, o.title) + (u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''); };
 const facePic = s => { const p = (s.x && s.x.photos || []).map(x => src().photos[x]).find(Boolean); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="" onerror="this.remove()">` : ''); };
 FID.start({lang:() => VDL.code, loc:() => VDL.loc, eur, shop:shopOf, dirty:() => { ui.dirty = true; }, cards:() => (D.fid || []).filter(x => me() && x.userId === me().id)});
 SUIVI.start({
@@ -34,12 +34,13 @@ PAGES.commerce = {t:() => (shopOf(ui.arg) || {name:'Commerce'}).name, html:() =>
 const propL = s => may('publier', s) && !isClosed(s) ? (s.prop || []).filter(l => l.to > hmNow()) : [];
 const propBox = s => {
   const p = ui.pro, l = propL(s), n = s.followers || 0;
-  if (p.pubd && p.pubd.shop === s.id && p.pubd.day === today()) return `<section class="kpr done" role="status">${CAROTTE.svg('joie', 'on-l')}<div><h2>C'est en ligne !</h2><p>${pl(p.pubd.ids.length, 'panier')}.${n ? ` <span>Tes abonnés sont prévenus.</span>` : ''}</p><div class="row"><button class="b" data-ab="annule">Annuler</button><button class="b" data-ab="fini">C'est bon</button></div></div></section>`;
+  if (p.pubd && p.pubd.shop === s.id && p.pubd.day === today()) return `<section class="kpr done" role="status">${CAROTTE.svg('joie', 'on-l')}<div><h2>C'est en ligne !</h2><p>${pl(p.pubd.ids.length, 'panier')}.${n ? ` <span>Tes abonnés sont prévenus.</span>` : ''}</p><div class="row"><button class="b s" data-ab="annule">Annuler</button><button class="b" data-ab="fini">C'est bon</button></div></div></section>`;
   if (!l.length) return '';
   return `<section class="kpr"><div class="kpt"><h2>Je publie ça pour toi ?</h2><span class="kpo">Pro</span>${CAROTTE.svg('ok')}</div><div class="kpl2">${l.map(x => `<div><span class="kpi" style="--c:${catOf(x.cat).c}">${oPic(x)}</span><div><b data-nt>${x.qty} × ${esc(x.title)}</b><span class="m">Il t'en reste ${x.n} fois sur ${x.of}</span></div><strong data-nt>${eur(x.price)}</strong></div>`).join('')}</div>
-    <p class="m">${l.length > 1 && l.some(x => x.from !== l[0].from || x.to !== l[0].to) ? 'Retrait aux heures habituelles.' : `Retrait de ${esc(l[0].from)} à ${esc(l[0].to)}.`}${s.priv ? ' <span>Tes abonnés les verront en premier.</span>' : ''}</p><div class="row"><button class="b p" data-ab="oui">${l.length > 1 ? 'Oui, tout publier' : 'Oui, publier'}</button><button class="b" data-ab="mod">Modifier</button><button class="b" data-ab="non">Pas ce soir</button></div></section>`;
+    <p class="m">${l.length > 1 && l.some(x => x.from !== l[0].from || x.to !== l[0].to) ? 'Retrait aux heures habituelles.' : `Retrait de ${esc(l[0].from)} à ${esc(l[0].to)}.`}${s.priv ? ' <span>Tes abonnés les verront en premier.</span>' : ''}</p><div class="row"><button class="b y" data-ab="oui">${l.length > 1 ? 'Oui, tout publier' : 'Oui, publier'}</button><button class="b s" data-ab="mod">Modifier</button><button class="b s" data-ab="non">Pas ce soir</button></div></section>`;
 };
-{ const f = PV.jour; PV.jour = s => propBox(s) + f(s); }
+/* Un seul raccourci à la fois : le panier proposé, sinon « Comme hier ? » */
+{ const f = PV.jour; PV.jour = s => (propBox(s) || (may('publier', s) && !D.offers.some(o => o.shopId === s.id && o.date === today() && !isCmd(o) && o.to > hmNow()) ? redoBox(s).replace('class="redo rd2"', 'class="redo rd2 kpr"') : '')) + f(s); }
 const askD = l => dlg(`<h2>Quelle date ce soir ?</h2><p class="m" style="margin:6px 0 16px">La date change à chaque fois : regarde ce qui est écrit sur le produit.</p><form data-ab-f="date" class="stack">${l.map(o => `<label data-pd="${esc(o.k)}"><span data-nt>${esc(o.title)}</span><input type="date" min="${today()}" required></label>`).join('')}<p class="err" id="pdE" role="alert"></p><button class="b y">Publier</button></form>`);
 async function propPub(btn, s, dates) {
   const l = propL(s), ask = l.filter(x => x.ask); if (!l.length) return; if (ask.length && !dates) return askD(ask);
@@ -48,7 +49,6 @@ async function propPub(btn, s, dates) {
 }
 
 /* ---------- Côté commerçant : Mes abonnés et les ventes privées ---------- */
-SECT.abonnes = 'Mes abonnés'; NAV.splice(NAV.indexOf('compta') + 1, 0, 'abonnes'); RULE.abonnes = 0;
 /* Une courbe douce, du plus ancien au plus récent */
 function curve(v) {
   const W = 326, h = 96, lo = Math.min(...v), hi = Math.max(...v), P = v.map((n, i) => [6 + i * (W - 16) / Math.max(1, v.length - 1), hi === lo ? 60 : h - 8 - (n - lo) / (hi - lo) * (h - 24)]), f = x => x.toFixed(1);
@@ -61,8 +61,7 @@ PV.abonnes = s => {
   return `<div class="kab"><section class="kfa"><div class="row sp"><div><b class="kfn" data-nt>${n.toLocaleString(VDL.loc)}</b><span>${n > 1 ? 'abonnés' : 'abonné'}</span></div>${w !== null ? `<div class="r"><b data-nt>${w > 0 ? '+' + w : w}</b><span>cette semaine</span></div>` : ''}</div>${v.length > 1 ? `${curve(v)}<div class="row sp kfl"><span>${v.length > 2 ? `il y a ${v.length - 1} semaines` : 'la semaine dernière'}</span><span>maintenant</span></div>` : '<p>La courbe se dessine semaine après semaine.</p>'}</section>
     <section class="kfb"><div class="row sp"><h2>Ventes privées <span class="kpo">Pro</span></h2>${pro ? `<button class="ksw" role="switch" aria-checked="${!!on}" aria-pressed="${!!on}" data-ab="priv" data-v="${on ? 0 : 15}" aria-label="Ventes privées">${on ? 'Oui' : 'Non'}</button>` : ''}</div><p class="m">Tes abonnés voient tes paniers avant tout le monde.</p>
       ${!pro ? '<button class="b" data-sec="atout">Découvrir Hopdurab Pro</button>' : on ? `<div class="kpv" role="group" aria-label="Combien de temps avant ?">${[10, 15, 30].map(x => `<button data-ab="priv" data-v="${x}" aria-pressed="${on === x}">${x} min</button>`).join('')}</div><p class="m">Exemple, si tu publies maintenant :</p><div class="kpx"><b data-nt>${hmNow()}</b><span>Tes abonnés reçoivent l'alerte</span><b class="o" data-nt>${more(on)}</b><span>Tout le monde peut réserver</span></div>` : ''}</section>
-    <section class="kfb"><h2>Ce qu'ils t'apportent</h2>${sh.all ? `<p class="m">${k} paniers sur 10 sont pris par tes abonnés, sur 30 jours.</p><div class="kpb" role="img" aria-label="${k} sur 10">${[...Array(10)].map((_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</div>` : '<p class="m">On te le dira après tes premières ventes.</p>'}</section>
-    <section class="kfb"><h2>En avoir plus</h2><p class="m">Une affiche pour ta caisse : un client la scanne et tombe sur ta page.</p><div class="row"><button class="b p" data-ab="affiche">Imprimer mon affiche</button><a class="b" href="#/commerce/${esc(s.id)}">Voir ma page</a></div></section></div><p class="m">Tu vois le nombre, jamais les noms ni les e-mails.</p>`;
+    <section class="kfb"><h2>Ce qu'ils t'apportent</h2>${sh.all ? `<p class="m">${k} paniers sur 10 sont pris par tes abonnés, sur 30 jours.</p><div class="kpb" role="img" aria-label="${k} sur 10">${[...Array(10)].map((_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</div>` : '<p class="m">On te le dira après tes premières ventes.</p>'}</section></div><p class="m">Tu vois le nombre, jamais les noms ni les e-mails.</p>`;
 };
 const fanPoster = s => dlg(`<div class="poster" data-nt><div class="pl">${MARK}</div><h2>Suivez-nous, et passez avant tout le monde</h2><div class="qr" data-qr="${esc(APP_URL)}site/#/commerce/${esc(s.id)}"></div><p>Scannez, puis touchez « S'abonner ». C'est gratuit.</p><b class="pn">${esc(s.name)}</b><small>Les invendus du soir, à prix réduit</small></div><p class="np row" style="margin-top:18px"><button class="b y" data-print>Imprimer ou enregistrer en PDF</button></p>`) || qrs();
 
