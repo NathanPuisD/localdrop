@@ -4,8 +4,8 @@
 /* ---------- Ce que suivi.js a besoin de savoir ---------- */
 const shopIds = () => { const u = me(); return u ? [...new Set([...(u.alerts || []), ...(u.favs || [])])].filter(x => src().shops.some(s => s.id === x)) : []; };
 const setSub = (id, on) => { const u = me(), l = new Set(shopIds()); on ? l.add(id) : l.delete(id); const own = (u.alerts || []).filter(w => aread(w) || w.startsWith('p_')); return go(null, {o:'me', p:{favs:[...l], alerts:[...own, ...l]}}); };
-const oPic = o => { const u = o.photo && src().photos[o.photo] || (o.img ? `https://images.unsplash.com/photo-${o.img}?w=720&q=70&auto=format&fit=crop` : ''); return art(o.cat, o.title) + (u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''); };
-const facePic = s => { const p = (s.x && s.x.photos || []).map(x => src().photos[x]).find(Boolean); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="" onerror="this.remove()">` : ''); };
+const oPic = o => { const u = o.photo && src().photos[o.photo] || (o.img ? UNS(o.img, 720) : '') || vitrine(src().shops.find(s => s.id === o.shopId), 720); return art(o.cat, o.title) + (u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''); };
+const facePic = s => { const p = vitrine(s, 240); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="" onerror="this.remove()">` : ''); };
 FID.start({lang:() => VDL.code, loc:() => VDL.loc, eur, shop:shopOf, dirty:() => { ui.dirty = true; }, cards:() => (D.fid || []).filter(x => me() && x.userId === me().id)});
 SUIVI.start({
   lang:() => VDL.code, loc:() => VDL.loc, dec:() => (1.5).toLocaleString(VDL.loc).charAt(1), hm:t => t, eur, shops:() => src().shops.filter(s => s.status === 'active' && inKm(s)), shop:shopOf, find:id => src().offers.find(o => o.id === id),

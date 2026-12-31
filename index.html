@@ -769,6 +769,18 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 .dvl span{display:grid;text-align:start}.dvl small{font-size:14px}.dvl .btn{flex:none;margin:0;width:auto}
 /* Aide : dans la discussion, la ligne pour écrire remplace le menu du bas */
 @media(max-width:999px){body:has(#aidePage:not([hidden]) .hzchat) nav{display:none!important}#aidePage .hzc{inset-inline:max(12px,calc(50% - 228px))}body:has(#aidePage:not([hidden]) .hzchat) :is(header:not(.hzband),#bar){display:none!important}#aidePage:has(.hzchat){--hzt:env(safe-area-inset-top,0px);padding-top:calc(10px + env(safe-area-inset-top,0px))}#aidePage .hzpanel{padding-bottom:84px}}#aidePage .hz h2{font-family:var(--t)}#aidePage summary{font-family:inherit}
+/* Version A, « la vitrine » : photos carrées aux coins nets, prix écrit en clair, filtres en onglets */
+:is(.art,.hero,.fph,.bph,.thumb,.slogo,.sv-i,.sv-vi,.sv-t):has(>img)>svg{display:none}.slogo{position:relative}.slogo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.phs{display:none}:is(.art,.hero,.bph) .phs{display:block;position:absolute;inset-inline-start:8px;bottom:8px;padding:3px 9px;border-radius:5px;background:#163c31;color:#fff8ea;font:600 13px/1.4 var(--f)}
+#offers.list.group{background:none;border-radius:0;overflow:visible;box-shadow:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px;margin-top:16px}
+#offers .cw{background:none;border-radius:0;min-width:0}#offers .cw::after,#offers .cw::before{display:none}
+#offers .card{display:block;padding:0;background:none;border-radius:10px}#offers .card:active{background:none;opacity:.8}
+#offers .art{width:100%;height:auto;aspect-ratio:1;border-radius:10px;margin-bottom:9px;position:relative;overflow:hidden}
+#offers .price{display:flex;align-items:baseline;gap:8px;text-align:start;white-space:nowrap}#offers .price strong{font:700 20px/1.2 var(--f)}#offers .price s{font-size:15px}
+#offers .title{font:600 17px/1.28 var(--f);letter-spacing:0;margin:3px 0 0;white-space:normal}#offers .shop,#offers .meta{font-size:15px;line-height:1.35;margin:1px 0 0;white-space:normal}
+#offers .art .bdgs{position:absolute;inset-inline-start:8px;top:8px;margin:0;max-width:calc(100% - 16px)}#offers .art .pill{border-radius:5px}#offers .sk{display:block;background:none;padding:0}#offers .sk i{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
+#chips{gap:22px;padding-top:8px;border-bottom:1px solid var(--sep);margin-inline:0;padding-inline:0}#chips .chip,#chips .chip[aria-pressed=true]{min-height:46px;padding:0;border-radius:0;background:none;box-shadow:none;border-bottom:3px solid transparent;color:var(--mute);font-weight:500}#chips .chip[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--acc)}
+.srow .search input,.srow .fbtn{border-radius:12px}.hero{border-radius:16px}.thumb,.thumb img{border-radius:10px}
 </style>
 </head>
 <body>
@@ -1085,7 +1097,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.5';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.6';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1175,7 +1187,7 @@ const PH = {o1:'1623334044303-241021148842', o2:'1554475659-9fd915c8f156', o3:'1
 const COVER = {s1:'1568254183919-78a4f43a2877', s2:'1758835382995-acc5e2592d6e', s3:'1567131349667-933eb56baec0', s4:'1610057052613-bb574bb4e4c9', s5:'1583338917451-face2751d8d5'};
 const UNS = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w || 480}&q=70&auto=format&fit=crop`;
 const imgTag = src => `<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
-const shopLogo = s => `<div class="slogo" style="background:color-mix(in srgb,${CATS[s.cat] ? CATS[s.cat].c : '#c9864f'} 24%,var(--surf))">${art(s.cat)}</div>`;
+const shopLogo = s => `<div class="slogo" style="background:color-mix(in srgb,${CATS[s.cat] ? CATS[s.cat].c : '#c9864f'} 24%,var(--surf))">${art(s.cat)}${vitrine(s, 160) ? imgTag(esc(vitrine(s, 160))) : ''}</div>`;
 
 /* ---------- Langue : l'app est écrite en français, l'anglais est appliqué à l'affichage ---------- */
 const EN = {
@@ -1754,6 +1766,7 @@ const EN = {
 "Clôture demandée":"Closure requested",
 "Clôture demandée. L'équipe va s'en occuper.":"Closure requested. The team will take care of it.",
 "L'équipe Hopdurab a clôturé ta demande.":"The Hopdurab team closed your request.",
+"Photo du commerce":"Photo of the shop",
 "Sauver un panier":"Save a bag",
   "Mon jardin":"My garden",
   "Aucune offre trouvée":"No offers found",
@@ -2732,7 +2745,10 @@ const shopOf = id => S.shops.find(s => s.id === id) || {name:'Commerce', dist:0,
 const pct = o => Math.round((1 - o.price / o.old) * 100);
 const fmtDist = m => MILES ? (m < 160 ? Math.round(m * 3.281 / 50) * 50 + ' ft' : (m / 1609.344).toFixed(1).replace('.', DEC) + ' mi') : m < 1000 ? m + ' m' : (m/1000).toFixed(1).replace('.', DEC) + ' km';
 const isLive = o => o.date === today() && toMin(o.to) > nowMin();
-const pic = (o, w) => o.photo && S.photos[o.photo] ? `<img src="${esc(S.photos[o.photo])}" alt="">` : art(o.cat, o.title) + (o.img ? imgTag(UNS(o.img, w)) : '');
+/* La vitrine d'un commerce : sa propre photo, sinon celle d'exemple */
+const vitrine = (s, w) => { const p = s && (s.x && s.x.photos || []).map(x => S.photos[x]).find(Boolean); return p || (s && COVER[s.id] && !NET.on ? UNS(COVER[s.id], w) : ''); };
+/* La photo du panier ; à défaut, la vitrine du commerce, et c'est écrit dessus. Le dessin ne sert que s'il n'y a ni l'une ni l'autre. */
+const pic = (o, w) => { if (o.photo && S.photos[o.photo]) return `<img src="${esc(S.photos[o.photo])}" alt="">`; const v = o.img ? '' : vitrine(S.shops.find(s => s.id === o.shopId), w); return art(o.cat, o.title) + (o.img ? imgTag(UNS(o.img, w)) : v ? imgTag(esc(v)) + '<em class="phs">Photo du commerce</em>' : ''); };
 function ringSvg(o) {
   const n = nowMin(), f = toMin(o.from), t = toMin(o.to), tm = timer(o);
   const frac = o.date !== today() || t <= n ? 0 : n < f ? 1 : Math.max(0, Math.min(1, (t - n) / Math.max(1, t - f)));
@@ -2834,7 +2850,7 @@ const emptyBox = (icon, txt, btn) => `<div class="empty">${emptyArt(typeof icon 
 function cardHtml(o, b, i, big) {
   const s = shopOf(o.shopId), bd = badgeList(o, b);
   /* Dans la liste, seulement ce qu'il faut savoir avant de toucher : un allergène à éviter, une mise en avant payée. Le reste est dans la fiche. */
-  const one = bd.filter(x => /Contient : |pill prv/.test(x)).slice(0, 1), spon = b ? '<span>Sponsorisé</span> · ' : '';
+  const one = bd.filter(x => /Contient : |pill prv/.test(x)).slice(0, 1), spon = b ? ' · <span>Sponsorisé</span>' : '';
   const qtyTxt = o.qty > 0 ? (o.qty === 1 ? '1 restant' : o.qty + ' restants') : 'Épuisé';
   const sid = s.id || o.shopId, sh = {...s, id:sid};
   const open = `<div class="card${big ? ' bigc' : ''}${o.qty > 0 ? '' : ' out'}" data-o="${esc(o.id)}" data-shop="${esc(sid)}" role="button" tabindex="0" aria-label="${esc(o.title)}, ${esc(s.name)}, ${eur(o.price)}">`;
@@ -2845,14 +2861,13 @@ function cardHtml(o, b, i, big) {
         <div class="title">${esc(o.title)}</div>
         <div class="meta">${timerHtml(o)} · ${qtyTxt}</div>${tagsHtml(o)}</div>
         <div class="price"><strong>${eur(o.price)}</strong><s>${eur(o.old)}</s><span class="off">−${pct(o)} %</span></div></div>`);
-  return wrap(`<div class="art" style="--c:${CATS[o.cat].c}">${pic(o)}</div>
+  return wrap(`<div class="art" style="--c:${CATS[o.cat].c}">${pic(o, 480)}${one.length ? `<div class="bdgs">${one.join('')}</div>` : ''}</div>
       <div>
-        <div class="shop">${esc(s.name)} · ${fmtDist(s.dist)}</div>
+        <div class="price"><strong>${eur(o.price)}</strong><s>${eur(o.old)}</s></div>
         <div class="title">${esc(o.title)}</div>
-        <div class="meta">${spon}${timerHtml(o)}${o.qty > 2 ? '' : ' · ' + qtyTxt}</div>
-        ${one.length ? `<div class="bdgs">${one.join('')}</div>` : ''}
-      </div>
-      <div class="price"><strong>${eur(o.price)}</strong><s>${eur(o.old)}</s><span class="off">−${pct(o)} %</span></div>`);
+        <div class="shop">${esc(s.name)} · ${fmtDist(s.dist)}${spon}</div>
+        <div class="meta">${timerHtml(o)}${o.qty > 2 ? '' : ' · ' + qtyTxt}</div>
+      </div>`);
 }
 
 function renderClient(anim) {
@@ -4677,7 +4692,7 @@ SUIVI.start({
   lang:() => LANG, loc:() => LOC, dec:() => DEC, hm, eur, shops:() => S.shops.filter(s => (s.status || 'active') === 'active' && (!S.me || !radius() || s.dist <= radius() * 1000)), shop:shopOf, find:id => S.offers.find(o => o.id === id),
   live:id => S.offers.filter(o => o.shopId === id && o.kind !== 'cmd' && onSale(o) && o.qty > 0), subs:subIds, mine:ownShop, logged:() => !!me(), login:() => {},
   setSub:async (id, on) => { const u = me(), l = new Set(subIds()); on ? l.add(id) : l.delete(id); u.alerts = [...(u.alerts || []).filter(w => /^[ap]_/.test(w)), ...l]; S.favs = u.favs = [...l]; save(); buzz(); return true; },
-  pic:o => pic(o, 720), face:s => { const p = (s.x && s.x.photos || []).map(x => S.photos[x]).find(Boolean); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="">` : COVER[s.id] ? imgTag(UNS(COVER[s.id], 400)) : ''); }, tint:c => (CATS[c] || CATS.trait).c, cat:c => T((CATS[c] || CATS.trait).l),
+  pic:o => pic(o, 720), face:s => { const p = vitrine(s, 400); return art(s.cat) + (p ? imgTag(esc(p)) : ''); }, tint:c => (CATS[c] || CATS.trait).c, cat:c => T((CATS[c] || CATS.trait).l),
   far:s => s.dist, km:s => s.dist ? fmtDist(s.dist) : '', rate:id => { const r = rating(id); return {n:r.count, avg:r.avg}; },
   logo:() => $('header .mark').outerHTML, gone:id => S.offers.filter(o => o.shopId === id && o.kind !== 'cmd' && onSale(o) && o.qty < 1 && !o.gone), demo:() => !NET.on, words:() => ((me() || {}).alerts || []), keep:async (k, on) => { const u = me(); if (ui.sm === 'inbox') setTimeout(() => { if (ui.sm === 'inbox') drawSheet(); }, 60); u.alerts = on ? [...new Set([...(u.alerts || []), k])] : (u.alerts || []).filter(x => x !== k); save(); buzz(); return true; },
   open:s => { if (!s.hours) return null; const h = s.hours[new Date().getDay()], n = nowMin(); return h && toMin(h[0]) <= n && n < toMin(h[1]) && !isClosed(s) ? h[1] : ''; },

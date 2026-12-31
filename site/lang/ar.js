@@ -1880,4 +1880,5 @@ VOISI_SITE({
 "Clôture demandée":"طُلب الإغلاق",
 "Clôture demandée. L'équipe va s'en occuper.":"طُلب الإغلاق. سيتولى الفريق الأمر.",
 "L'équipe Hopdurab a clôturé ta demande.":"أغلق فريق Hopdurab طلبك.",
+"Photo du commerce":"صورة المتجر",
 });

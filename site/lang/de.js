@@ -1880,4 +1880,5 @@ VOISI_SITE({
 "Clôture demandée":"Abschluss angefragt",
 "Clôture demandée. L'équipe va s'en occuper.":"Abschluss angefragt. Das Team kümmert sich darum.",
 "L'équipe Hopdurab a clôturé ta demande.":"Das Hopdurab-Team hat deine Anfrage abgeschlossen.",
+"Photo du commerce":"Foto vom Geschäft",
 });
