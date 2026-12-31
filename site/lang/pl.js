@@ -1880,4 +1880,5 @@ VOISI_SITE({
 "Clôture demandée":"Poproszono o zamknięcie",
 "Clôture demandée. L'équipe va s'en occuper.":"Poproszono o zamknięcie. Zespół się tym zajmie.",
 "L'équipe Hopdurab a clôturé ta demande.":"Zespół Hopdurab zamknął twoje zgłoszenie.",
+"Photo du commerce":"Zdjęcie sklepu",
 });

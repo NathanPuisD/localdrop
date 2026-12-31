@@ -1882,4 +1882,5 @@ VOISI_SITE({
 "Clôture demandée":"Closure requested",
 "Clôture demandée. L'équipe va s'en occuper.":"Closure requested. The team will take care of it.",
 "L'équipe Hopdurab a clôturé ta demande.":"The Hopdurab team closed your request.",
+"Photo du commerce":"Photo of the shop",
 });

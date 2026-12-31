@@ -1880,4 +1880,5 @@ VOISI_SITE({
 "Clôture demandée":"Fecho pedido",
 "Clôture demandée. L'équipe va s'en occuper.":"Fecho pedido. A equipa vai tratar disso.",
 "L'équipe Hopdurab a clôturé ta demande.":"A equipa Hopdurab fechou o teu pedido.",
+"Photo du commerce":"Foto da loja",
 });

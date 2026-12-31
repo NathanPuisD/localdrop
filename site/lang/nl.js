@@ -1880,4 +1880,5 @@ VOISI_SITE({
 "Clôture demandée":"Afsluiting gevraagd",
 "Clôture demandée. L'équipe va s'en occuper.":"Afsluiting gevraagd. Het team regelt het.",
 "L'équipe Hopdurab a clôturé ta demande.":"Het Hopdurab-team heeft je vraag afgesloten.",
+"Photo du commerce":"Foto van de winkel",
 });

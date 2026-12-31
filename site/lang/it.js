@@ -1880,4 +1880,5 @@ VOISI_SITE({
 "Clôture demandée":"Chiusura richiesta",
 "Clôture demandée. L'équipe va s'en occuper.":"Chiusura richiesta. Se ne occupa il team.",
 "L'équipe Hopdurab a clôturé ta demande.":"Il team Hopdurab ha chiuso la tua richiesta.",
+"Photo du commerce":"Foto del negozio",
 });

@@ -1880,4 +1880,5 @@ VOISI_SITE({
 "Clôture demandée":"Kapatma istendi",
 "Clôture demandée. L'équipe va s'en occuper.":"Kapatma istendi. Ekip ilgilenecek.",
 "L'équipe Hopdurab a clôturé ta demande.":"Hopdurab ekibi talebini kapattı.",
+"Photo du commerce":"Dükkanın fotoğrafı",
 });

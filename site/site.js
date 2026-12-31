@@ -70,12 +70,16 @@ async function qrs() {
   try { await lib(CDN + 'qrcode-generator@1.4.4/qrcode.js'); } catch (e) { $$('[data-qr]').forEach(x => { x.textContent = 'QR code indisponible sans connexion.'; }); return; }
   $$('[data-qr]').forEach(x => { const q = window.qrcode(0, 'M'); q.addData(x.dataset.qr); q.make(); x.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); x.removeAttribute('data-qr'); });
 }
-const photo = o => { const u = o.photo && src().photos[o.photo] || (o.img ? `https://images.unsplash.com/photo-${o.img}?w=640&q=70&auto=format&fit=crop` : ''); return `<span class="ph" style="background:color-mix(in srgb,${catOf(o.cat).c} 26%,var(--bg))">${art(o.cat, o.title)}${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''}`; };
+const UNS = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop`;
+/* La vitrine d'un commerce : sa propre photo, sinon celle de la démo */
+const vitrine = (s, w) => { const p = s && (s.x && s.x.photos || []).map(x => src().photos[x]).find(Boolean); return p || (s && s.cov ? UNS(s.cov, w) : ''); };
+/* La photo du panier ; à défaut, la vitrine du commerce, et c'est écrit dessus. Le dessin ne sert que s'il n'y a ni l'une ni l'autre. */
+const photo = o => { const own = o.photo && src().photos[o.photo] || (o.img ? UNS(o.img, 640) : ''), v = own ? '' : vitrine(src().shops.find(s => s.id === o.shopId), 640), u = own || v; return `<span class="ph">${art(o.cat, o.title)}${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.nextElementSibling&&this.nextElementSibling.className==='phs'&&this.nextElementSibling.remove();this.remove()">${v ? '<em class="phs">Photo du commerce</em>' : ''}` : ''}`; };
 const pct = o => Math.round((1 - o.price / o.old) * 100), when = o => isCmd(o) ? `${cap(dayName(o.date))}, de ${esc(o.from)} à ${esc(o.to)}` : o.from <= hmNow() ? `À retirer avant ${esc(o.to)}` : `À retirer de ${esc(o.from)} à ${esc(o.to)}`;
 const whenS = o => isCmd(o) ? cap(dayName(o.date)) : o.from <= hmNow() ? `Avant ${esc(o.to)}` : `Dès ${esc(o.from)}`;
 const chip = o => SUIVI.priv(o) ? `<i class="svl" data-nt>${SUIVI.I.lock}${esc(SUIVI.tag(o))}</i>` : o.qty <= 2 ? `<i>${o.qty > 1 ? 'Plus que ' + o.qty : 'Dernier'}</i>` : '';
-/* Une photo, le nom, le commerce, l'heure et le prix. Le prix est le bouton. */
-const offerCard = o => { const s = shopOf(o.shopId), d = dist(s); return `<article class="o" data-shop="${esc(s.id)}"><a href="#/offre/${esc(o.id)}">${photo(o)}${chip(o)}</span><b class="t">${esc(o.title)}</b><span class="m">${esc(s.name)}${d != null ? ' · ' + km(d) : ''}${s.boost ? ' · Sponsorisé' : ''}</span></a><div class="pr"><span class="m"><span>${whenS(o)}</span>${isCmd(o) ? '' : `<br><s>${eur(o.old)}</s>`}</span><span><button class="b y sm" data-offer="${esc(o.id)}" aria-label="${isCmd(o) ? 'Commander' : 'Réserver'} ${esc(o.title)}, ${eur(o.price)}">${eur(o.price)}</button></span></div>${alTag(o)}</article>`; };
+/* Une photo, le prix en clair, le nom, le commerce et l'heure. Toute la carte ouvre le panier. */
+const offerCard = o => { const s = shopOf(o.shopId), d = dist(s); return `<article class="o" data-shop="${esc(s.id)}"><a href="#/offre/${esc(o.id)}">${photo(o)}${chip(o)}</span><span class="prc"><b>${eur(o.price)}</b>${isCmd(o) ? '' : `<s>${eur(o.old)}</s>`}</span><b class="t">${esc(o.title)}</b><span class="m">${esc(s.name)}${d != null ? ' · ' + km(d) : ''}${s.boost ? ' · Sponsorisé' : ''}</span><span class="m">${whenS(o)}</span></a>${alTag(o)}</article>`; };
 const stars = n => `<span class="st" role="img" aria-label="${n} sur 5">${'★'.repeat(Math.round(n))}${'☆'.repeat(5 - Math.round(n))}</span>`;
 const rates = id => src().reviews.filter(v => v.shopId === id && !v.hidden), avg = l => l.reduce((t, v) => t + v.stars, 0) / l.length;
 const statusBox = () => pubState === 'wait' && !me() ? '<div class="empty"><p>Chargement des offres…</p></div>'
