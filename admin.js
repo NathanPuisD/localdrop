@@ -13,9 +13,9 @@ const SST = {active:['Actif', 'ok'], pending:['À valider', 'wait'], fix:['À co
 const BST = {pending:['À retirer', 'wait'], done:['Récupéré', 'ok'], cancelled:['Annulé', 'bad'], noshow:['Non récupéré', '']};
 const PST = {authorized:'Bloqué', captured:'Payé', released:'Débloqué', refunded:'Remboursé', counter:'Au comptoir'};
 const REASONS = {closed:'Commerce fermé', wrong:'Panier non conforme', bad:'Produit abîmé ou périmé', allerg:'Allergène non signalé', other:'Autre problème'};
-const TEAM = {owner:['Propriétaire', 'Tout, y compris les réglages et l\'équipe'], manager:['Gestionnaire', 'Commerces, clients, remboursements, avis et messages'], support:['Support', 'Litiges, avis et remboursements'], reader:['Lecture seule', 'Tout regarder, sans rien changer. Les e-mails sont cachés']};
+const TEAM = {owner:['Propriétaire', 'Tout, y compris les réglages et l\'équipe'], manager:['Gestionnaire', 'Commerces, clients, remboursements, avis, assistance et messages'], support:['Support', 'Assistance, litiges, avis et remboursements'], reader:['Lecture seule', 'Tout regarder, sans rien changer. Les e-mails sont cachés']};
 const ROLE = {client:'Client', merchant:'Commerçant', admin:'Équipe'}, DAYL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-const RIGHTS = {manager:['shops', 'users', 'refund', 'reviews', 'message'], support:['refund', 'reviews']};
+const RIGHTS = {manager:['shops', 'users', 'refund', 'reviews', 'message', 'help'], support:['refund', 'reviews', 'help']};
 const I = p => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const TABS = {
   dash:['Accueil', I('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')],
@@ -25,13 +25,14 @@ const TABS = {
   res:['Réservations', I('<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>')],
   payouts:['Argent', I('<path d="M3 7h18v11H3zM3 11h18M7 15h4"/>')],
   disputes:['Problèmes', I('<path d="M4 5h16v11H9l-5 4zM12 8v3M12 13v.5"/>')],
+  help:['Assistance', I('<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/>')],
   zones:['Quartiers', I('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>')],
   settings:['Réglages', I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')],
   plus:['Plus', I('<path d="M4 7h16M4 12h16M4 17h16"/>')]
 };
 
 /* ---------- Données ---------- */
-const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], photos:{}, settings:{commission:.2, boostPrice:4.99, maxBoost:3, proPrice:14.99}, session:null});
+const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], tickets:[], scheds:[], users:[], log:[], photos:{}, settings:{commission:.2, boostPrice:4.99, maxBoost:3, proPrice:14.99}, session:null});
 const DK = 'voisidrop.admin.demo';
 const read = k => { try { return JSON.parse((localStorage.getItem(k) || 'null').replace(/VoisiDrop|Yadurab/g, 'Hopdurab')); } catch (e) { return null; } };
 let src = read('voisidrop.admin.src') === 'app' && read('localdrop.v1') ? 'app' : 'ex', D = blank();
@@ -63,12 +64,14 @@ function example() {
   const last = d.res.filter(r => r.status === 'done').slice(-40);
   [['bad', 'Deux viennoiseries étaient moisies.'], ['wrong', 'Il manquait un article dans le panier.'], ['closed', 'Le rideau était baissé à 18 h 45.']].forEach(([reason, text], i) => { const r = last[i * 9]; if (r) d.issues.push({id:'i' + i, resId:r.id, shopId:r.shopId, userId:r.userId, reason, text, photo:null, at:r.created + 8e6, status:'open', ...(i ? {say:i === 1, sayText:i === 2 ? 'J\'étais ouvert jusqu\'à 19 h 30, le client n\'est pas venu.' : '', sayBy:'Karim', sayAt:r.created + 9e6} : {})}); });
   const bad = d.reviews.filter(v => v.stars < 4 && v.text).slice(-2); bad.forEach(v => { v.reported = true; });
+  { const C = i => d.users[12 + i], R = c => d.res.filter(r => r.userId === c.id && r.status === 'done').at(-1), h = 36e5, T = (id, c, subj, r, msgs, more) => d.tickets.push({id, userId:c.id, subj, resId:r ? r.id : null, title:r ? r.title : '', status:'open', seen:now, tseen:0, created:now - msgs[0][2] * h, upd:now - msgs.at(-1)[2] * h, msgs:msgs.map(([t, txt, n]) => ({team:!!t, who:t ? 'Alex' : c.name, txt, at:now - n * h})), ...more});
+    const k = d.users.find(u => u.id === 'm1'); T('t1', C(0), 'resa', R(C(0)), [[0, 'Bonjour, il manquait 2 croissants dans mon sac.', .2]]); T('t2', k, 'paie', null, [[0, 'Je n\'ai pas reçu mon virement de novembre.', 1.1]]); T('t3', C(5), 'compte', null, [[0, 'Je n\'arrive pas à changer mon e-mail.', 26], [1, 'Bonjour ! Va dans Paramètres, puis Compte et données. Dis-moi si ça marche.', 24]], {tseen:now}); T('t4', C(7), 'resa', R(C(7)), [[0, 'Le commerce était fermé.', 72], [1, 'C\'est remboursé, désolé.', 70]], {status:'done', tseen:now}); }
   d.log = [['Commerce validé : Pizza Nonna', 'x1', 60], ['Commerce suspendu : Pizzeria Vesuvio (fiche incomplète)', 'x9', 12], ['Équipe : alex@exemple.test → support', 'e-s', 40], ['Demande d\'inscription : Maison Feuillette', 'x8', 1]].map(([what, ref, n]) => ({at:now - n * 864e5, who:'admin@exemple.test', what, ref})).sort((a, b) => b.at - a.at);
   return d;
 }
 function load() {
   if (NET.on) return; const k = src === 'app' ? 'localdrop.v1' : DK; let s = read(k);
-  if (src === 'ex' && (!s || s.day !== day())) { s = example(); s.day = day(); try { localStorage.setItem(DK, JSON.stringify(s)); } catch (e) {} }
+  if (src === 'ex' && (!s || s.day !== day() || !s.tickets)) { s = example(); s.day = day(); try { localStorage.setItem(DK, JSON.stringify(s)); } catch (e) {} }
   D = {...blank(), ...s};
 }
 function store() { try { localStorage.setItem(src === 'app' ? 'localdrop.v1' : DK, JSON.stringify(D)); } catch (e) { toast('Mémoire du navigateur pleine : ce changement ne sera pas gardé.'); } }
@@ -93,6 +96,7 @@ function local(o) {
     if (r.status === 'pending') { r.status = 'cancelled'; r.cancelledBy = 'admin'; const f = by('offers', r.offerId); if (f) f.qty += r.qty; } };
   const s = by('shops', o.id), u = by('users', o.id), r = by('res', o.id), v = by('reviews', o.id), i = by('issues', o.id), f = by('offers', o.id), why = (o.why || '').trim();
   { const x = /^adm_(shop|boost)/.test(o.o) ? o.id : o.o === 'adm_offer_del' ? f.shopId : /refund|void/.test(o.o) ? r.shopId : o.o === 'adm_issue' ? i.shopId : o.o === 'adm_review' ? v.shopId : ''; if (x && ours(x) || o.o === 'adm_user' && oursU(u)) stop(OURS); }
+  if (/^help_/.test(o.o)) { AIDE.local(D, meU(), o, true); return; }
   switch (o.o) {
     case 'adm_shop': { if (o.status === 'fix' && !why) stop('Explique ce qu\'il faut corriger.'); if (o.status === 'active' && (s.lat === null || s.lat === undefined)) stop('Place d\'abord ce commerce sur la carte.');
       const t = o.status === 'active' ? (/pending|fix/.test(s.status) ? 'validé' : 'réactivé') : {refused:'refusé', fix:'à corriger'}[o.status] || 'suspendu'; s.status = o.status; s.why = o.status === 'active' ? '' : why; if (o.status !== 'active') s.boost = false; log(`Commerce ${t} : ${s.name}${why ? ` (${why})` : ''}`, s.id); msg(s.owner, `${s.name} est ${t}.${why ? ' ' + why : ''}`); break; }
@@ -112,7 +116,7 @@ function local(o) {
 let working = false;
 async function act(op, done) {
   if (working) return false; working = true;
-  try { if (NET.on) await NET.act(op); else { load(); local(op); store(); } toast(done); paint(); return true; }
+  try { if (NET.on) await NET.act(op); else { load(); local(op); store(); } if (done) toast(done); paint(); return true; }
   catch (e) { toast(e.message || 'Action impossible. Réessaie.'); return false; } finally { working = false; }
 }
 
@@ -227,6 +231,7 @@ function todos() {
     i.length && ['disputes:i:' + i.slice().sort((a, b) => a.at - b.at)[0].id, i.length > 1 ? `${i.length} clients demandent un remboursement` : '1 client demande un remboursement', eur(sum(i.map(x => amt(by('res', x.resId) || {pay:{amount:0}})))) + ' en tout', 'Répondre'],
     /* Une seule ligne, avec le total : elle ouvre le mois le plus ancien */
     late.length && ['payouts:' + late.at(-1)[0], nb(sum(late.map(x => x[1].length)), 'virement en retard', 'virements en retard'), `${eur(sum(late.map(x => sum(x[1].map(y => y.net)))))} en tout, ${late.length > 1 ? `sur ${late.length} mois` : `pour ${mName(late[0][0]).toLowerCase()}`}`, 'Verser'],
+    can('help') && teamT().some(waits) && ['help:', nb(teamT().filter(waits).length, 'message à lire', 'messages à lire'), teamT().filter(waits).slice(0, 2).map(t => userN(t.userId)).join(', '), 'Répondre'],
     f.length && ['disputes:v:' + f[0].id, nb(f.length, 'avis signalé', 'avis signalés'), 'Par des commerces', 'Lire'],
     noIb.length && ['shops:' + noIb[0].id, nb(noIb.length, 'commerce sans IBAN', 'commerces sans IBAN'), 'Impossible à payer sans lui', 'Voir', 'wait']].filter(Boolean);
 }
@@ -476,17 +481,37 @@ async function mapD() {
   if (pos) put(pos); if (can('shops') && !$('#xn').disabled) dm.on('click', e => put([e.latlng.lat, e.latlng.lng])); dm.put = p => { put(p); dm.setView(p, 17); };
 }
 
+/* ---------- Assistance ---------- (aide.js, la même discussion que chez le client) */
+const waits = t => t.status !== 'done' && !(t.msgs.at(-1) || {}).team, HQ = ['Je regarde avec le commerce.', 'C\'est remboursé.', 'Tu peux m\'envoyer une photo ?'];
+const HST = {todo:['À répondre', waits], wait:['En attente', t => t.status !== 'done' && !waits(t)], done:['Terminées', t => t.status === 'done']};
+const hDay = t => { const n = Math.floor((new Date(day() + 'T00:00') - new Date(key(new Date(t)) + 'T00:00')) / 864e5); return n < 1 ? 'Aujourd\'hui' : n === 1 ? 'Hier' : new Date(t).toLocaleDateString('fr-FR', {day:'numeric', month:'long'}); }, hHour = t => new Date(t).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+const teamT = () => (D.tickets || []).filter(t => t.userId !== D.session), tName = t => t.title || AIDE.SUBJ[t.subj][0];
+if (window.AIDE) AIDE.start({me:meU, ready:() => true, at:() => ui.sel.help || '', url:() => '#help', go:() => {}, list:() => D.tickets || [], photo:id => (D.photos || {})[id], bookings:() => [], booking:id => { const x = by('res', id); return x && {id, title:x.title, sub:`${shopN(x.shopId)}, ${dfr(x.date)}`}; }, merchant:() => false, time:t => hDay(t) + ', ' + hHour(t), day:hDay, hour:hHour, toast, login:() => {},
+  act:async o => { if (NET.on) return NET.act(o); load(); local(o); store(); if (o.o === 'help_seen') paint(); }, refresh:() => { const dp = $('#dp'); if (dp) dp._h = null; paint(); },
+  zoom:s => { const g = $('#dlg'); g.innerHTML = `<img src="${esc(s)}" alt="Photo jointe"><form method="dialog" style="margin-top:12px;text-align:right"><button class="btn s">Fermer</button></form>`; g.showModal(); },
+  shrink:f => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(f); i.onload = () => { const k = Math.min(1, 900 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .72)); }; i.onerror = no; i.src = u; })});
+function help() {
+  if (!can('help')) return frame(lhead('Assistance'), none('Ton rôle ne permet pas de lire les demandes.'));
+  const F = ui.hf || 'todo', all = teamT().filter(HST[F][1]).sort((a, b) => F === 'todo' ? a.upd - b.upd : b.upd - a.upd), t = teamT().find(x => x.id === ui.sel.help) || (mob() && !ui.det ? null : all[0]), n = k => teamT().filter(HST[k][1]).length;
+  const L = lhead('Assistance') + `<div class="chips">${Object.entries(HST).map(([k, [l]]) => `<button data-hf="${k}" aria-pressed="${F === k}">${l}${k === 'todo' && n(k) ? ` (${n(k)})` : ''}</button>`).join('')}</div>` + (all.map(x => li(x.id, t && t.id === x.id, userN(x.userId), `${tName(x)}, ${hDay(x.upd) === 'Aujourd\'hui' ? hHour(x.upd) : hDay(x.upd).toLowerCase()}`, waits(x) && x.msgs.some(m => !m.team && m.at > (x.tseen || 0)) ? 'Nouveau' : '', 'wait')).join('') || none({todo:'Tout le monde a sa réponse.', wait:'Personne n\'attend.', done:'Rien de terminé pour l\'instant.'}[F]));
+  if (!t) return frame(L, none('Aucune demande à lire.'));
+  if (!ui.sel.help) ui.sel.help = t.id; const r = t.resId && by('res', t.resId), u = by('users', t.userId) || {}, done = t.status === 'done';
+  const sd = `<aside class="hs">${r ? facts('La réservation', [['Code', `<button class="lk" data-open="res" data-id="${esc(r.id)}">${esc(r.code)}</button>`], ['Commerce', esc(shopN(r.shopId))], ['Montant', eur(amt(r))], ['État', st(BST[r.status])], ['Paiement', PST[(r.pay || {}).status] || '–']], can('refund') && !ours(r.shopId) && /captured|authorized/.test((r.pay || {}).status) ? `<p style="margin:14px 0 0"><button class="btn s" data-hrefund="${esc(r.id)}">Rembourser ${eur(amt(r))}</button></p>` : '') : ''}${facts(u.role === 'merchant' ? 'Le commerçant' : 'Le client', [['Prénom', `<button class="lk" data-open="user" data-id="${esc(t.userId)}">${esc(userN(t.userId))}</button>`], ['E-mail', esc(u.email || '–')], ['Réservations', int(ust(t.userId).n)], ['Demandes', int(teamT().filter(x => x.userId === t.userId).length)], ['Problèmes', int(D.issues.filter(i => i.userId === t.userId).length)]])}</aside>`;
+  frame(L, head(esc(userN(t.userId)), `${AIDE.SUBJ[t.subj][0]}${t.title ? ` : ${esc(t.title)}` : ''}`, `<button class="btn s" data-hzdone="${esc(t.id)}" data-on="${done ? 0 : 1}">${done ? 'Rouvrir' : 'Marquer terminée'}</button>`) + `<div class="hh"><section class="hzpanel team">${AIDE.panel(t, true, 'Ta réponse', done ? '' : AIDE.quick(HQ))}</section>${sd}</div>`, t.id);
+  if (!mob() || ui.det) { AIDE.live(true); AIDE.after(true); }
+}
+
 /* ---------- Écran ---------- */
-const NAVN = () => ({shops:D.shops.filter(s => s.status === 'pending').length, disputes:openIssues().length + flagged().length});
+const NAVN = () => ({shops:D.shops.filter(s => s.status === 'pending').length, disputes:openIssues().length + flagged().length, help:can('help') ? teamT().filter(waits).length : 0});
 const BOT = ['dash', 'shops', 'res', 'payouts'];
-function plus() { const n = NAVN(); frame(lhead('Plus') + Object.entries(TABS).filter(([k]) => !BOT.includes(k) && k !== 'plus').map(([k, [l]]) => li('go:' + k + ':', false, l, {users:nb(D.users.filter(u => u.role === 'client').length, 'inscrit', 'inscrits'), offers:nb(D.offers.filter(o => o.date === day() && !o.hist).length, 'offre aujourd\'hui', 'offres aujourd\'hui'), disputes:'Remboursements et avis', zones:'Où démarcher', settings:'Prix, notifications, équipe'}[k], n[k] ? n[k] + ' à traiter' : '', 'bad')).join('') + `<div class="out">${outs()}</div>`, ''); }
+function plus() { const n = NAVN(); frame(lhead('Plus') + Object.entries(TABS).filter(([k]) => !BOT.includes(k) && k !== 'plus').map(([k, [l]]) => li('go:' + k + ':', false, l, {users:nb(D.users.filter(u => u.role === 'client').length, 'inscrit', 'inscrits'), offers:nb(D.offers.filter(o => o.date === day() && !o.hist).length, 'offre aujourd\'hui', 'offres aujourd\'hui'), disputes:'Remboursements et avis', help:'Les messages des clients', zones:'Où démarcher', settings:'Prix, notifications, équipe'}[k], n[k] ? n[k] + ' à traiter' : '', 'bad')).join('') + `<div class="out">${outs()}</div>`, ''); }
 const outs = () => `<a href="site/">Ouvrir le site</a><a href="index.html?app">Ouvrir l'app</a>${NET.on ? '<button data-out>Se déconnecter</button>' : ''}`;
-const VIEW = {dash, payouts:payoutView, zones, disputes, settings, plus, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
+const VIEW = {dash, help, payouts:payoutView, zones, disputes, settings, plus, shops:() => tableView('shops'), users:() => tableView('users'), offers:() => tableView('offers'), res:() => tableView('res')};
 function paint() {
   caches(); const n = NAVN(); if (ui.tab === 'plus' && !mob()) ui.tab = 'dash'; if (!KIND[ui.tab]) ui.open = null;
   const y = $('#side').scrollTop, b = ([k, [l, i]]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}<span>${l}</span>${n[k] ? `<i class="n" aria-label="${n[k]} à traiter">${n[k]}</i>` : ''}</button>`, T0 = Object.entries(TABS);
   if (put($('#side'), `<div class="brand"><img src="img/logo-clair.webp" alt="Hopdurab" width="1000" height="372"></div>${T0.filter(([k]) => k !== 'plus').map(b).join('')}<div class="sp"></div>${outs()}<div id="who">${NET.on ? `${esc(meU().name)}, ${esc((TEAM[team()] || [''])[0]).toLowerCase()}` : 'Mode démo'}<span class="live"></span></div>`)) $('#side').scrollTop = y;
-  const m = BOT.includes(ui.tab) ? ui.tab : 'plus', rest = n.disputes || 0; put($('#bot'), [...BOT, 'plus'].map(k => `<button data-tab="${k}" ${m === k ? 'aria-current="page"' : ''}>${TABS[k][1]}<span>${TABS[k][0]}</span>${k === 'plus' ? rest ? `<i class="n" aria-label="${rest} à traiter">${rest}</i>` : '' : n[k] ? `<i class="n" aria-label="${n[k]} à traiter">${n[k]}</i>` : ''}</button>`).join(''));
+  const m = BOT.includes(ui.tab) ? ui.tab : 'plus', rest = (n.disputes || 0) + (n.help || 0); put($('#bot'), [...BOT, 'plus'].map(k => `<button data-tab="${k}" ${m === k ? 'aria-current="page"' : ''}>${TABS[k][1]}<span>${TABS[k][0]}</span>${k === 'plus' ? rest ? `<i class="n" aria-label="${rest} à traiter">${rest}</i>` : '' : n[k] ? `<i class="n" aria-label="${n[k]} à traiter">${n[k]}</i>` : ''}</button>`).join(''));
   document.title = `${TABS[ui.tab][0]}, Hopdurab Admin`; live();
   put($('#demo'), NET.on ? '' : `<div class="demo"><span>${src === 'ex' ? '<b>Données d\'exemple.</b> Tout est inventé pour te montrer l\'admin.' : '<b>Données de l\'app dans ce navigateur.</b> Ce que tu changes ici change aussi dans l\'app.'}</span><button class="btn s" data-src="${src === 'ex' ? 'app' : 'ex'}">${src === 'ex' ? 'Voir les données de l\'app' : 'Voir les exemples'}</button>${NET.demo ? '<button class="btn s" data-real>Quitter la démo</button>' : ''}</div>`);
   VIEW[ui.tab]();
@@ -522,6 +547,8 @@ document.addEventListener('click', async e => {
   if (d.zoom) { const g = $('#dlg'); g.innerHTML = `<img src="${esc(D.photos[d.zoom])}" alt="Photo envoyée par le client"><form method="dialog" style="margin-top:12px;text-align:right"><button class="btn s">Fermer</button></form>`; return g.showModal(); }
   if (d.per) { ui.per = +d.per; ui.gran = ui.per > 90 ? 'month' : ui.per > 30 ? 'week' : 'day'; return dash(); }
   if (d.met) { ui.metric = d.met; return dash(); } if (d.gran) { ui.gran = d.gran; return dash(); } if ('table' in d) { ui.table = !ui.table; return dash(); }
+  if (d.hf) { ui.hf = d.hf; ui.sel.help = null; ui.det = false; return help(); }
+  if (d.hrefund) { const q = by('res', d.hrefund), p = q.status === 'pending', w = await ask(p ? 'Annuler cette réservation ?' : 'Rembourser ce client ?', `${eur(amt(q))} pour la réservation ${q.code}. Le paiement est simulé. Cette action ne s'annule pas.`, {ok:p ? 'Annuler la réservation' : 'Rembourser'}); if (w !== null) act({o:p ? 'adm_void' : 'adm_refund', id:q.id}, 'C\'est fait, le client est prévenu.'); return; }
   if (d.dsp) { ui.dsp = d.dsp; ui.sel.disputes = null; ui.det = false; return disputes(); }
   if (d.page) { tst(ui.tab).page += +d.page; tableView(ui.tab); $('#lp').scrollTop = 0; return scrollTo(0, 0); }
   if ('backup' in d) return backup(b);

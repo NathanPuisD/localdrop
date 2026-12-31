@@ -467,4 +467,27 @@ do $$ declare a uuid := '00000000-0000-0000-0000-0000000000d3'; c uuid := '00000
   perform set_config('t.sid', s2::text, false); begin perform public.vd_pull(); assert false, 'un appareil déconnecté lit encore'; exception when sqlstate 'PT401' then null; end; perform set_config('t.sid', '', false); assert exists (select 1 from auth.sessions where id = s1), 'a fermé les autres';
   perform set_config('t.uid', '', false); begin perform public.vd_session_out(s1); assert false, 'un inconnu ferme'; exception when raise_exception then null; end;
 end $$;
+-- 0.9.4 : l'assistance
+do $$ declare c uuid := '00000000-0000-0000-0000-0000000000d3'; m uuid := '00000000-0000-0000-0000-0000000000d2'; a uuid := '00000000-0000-0000-0000-0000000000d1'; r jsonb; v jsonb; tm text; ph text := 'data:image/png;base64,iVBORw0KGgo='; k int; begin
+  perform set_config('t.sid', '', false); select team into tm from vd.users where id = a; update vd.users set role = 'admin', team = 'support', status = 'active' where id = a; update vd.users set status = 'active' where id in (c, m); delete from vd.messages; delete from vd.tickets;
+  perform set_config('t.uid', c::text, false);
+  r := pg_temp.fait('{"o":"help_new","id":"aide0001","p":{"subj":"resa","text":""}}'); assert r #>> '{0,msg}' = 'Écris ton message.', r::text; r := pg_temp.fait('{"o":"help_new","id":"aide0001","p":{"subj":"pirate","text":"Bonjour"}}'); assert jsonb_array_length(r) = 1, 'sujet inventé';
+  r := pg_temp.fait(jsonb_build_object('o', 'help_new', 'id', 'aide0001', 'p', jsonb_build_object('subj', 'resa', 'text', 'Il manque un croissant', 'photo', 'phaide01'), 'photo', ph)); assert r = '[]', r::text; r := pg_temp.fait('{"o":"help_new","id":"aide0001","p":{"subj":"resa","text":"Encore"}}'); assert r = '[]' and (select count(*) from vd.tickets) = 1, 'demande en double';
+  assert (select count(*) from vd.messages where user_id = a and txt like 'Assistance : % vient d''écrire.') = 1, 'équipe pas prévenue';
+  v := public.vd_pull(); assert jsonb_array_length(v -> 'tickets') = 1 and v #>> '{tickets,0,msgs,0,txt}' = 'Il manque un croissant' and public.vd_photos('["phaide01"]') ? 'phaide01', 'demande invisible';
+  -- Un autre client ne voit rien et n'écrit pas dedans
+  perform set_config('t.uid', m::text, false); v := public.vd_pull(); assert v -> 'tickets' = '[]' and public.vd_photos('["phaide01"]') = '{}', 'fuite chez un autre';
+  r := pg_temp.fait('{"o":"help_msg","id":"aide0001","text":"Coucou"}'); assert r #>> '{0,msg}' = 'Demande introuvable.', r::text; r := pg_temp.fait('{"o":"help_done","id":"aide0001","on":true}'); assert jsonb_array_length(r) = 1, 'un inconnu ferme la demande';
+  -- L'équipe répond : une seule notification tant que le client n'a pas lu, puis le client rouvre
+  perform set_config('t.uid', a::text, false); r := pg_temp.fait('{"o":"help_msg","id":"aide0001","text":"On regarde."}'); assert r = '[]', r::text; r := pg_temp.fait('{"o":"help_msg","id":"aide0001","text":"C''est remboursé."}'); assert r = '[]' and (select count(*) from vd.messages where user_id = c) = 1, 'deux notifications de suite';
+  assert public.vd_photos('["phaide01"]') ? 'phaide01', 'photo cachée à l''équipe'; r := pg_temp.fait('{"o":"help_done","id":"aide0001","on":true}'); assert r = '[]' and (select status = 'done' and (msgs -> 1 ->> 'team')::boolean and not (msgs -> 0 ->> 'team')::boolean from vd.tickets), 'pas terminée';
+  perform set_config('t.uid', c::text, false); r := pg_temp.fait('{"o":"help_seen","id":"aide0001"}'); r := pg_temp.fait('{"o":"help_msg","id":"aide0001","text":"Merci"}'); assert r = '[]' and (select status = 'open' and jsonb_array_length(msgs) = 4 and seen >= tseen from vd.tickets), 'pas rouverte : ' || r::text;
+  -- L'équipe en lecture seule n'y a pas accès
+  update vd.users set team = 'reader' where id = a; perform set_config('t.uid', a::text, false); v := public.vd_pull(); assert v -> 'tickets' = '[]' and public.vd_photos('["phaide01"]') = '{}', 'lecture seule trop large'; r := pg_temp.fait('{"o":"help_msg","id":"aide0001","text":"x"}'); assert jsonb_array_length(r) = 1, 'lecture seule écrit';
+  -- L'ancien formulaire ouvre une demande, cinq par jour au plus
+  perform set_config('t.uid', c::text, false); r := pg_temp.fait('{"o":"contact","p":{"text":"Mon compte : je ne trouve plus mes reçus"}}'); assert r = '[]' and exists (select 1 from vd.tickets where subj = 'compte' and msgs -> 0 ->> 'txt' = 'je ne trouve plus mes reçus'), 'ancien formulaire ' || r::text;
+  for k in 3..5 loop r := pg_temp.fait(jsonb_build_object('o', 'help_new', 'id', 'aide000' || k, 'p', '{"text":"Bonjour"}'::jsonb)); assert r = '[]', r::text; end loop; r := pg_temp.fait('{"o":"help_new","id":"aide0009","p":{"text":"Bonjour"}}'); assert r #>> '{0,msg}' like 'Tu as déjà ouvert 5%', r::text;
+  v := vd.save_all(); assert jsonb_array_length(v -> 'tables' -> 'tickets') = 5, 'pas sauvegardé'; delete from vd.tickets where id = 'aide0001'; perform vd.restore(v); assert exists (select 1 from vd.tickets where id = 'aide0001'), 'pas remis en place';
+  update vd.users set team = tm where id = a; delete from vd.tickets;
+end $$;
 select 'BASE OK';

@@ -3,7 +3,7 @@ body[data-k=mk]{color-scheme:dark;--bg:#102c23;--surf:#163c31;--fld:#163c31;--in
 body[data-k=mk]>footer,body[data-k=prem]>footer,.emb :is(.top,footer,#tabs){display:none!important}
 /* Le menu du site reste en haut (et en bas sur téléphone) : on change d'onglet sans quitter la page */
 :root{--th:88px}.emb{--th:0px}[data-k=mk]>.top{background:var(--si);border-bottom:1px solid var(--sep)}[data-k=mk]>.top>.wrap{max-width:none}
-.adm{height:calc(100dvh - var(--th))}.adm iframe{display:block;width:100%;height:100%;border:0;background:#102c23}.kpl{display:none!important}
+.adm{height:calc(100dvh - var(--th))}.adm iframe{display:block;width:100%;height:100%;border:0;background:light-dark(#fff8ea,#102c23)}.kpl{display:none!important}
 .prem .pmt .brand{display:none}.emb .prem .pmt .brand{display:flex}
 .only-m{display:none!important}
 [data-k=mk] h1,[data-k=mk] h2,[data-k=mk] h3,[data-k=mk] .num,[data-k=mk] .kf b{font-family:var(--f);font-weight:800;letter-spacing:-.02em}
@@ -71,7 +71,7 @@ body[data-k=prem] #main{display:flex;flex-direction:column;flex:1}.prem[data-c="
 [data-k=mk] .desk{display:block}
 [data-k=mk] .desk>aside{flex-direction:row;top:var(--th);z-index:20;height:auto;padding:8px 12px;gap:6px;overflow:auto hidden;scrollbar-width:none;border-bottom:1px solid var(--sep)}[data-k=mk] .desk>aside::-webkit-scrollbar{display:none}[data-k=mk] .desk>aside>:is(.kz,.b,.ln,a,small){display:none}
 [data-k=mk] .desk>aside>button:not(.b,.kz,.ln){width:auto;white-space:nowrap;border-radius:23px;padding:0 16px;gap:8px;background:var(--surf);color:var(--ink)}[data-k=mk] .desk>aside>button[aria-pressed=true]:not(.b){background:#e56736;color:#10291f}[data-k=mk] .desk>aside>.kpl{display:flex!important}
-[data-k=mk] .adm{height:calc(100dvh - var(--th) - 78px - env(safe-area-inset-bottom,0px))}body[data-k=mk]:has(.adm){overflow:hidden;padding-bottom:0}.emb body{padding-bottom:0}
+.adm{height:calc(100dvh - var(--th) - 78px - env(safe-area-inset-bottom,0px))}body:has(.adm){overflow:hidden;padding-bottom:0}.emb body{padding-bottom:0}
 body[data-k=prem] .pmd{bottom:calc(66px + env(safe-area-inset-bottom,0px))}.emb body[data-k=prem] .pmd{bottom:0}[data-k=mk] .desk>.pln{padding:0 16px 100px}[data-k=mk] .pln>.kmt{padding-inline:0}[data-k=mk] .pln>h1{margin-block:18px 14px}[data-k=mk] h1{font-size:28px}
 .ld{display:block;min-height:0;padding-bottom:100px}[data-k=mk] .lp{background:none;border:0;padding:16px}[data-k=mk] .dp{display:none;padding:14px 16px;gap:18px}.ld.det>.lp{display:none}[data-k=mk] .ld.det>.dp{display:flex}.li{background:var(--surf);margin-bottom:6px}.li.li0{background:none}
 .spl:has(.ld.det) .kmt{display:none!important}.frmk>.lp{display:none}[data-k=mk] .frmk>.dp{display:flex}

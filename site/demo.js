@@ -5,7 +5,7 @@ function demoData() {
   let x = 20261219; const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648, pick = a => a[Math.floor(rnd() * a.length)];
   const now = Date.now(), p2 = n => String(n).padStart(2, '0'), dt = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; }, day = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
   const cur = new Date().getHours() * 60 + new Date().getMinutes(), hm = m => { m = Math.max(0, Math.min(1439, Math.round(m / 5) * 5)); return p2(Math.floor(m / 60)) + ':' + p2(m % 60); };
-  const D = {shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], photos:{}, log:[], weekly:[], abos:[], losses:[], fid:[], settings:{commission:.2, boostPrice:4.99, maxBoost:3, proPrice:14.99, comCmd:.2}, session:null};
+  const D = {shops:[], offers:[], res:[], reviews:[], issues:[], tickets:[], scheds:[], users:[], photos:{}, log:[], weekly:[], abos:[], losses:[], fid:[], settings:{commission:.2, boostPrice:4.99, maxBoost:3, proPrice:14.99, comCmd:.2}, session:null};
   [['s1', 'Boulangerie du Marché', 'boul', '12 place du Marché', 48.8571, 2.3561], ['s2', 'Pizza Nonna', 'pizza', '4 rue des Lilas', 48.8592, 2.3489], ['s3', 'Le Panier Frais', 'fruit', '27 avenue Jean-Jaurès', 48.8541, 2.3472],
     ['s4', 'Chez Sam Traiteur', 'trait', '8 rue de la Gare', 48.8524, 2.3588], ['s5', 'Douceurs & Co', 'patis', '3 rue Victor-Hugo', 48.8609, 2.3577], ['s6', 'Fournil des Lilas', 'boul', '31 rue des Lilas', 48.8618, 2.3421]].forEach(([id, name, cat, addr, lat, lng], i) => D.shops.push({id, name, cat, addr, lat, lng, fixed:true, win:60, note:id === 's1' ? 'Entrée par la place, sonne si le rideau est à moitié baissé.' : '', vac:null, close1:null,
     hours:[0, 1, 2, 3, 4, 5, 6].map(d => d ? ['07:30', '20:00'] : i % 2 ? null : ['08:00', '13:00']), boost:i === 1, boostUntil:null, status:'active', created:now - (90 - i) * 864e5, owner:id === 's1' ? 'd-pro' : 'd-x', siret:'12345678900012', ibanEnd:'0012'}));
@@ -54,6 +54,7 @@ function demoData() {
   [['s5', [['Box 4 pâtisseries', 6, 4, O[5][9]], ['Tarte aux pommes, 6 parts', 8, 6, O[5][9]]]], ['s4', [['2 parts de lasagnes', 5.5, 2, O[4][9]], ['Salade composée', 2.9, 5, O[6][9]]]], ['s3', [['Panier fruits et légumes 3 kg', 3.9, 6, O[3][9]]]], ['s2', [['Pizza margherita entière', 5, 0, O[2][9]]]]].forEach(([id, l]) => { D.shops.find(x => x.id === id).often0 = l; });
   Object.assign(s1, {privSet:0, fanDays:[118, 131, 146, 158, 176, 199, 221].map((n, i) => [day(dt(-7 * (7 - i))), n])});
   [1, 2, 3, 4].forEach(k => [['Brioche à partager', 5.5, 2.5, 3], ['3 pains aux céréales', 6, 2.8, 4]].forEach(([title, old, price, q], i) => { if (i && k === 2) return; D.offers.push({id:`hp${k}-${i}`, shopId:'s1', cat:'boul', title, desc:'', old, price, qty:1, qty0:q, tags:['vege'], allerg:['gluten', 'lait', 'oeuf'], fresh:{k:'sans'}, photo:null, date:day(dt(-7 * k)), from:'18:00', to:'23:55', created:dt(-7 * k).getTime()}); }));
+  D.tickets.push(AIDE.sample('d-cli', 'Camille', D.res.filter(r => r.userId === 'd-cli' && r.status === 'done').at(-1)));
   demoSum(D); return D;
 }
 /* Ce que la base calcule elle-même : points de fidélité et paniers de la semaine proposés */
@@ -78,6 +79,7 @@ function demoAct(D, op) {
   const p2 = v => String(v).padStart(2, '0'), d = new Date(), today = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
   const add = (id, q, sh) => { const t = sh.tpl || sh; D.offers.push({desc:'', tags:[], allerg:[], photo:null, ...t, fresh:VDFRAIS.settle(t.fresh, today) || {}, id, shopId:sh.shopId, qty0:t.qty, date:today, created:n}); if (op.photo && t.photo) D.photos[t.photo] = op.photo;
     const o = D.offers.at(-1), s = by('shops', o.shopId), mn = +o.to.slice(0, 2) * 60 + +o.to.slice(3) - d.getHours() * 60 - d.getMinutes(); if (s.privSet && s.followers && mn > s.privSet + 30) o.openAt = n + s.privSet * 6e4; D.users.filter(x => (x.alerts || []).some(w => w === s.id || w === SUIVI.key(s.id, o.title) || aread(w) && wants(aread(w), o, s))).forEach(x => x.inbox.unshift({id:'n' + n + x.id, at:n, txt:`${s.name} vient de publier : ${o.title}${o.openAt ? `, ${s.privSet} minutes avant les autres` : ''}`, read:false})); };
+  if (/^help_/.test(op.o)) return AIDE.local(D, u, op, false);
   ({
     me: () => Object.assign(u, p), contact: () => {}, read: () => u.inbox.forEach(m => { m.read = true; }),
     book: () => { const j = joinable(D.res, u.id, op.lines.map(l => by('offers', l.offer)).filter(Boolean)); if (j) { j.grp = j.grp || j.id; op.grp = j.grp; op.code = j.code; op.from = j.from; op.to = j.to; } op.lines.forEach(l => { const o = by('offers', l.offer); if (o && o.openAt > n && !(u.alerts || []).includes(o.shopId)) no('Ce panier est réservé aux abonnés pour l\'instant.'); if (!o || o.qty < l.qty || (o.kind === 'cmd' ? !before21(o.date) : o.to <= hm)) no('Cette offre n\'est plus disponible.'); o.qty -= l.qty;
