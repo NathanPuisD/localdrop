@@ -196,6 +196,17 @@ alter table vd.settings add column if not exists saved_at bigint;
 create table if not exists vd.saves (day text primary key, at bigint not null, data jsonb not null);
 alter table vd.saves enable row level security;
 revoke all on vd.saves from public, anon, authenticated;
+-- 0.9.4 : l'assistance. Une demande = une discussion, avec la réservation jointe. seen : lu par le client, tseen : lu par l'équipe.
+create table if not exists vd.tickets (
+  id text primary key, user_id uuid not null references vd.users (id) on delete cascade,
+  subj text not null check (subj in ('resa', 'paie', 'compte', 'commerce', 'autre')), res_id text, title text not null default '',
+  status text not null default 'open' check (status in ('open', 'done')), msgs jsonb not null default '[]',
+  seen bigint not null default 0, tseen bigint not null default 0, created bigint not null, upd bigint not null
+);
+alter table vd.photos drop constraint if exists photos_kind_check; alter table vd.photos add constraint photos_kind_check check (kind in ('offer', 'issue', 'help'));
+create index if not exists tickets_user on vd.tickets (user_id, upd desc);
+alter table vd.tickets enable row level security;
+revoke all on vd.tickets from public, anon, authenticated;
 -- 7.0 : employés invités par e-mail, avec des accès réglables et dans plusieurs commerces ; avis du commerce sur un remboursement
 do $x$ begin if (select count(*) from information_schema.key_column_usage where table_schema = 'vd' and table_name = 'staff' and constraint_name = 'staff_pkey') = 1 then
   alter table vd.staff drop constraint staff_pkey; alter table vd.staff add primary key (user_id, shop_id); end if; end $x$;
@@ -273,8 +284,8 @@ begin if vd.inshop(u.id, sid) then raise exception 'Tu fais partie de ce commerc
 create or replace function vd.can(u vd.users, what text) returns boolean language sql stable as $$
   select coalesce(u.role = 'admin' and u.status = 'active' and vd.sure() and case u.team
     when 'owner' then true
-    when 'manager' then what in ('read', 'shops', 'users', 'refund', 'reviews', 'message')
-    when 'support' then what in ('read', 'refund', 'reviews')
+    when 'manager' then what in ('read', 'shops', 'users', 'refund', 'reviews', 'message', 'help')
+    when 'support' then what in ('read', 'refund', 'reviews', 'help')
     when 'reader' then what = 'read' end, false) $$;
 
 -- Le compte de la personne connectée, créé à sa première visite
@@ -522,7 +533,7 @@ create or replace function vd.to_prop() returns setof vd.shops language sql stab
 create or replace function vd.save_all() returns jsonb language plpgsql as $$
 declare r jsonb := '{}'; t text; l jsonb;
 begin
-  foreach t in array array['settings', 'users', 'accords', 'shops', 'fan_days', 'offers', 'bookings', 'reviews', 'issues', 'scheds', 'staff', 'losses', 'gifts', 'abos', 'waits', 'payouts', 'messages', 'log'] loop
+  foreach t in array array['settings', 'users', 'accords', 'shops', 'fan_days', 'offers', 'bookings', 'tickets', 'reviews', 'issues', 'scheds', 'staff', 'losses', 'gifts', 'abos', 'waits', 'payouts', 'messages', 'log'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(ligne) - ''pdf''), ''[]''::jsonb) from vd.%I ligne', t) into l; r := r || jsonb_build_object(t, l);
   end loop;
   return jsonb_build_object('hopdurab', 5, 'at', vd.ms(), 'tables', r);
@@ -539,13 +550,13 @@ begin
   end loop;
   j := txt::jsonb; select coalesce(array_agg(id::text), '{}') into ids from auth.users;
   foreach t in array array['bookings', 'shops', 'messages'] loop execute format('alter table vd.%I disable trigger user', t); end loop; -- aucun e-mail pendant la remise en place
-  foreach t in array array['users', 'accords', 'shops', 'fan_days', 'offers', 'bookings', 'reviews', 'issues', 'scheds', 'staff', 'losses', 'gifts', 'abos', 'waits', 'payouts', 'messages', 'log'] loop
+  foreach t in array array['users', 'accords', 'shops', 'fan_days', 'offers', 'bookings', 'tickets', 'reviews', 'issues', 'scheds', 'staff', 'losses', 'gifts', 'abos', 'waits', 'payouts', 'messages', 'log'] loop
     select coalesce(jsonb_agg(case
         when t = 'users' and not coalesce(v ->> 'ref_by' = any (ids), false) then v || '{"ref_by":null}'
         when t in ('shops', 'payouts') and not coalesce(v ->> 'owner' = any (ids), false) then v || '{"owner":null}'
         when t in ('bookings', 'reviews', 'issues') and not coalesce(v ->> 'user_id' = any (ids), false) then v || '{"user_id":null}' else v end), '[]'::jsonb) into l
       from jsonb_array_elements(coalesce(j -> t, '[]'::jsonb)) v
-      where case when t = 'users' then v ->> 'id' = any (ids) when t in ('accords', 'staff', 'gifts', 'abos', 'waits', 'messages') then v ->> 'user_id' = any (ids) else true end;
+      where case when t = 'users' then v ->> 'id' = any (ids) when t in ('accords', 'tickets', 'staff', 'gifts', 'abos', 'waits', 'messages') then v ->> 'user_id' = any (ids) else true end;
     if t = 'log' then l := (select coalesce(jsonb_agg(v), '[]'::jsonb) from jsonb_array_elements(l) v where not exists (select 1 from vd.log g where g.at = (v ->> 'at')::bigint and g.what = v ->> 'what')); end if;
     execute format('insert into vd.%I overriding system value select * from jsonb_populate_recordset(null::vd.%I, $1) on conflict do nothing', t, t) using l;
     get diagnostics n = row_count; tot := tot + n;
@@ -641,7 +652,9 @@ begin
       and not exists (select 1 from vd.offers o where o.photo = p.id and o.day >= z)
       and not exists (select 1 from vd.scheds pl where pl.tpl ->> 'photo' = p.id)
       and not exists (select 1 from vd.shops sx where sx.x -> 'photos' ? p.id)
-      and not exists (select 1 from vd.issues i where i.photo = p.id and i.status = 'open');
+      and not exists (select 1 from vd.issues i where i.photo = p.id and i.status = 'open')
+      and not (p.kind = 'help' and exists (select 1 from vd.tickets y where y.msgs @> jsonb_build_array(jsonb_build_object('photo', p.id))));
+    delete from vd.tickets where status = 'done' and upd < n - 365 * 86400000::bigint;
   end if;
 end $$;
 
@@ -679,7 +692,7 @@ declare
   k text := o ->> 'o'; i text := o ->> 'id'; p jsonb := coalesce(o -> 'p', '{}'::jsonb);
   d text := vd.today(); h text := vd.hm(); n bigint := vd.ms();
   s vd.shops; f vd.offers; b vd.bookings; j vd.bookings; g text := case when o ->> 'grp' is not null then vd.ident(o ->> 'grp') end; v vd.reviews; x vd.users; l jsonb; c text; q int; t text; hit int := 0;
-  st vd.settings; a vd.abos; dd text; hit_new boolean; np numeric;
+  st vd.settings; a vd.abos; dd text; hit_new boolean; np numeric; tk vd.tickets; adm boolean;
 begin
   select * into st from vd.settings;
 
@@ -695,13 +708,41 @@ begin
       g = case when p ? 'g' and jsonb_typeof(p -> 'g') = 'object' and length((p -> 'g')::text) < 500 then p -> 'g' else users.g end
     where id = u.id; return;
   elsif k = 'read' then update vd.messages set read = true where user_id = u.id and not read; return;
-  -- Formulaire de contact du site : l'équipe le lit dans le journal et dans ses messages, puis répond avec « Écrire »
-  elsif k = 'contact' then
-    t := vd.txt(p, 'text', 900);
-    if length(t) < 5 then raise exception 'Écris ton message.'; end if;
-    if (select count(*) from vd.log where who = u.email and what like 'Contact : %' and at > n - 86400000) >= 5 then raise exception 'Tu as déjà envoyé 5 messages aujourd''hui. Réessaie demain.'; end if;
-    perform vd.say(u, 'Contact : ' || t, u.id::text);
-    for x in select * from vd.users where role = 'admin' and status = 'active' and team in ('owner', 'manager', 'support') loop perform vd.notify(x.id, 'Message de ' || u.name || ' (' || u.email || ') : ' || left(t, 300)); end loop; return;
+  -- 0.9.4 : l'assistance. « contact » est l'ancien formulaire : il ouvre aussi une demande.
+  elsif k in ('help_new', 'contact') then
+    t := vd.txt(p, 'text', 1000); c := coalesce(p ->> 'subj', 'autre');
+    if k = 'contact' then
+      i := 'c' || lower(vd.newcode(12)); c := case split_part(t, ' : ', 1) when 'Une réservation' then 'resa' when 'Mon compte' then 'compte' when 'Mon commerce' then 'commerce' else 'autre' end;
+      t := btrim(regexp_replace(t, '^(Une réservation|Mon compte|Mon commerce|Autre chose) : ', ''));
+    end if;
+    if exists (select 1 from vd.tickets where id = i) then return; end if;
+    if length(t) < 2 and p ->> 'photo' is null then raise exception 'Écris ton message.'; end if;
+    if c not in ('resa', 'paie', 'compte', 'commerce', 'autre') then raise exception 'Choisis un sujet.'; end if;
+    if (select count(*) from vd.tickets where user_id = u.id and created > n - 86400000) >= 5 then raise exception 'Tu as déjà ouvert 5 demandes aujourd''hui. Réessaie demain.'; end if;
+    select * into b from vd.bookings where id = p ->> 'res' and user_id = u.id;
+    insert into vd.tickets (id, user_id, subj, res_id, title, msgs, seen, created, upd) values (vd.ident(i), u.id, c, b.id, coalesce(b.title, ''),
+      jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('team', false, 'who', vd.first(u.name), 'txt', t, 'photo', vd.photo(u, p ->> 'photo', o ->> 'photo', 'help', null), 'at', n))), n, n, n);
+    perform vd.say(u, 'Assistance : nouvelle demande', i);
+    perform vd.notify(z.id, 'Assistance : ' || vd.first(u.name) || ' vient d''écrire.') from vd.users z where z.role = 'admin' and z.status = 'active' and z.team in ('owner', 'manager', 'support') and z.id <> u.id; return;
+  elsif k in ('help_msg', 'help_done', 'help_seen') then
+    select * into tk from vd.tickets where id = i for update;
+    adm := tk.user_id is distinct from u.id and vd.can(u, 'help');
+    if tk.id is null or not (adm or tk.user_id = u.id) then raise exception 'Demande introuvable.'; end if;
+    if k = 'help_seen' then update vd.tickets set seen = case when adm then seen else n end, tseen = case when adm then n else tseen end where id = i; return; end if;
+    if k = 'help_done' then
+      update vd.tickets set status = case when (o ->> 'on')::boolean then 'done' else 'open' end, upd = n where id = i;
+      if adm then perform vd.say(u, 'Assistance : demande ' || case when (o ->> 'on')::boolean then 'terminée' else 'rouverte' end, i); end if; return;
+    end if;
+    t := vd.txt(o, 'text', 1000);
+    if length(t) < 1 and o ->> 'pid' is null then raise exception 'Écris ton message.'; end if;
+    if jsonb_array_length(tk.msgs) >= 200 or (not adm and (select count(*) from jsonb_array_elements(tk.msgs) m where not (m ->> 'team')::boolean and (m ->> 'at')::bigint > n - 3600000) >= 30) then raise exception 'Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.'; end if;
+    -- Une seule notification tant que l'autre n'a pas lu
+    hit_new := (tk.msgs -> -1 ->> 'team')::boolean is distinct from adm or (tk.msgs -> -1 ->> 'at')::bigint <= case when adm then tk.seen else tk.tseen end;
+    update vd.tickets set status = 'open', upd = n, seen = case when adm then seen else n end, tseen = case when adm then n else tseen end,
+      msgs = msgs || jsonb_strip_nulls(jsonb_build_object('team', adm, 'who', vd.first(u.name), 'txt', t, 'photo', vd.photo(u, o ->> 'pid', o ->> 'photo', 'help', null), 'at', n)) where id = i;
+    if adm then perform vd.say(u, 'Assistance : réponse envoyée', i); if hit_new then perform vd.notify(tk.user_id, 'L''équipe Hopdurab a répondu à ta demande.'); end if;
+    elsif hit_new then perform vd.notify(z.id, 'Assistance : ' || vd.first(u.name) || ' vient d''écrire.') from vd.users z where z.role = 'admin' and z.status = 'active' and z.team in ('owner', 'manager', 'support') and z.id <> u.id; end if;
+    return;
   elsif k = 'ref' then
     select * into x from vd.users where code = upper(btrim(coalesce(o ->> 'code', '')));
     if not found then raise exception 'Code de parrainage introuvable.'; end if;
@@ -1228,6 +1269,8 @@ begin
     from vd.reviews v join vd.shops s on s.id = v.shop_id where adm or v.user_id = u.id or s.id = any (mine || tv) or (s.status = 'active' and not v.hidden) order by v.at desc limit 3000) q));
   r := r || jsonb_build_object('issues', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'resId', i.res_id, 'shopId', i.shop_id, 'userId', i.user_id, 'reason', i.reason, 'text', i.txt, 'photo', i.photo, 'at', i.at,
         'status', i.status, 'answer', i.answer, 'closedBy', i.closed_by, 'closedAt', i.closed_at) || case when adm or i.shop_id = any (mine || tv) then jsonb_build_object('say', i.say, 'sayText', i.say_txt, 'sayAt', i.say_at, 'sayBy', i.say_by) else '{}'::jsonb end order by i.at), '[]'::jsonb) from vd.issues i where adm or i.user_id = u.id or i.shop_id = any (mine || tv)));
+  r := r || jsonb_build_object('tickets', (select coalesce(jsonb_agg(j order by j -> 'upd' desc), '[]'::jsonb) from (select jsonb_build_object('id', y.id, 'userId', y.user_id, 'subj', y.subj, 'resId', y.res_id, 'title', y.title, 'status', y.status, 'msgs', y.msgs,
+        'seen', y.seen, 'tseen', y.tseen, 'created', y.created, 'upd', y.upd) j from vd.tickets y where y.user_id = u.id or vd.can(u, 'help') order by y.upd desc limit 300) q));
   r := r || jsonb_build_object('scheds', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'tpl', c.tpl, 'days', c.days, 'at', c.at, 'on', c.active, 'last', c.last)), '[]'::jsonb) from vd.scheds c where c.shop_id = any (mine || tp)));
   r := r || jsonb_build_object('weekly', vd.weekly(),
     'abos', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'shopId', a.shop_id, 'sched', a.sched_id, 'dow', a.dow, 'title', a.title, 'price', a.price, 'left', a.left_n, 'paid', a.paid_n, 'renew', a.renew, 'userId', a.user_id, 'created', a.created) order by a.created), '[]'::jsonb) from vd.abos a where a.user_id = u.id or a.shop_id = any (mine)),
@@ -1281,7 +1324,7 @@ begin
   if u.status = 'suspended' then return '{}'::jsonb; end if;
   return (select coalesce(jsonb_object_agg(q.id, q.data), '{}'::jsonb) from (select p.id, p.data from vd.photos p
     where p.id in (select jsonb_array_elements_text(vd.words(ids, 20)))
-      and (p.kind = 'offer' or p.user_id = u.id or vd.can(u, 'read') or exists (select 1 from vd.shops s where s.id = p.shop_id and vd.allow(u, s.id, 'avis')))) q);
+      and (p.kind = 'offer' or p.user_id = u.id or vd.can(u, case when p.kind = 'help' then 'help' else 'read' end) or exists (select 1 from vd.shops s where s.id = p.shop_id and vd.allow(u, s.id, 'avis')))) q);
 end $$;
 
 -- Droit à l'effacement : supprime le compte, rend l'argent bloqué, garde les ventes sans nom
@@ -1298,7 +1341,7 @@ begin
   for a in select * from vd.abos where shop_id in (select id from vd.shops where owner = u.id) loop perform vd.abo_end(a, 'Ton panier de la semaine s''arrête.'); end loop;
   update vd.reviews set name = 'Ancien client' where user_id = u.id;
   update vd.shops set status = 'suspended', boost = false, iban_end = '' where owner = u.id;
-  delete from vd.photos where user_id = u.id and kind = 'issue';
+  delete from vd.photos where user_id = u.id and kind in ('issue', 'help');
   update vd.log set who = 'compte supprimé' where who = u.email;
   update vd.log set what = replace(what, u.email, 'compte supprimé') where u.email <> '' and what like '%' || u.email || '%';
   insert into vd.log (at, who, what) values (vd.ms(), 'compte supprimé', 'Compte supprimé par son titulaire');

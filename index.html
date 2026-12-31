@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
 <link rel="stylesheet" href="carotte.css">
 <link rel="stylesheet" href="suivi.css">
+<link rel="stylesheet" href="aide.css">
 <link rel="stylesheet" href="fidele.css">
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="entree.css">
@@ -668,7 +669,7 @@ nav button[aria-current=page]{background:var(--acc);color:var(--acc-ink);font-si
 nav svg{width:25px;height:25px;flex:none}
 nav .badge{top:5px;left:auto;inset-inline-end:8px;background:var(--acc);color:var(--acc-ink)}nav [aria-current] .badge{position:static;background:var(--acc-ink);color:var(--acc)}
 }
-@media(min-width:1000px){.viewseg{grid-column:1}#v-client>.z:first-child,#ptr,#feat{order:0}#listView{display:block}#mapView{grid-row:1/span 3;order:0}#feat h2:last-child{display:none}header{padding-top:30px}nav{background:var(--bg);border:0;border-inline-end:1px solid var(--sep);padding:26px 14px}nav button{border-radius:16px;min-height:50px;font-size:16px;font-weight:600}#v-suivi{padding-top:26px}nav button[aria-current=page]{background:var(--pri);color:var(--pri-ink)}body[data-page=client] #hsub{max-width:none}.sheet{border-radius:36px}.fcard{flex-basis:250px}.fph{height:250px}main{padding-bottom:60px}}
+@media(min-width:1000px){.viewseg{grid-column:1}#v-client>.z:first-child,#ptr,#feat{order:0}#listView{display:block}#mapView{grid-row:1/span 3;order:0}#feat h2:last-child{display:none}header{padding-top:30px}nav{background:var(--bg);border:0;border-inline-end:1px solid var(--sep);padding:26px 14px}nav button{border-radius:16px;min-height:50px;font-size:16px;font-weight:600}#v-suivi{padding-top:26px}#v-me:has(#aidePage:not([hidden])){max-width:none}nav button[aria-current=page]{background:var(--pri);color:var(--pri-ink)}body[data-page=client] #hsub{max-width:none}.sheet{border-radius:36px}.fcard{flex-basis:250px}.fph{height:250px}main{padding-bottom:60px}}
 /* Arabe : lecture de droite à gauche */
 [dir=rtl] .flip{transform:scaleX(-1)}
 [dir=rtl] .hbtns{right:auto;left:16px}
@@ -738,7 +739,7 @@ nav button,nav button[aria-current=page]{flex:1 1 auto;min-width:0;flex-directio
 nav .badge,nav [aria-current] .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 7px);inset-inline-end:auto}
 .gobar,.fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}
 .mapb{border:0;border-radius:99px;min-height:46px;padding:0 20px;background:var(--surf);color:var(--ink);font-weight:700;font-size:16px}
-.mrow{justify-content:space-between!important;min-height:58px!important;text-decoration:none;color:inherit;gap:12px}.mrow span{flex:1;text-align:start}.mrow b{font-weight:700}
+.mrow{justify-content:space-between!important;min-height:58px!important;text-decoration:none;color:inherit;gap:12px}.mrow span{flex:1;text-align:start}.mrow b{font-weight:700;background:var(--acc);color:#10291f;border-radius:99px;min-width:26px;padding:2px 8px;font-size:14px;text-align:center}
 .pcard.slim{display:flex;align-items:center;gap:16px;padding:20px;margin-bottom:14px}.pcard.slim .avatar{margin:0}
 .fold{background:var(--surf);border-radius:24px;margin-top:10px;padding:0 18px}.fold summary{min-height:58px;display:flex;align-items:center;font-weight:600;font-size:17px;cursor:pointer;list-style:none}.fold summary::-webkit-details-marker,.tkmore summary::-webkit-details-marker{display:none}.fold summary::after{content:"";width:9px;height:9px;border:solid var(--mute);border-width:0 2.2px 2.2px 0;transform:rotate(45deg);margin-inline-start:auto;margin-top:-4px}.fold[open] summary::after{transform:rotate(-135deg);margin-top:4px}.fold[open]{padding-bottom:18px}.fold h2{font-size:17px;margin:14px 0 8px}.fold .group,.fold .seg{background:var(--fill)}.fold .group{margin-top:0}
 .tkmore{width:100%;text-align:center}.tkmore summary{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}.tkmore>div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding-top:8px}
@@ -766,6 +767,8 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 .checks input[type=checkbox]{flex:none}header a.mark,header .mark{max-width:calc(100% - 172px);object-fit:contain;object-position:left}
 @media(max-width:999px){main{overflow-x:clip}}
 .dvl span{display:grid;text-align:start}.dvl small{font-size:14px}.dvl .btn{flex:none;margin:0;width:auto}
+/* Aide : dans la discussion, la ligne pour écrire remplace le menu du bas */
+@media(max-width:999px){body:has(#aidePage:not([hidden]) .hzchat) nav{display:none!important}#aidePage .hzc{inset-inline:max(12px,calc(50% - 228px))}body:has(#aidePage:not([hidden]) .hzchat) :is(header:not(.hzband),#bar){display:none!important}#aidePage:has(.hzchat){--hzt:env(safe-area-inset-top,0px);padding-top:calc(10px + env(safe-area-inset-top,0px))}#aidePage .hzpanel{padding-bottom:84px}}#aidePage .hz h2{font-family:var(--t)}#aidePage summary{font-family:inherit}
 </style>
 </head>
 <body>
@@ -861,6 +864,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
     <div class="group" id="meMenu"></div>
     </div>
     <div id="infoPage" hidden><form id="acctForm" class="group"></form><p class="foot" id="charte" data-nt></p></div>
+    <div id="aidePage" hidden></div>
     <div id="refPage" hidden><div id="refBox"></div></div>
     <div id="setPage" hidden>
     <details class="fold" name="fold"><summary>Langue</summary>
@@ -1073,6 +1077,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 <script src="api.js"></script>
 <script src="carotte.js"></script>
 <script src="suivi.js"></script>
+<script src="aide.js"></script>
 <script src="fidele.js"></script>
 <script src="jardin.js"></script>
 <script src="entree.js"></script>
@@ -1080,7 +1085,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.3';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.4';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1658,6 +1663,93 @@ const EN = {
 "Cet appareil a été déconnecté. Reconnecte-toi.":"This device was signed out. Log in again.",
 "Cet appareil a été déconnecté.":"This device was signed out.",
 "Dernière activité le {n}":"Last active {n}",
+"Assistance":"Support",
+", équipe Hopdurab":", Hopdurab team",
+"C'est réglé":"It's sorted",
+"C'est à propos de quoi ?":"What is it about?",
+"Comment déconnecter un appareil perdu ?":"How do I sign out a lost device?",
+"Comment on peut t'aider ?":"How can we help?",
+"Connecte-toi pour nous écrire. La réponse arrive ici.":"Log in to write to us. The reply arrives here.",
+"Écris-nous, une personne de l'équipe te répond ici.":"Write to us, someone from the team replies here.",
+"Dans Paramètres, ouvre Compte et données. Chaque appareil connecté a son bouton « Déconnecter ».":"In Settings, open Account and data. Each signed-in device has its own “Sign out” button.",
+"Dans Profil, Paramètres, ouvre Appareils connectés. Chaque appareil a son bouton « Déconnecter ».":"In Profile, Settings, open Signed-in devices. Each device has its own “Sign out” button.",
+"Dans Profil, Paramètres, ouvre Compte puis touche « Supprimer mon compte ».":"In Profile, Settings, open Account, then tap “Delete my account”.",
+"Demande terminée. Un message la rouvre.":"Request closed. A message reopens it.",
+"Explique-nous en une ou deux phrases. Une photo aide souvent.":"Tell us in one or two sentences. A photo often helps.",
+"Le compte marche aussi sur le site ?":"Does the account also work on the website?",
+"Mes demandes":"My requests",
+"Nouvelle demande":"New request",
+"Nouvelle réponse":"New reply",
+"Oui, jusqu'au début du retrait, depuis Réservations. Rien n'est débité.":"Yes, until pickup starts, from Bookings. Nothing is charged.",
+"Sur le site Hopdurab, dans Réservations, avec le même compte. Tu peux les télécharger en PDF.":"On the Hopdurab website, in Bookings, with the same account. You can download them as a PDF.",
+"Paiement et reçus":"Payment and receipts",
+"Pas trouvé ?":"Can't find it?",
+"Photo jointe":"Attached photo",
+"Photo à envoyer":"Photo to send",
+"Ajouter une photo":"Add a photo",
+"Quelle réservation ?":"Which booking?",
+"Réponses":"Answers",
+"Réservation":"Booking",
+"Souvent demandé":"Often asked",
+"Voir toutes mes demandes":"See all my requests",
+"Écrire à l'équipe":"Write to the team",
+"Un paiement":"A payment",
+"Une réservation":"A booking",
+"Mon compte":"My account",
+"Autre chose":"Something else",
+"lu":"read",
+"envoyé":"sent",
+"Ton message":"Your message",
+"Message envoyé.":"Message sent.",
+"Demande terminée.":"Request closed.",
+"Demande introuvable.":"Request not found.",
+"Écris ton message.":"Write your message.",
+"L'équipe Hopdurab a répondu à ta demande.":"The Hopdurab team replied to your request.",
+"Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.":"Too many messages in this request. Open a new one later.",
+"Tu as déjà ouvert 5 demandes aujourd'hui. Réessaie demain.":"You have already opened 5 requests today. Try again tomorrow.",
+"Une fois par mois : toutes tes ventes du mois arrivent en un seul virement, le 5 du mois suivant.":"Once a month: all your sales for the month arrive in a single transfer, on day 5 of the next month.",
+"Qu'est-ce que le panier de la semaine ?":"What is the weekly bag?",
+"Est-ce que je paie pour de vrai ?":"Do I really pay?",
+"Quand suis-je payé ?":"When do I get paid?",
+"Est-ce que Hopdurab Pro est obligatoire ?":"Is Hopdurab Pro required?",
+"Le panier était réservé pour lui : il est payé quand même, sauf s'il signale un problème.":"The bag was kept for them: it is paid for anyway, unless they report a problem.",
+"Où sont mes reçus ?":"Where are my receipts?",
+"Et si le client ne vient pas ?":"What if the customer does not come?",
+"Sur la page du panier et avant de confirmer. En cas de doute, demande au commerce.":"On the bag's page and before you confirm. If in doubt, ask the shop.",
+"Je peux annuler ?":"Can I cancel?",
+"Mon panier a un problème":"There's a problem with my bag",
+"Après vérification de ton inscription par l'équipe Hopdurab.":"Once the Hopdurab team has checked your application.",
+"Comment supprimer mon compte ?":"How do I delete my account?",
+"Signale-le depuis ta réservation, sur le site ou dans l'app, avec une photo si possible. Le commerce ou l'équipe Hopdurab te répond.":"Report it from your booking, on the site or in the app, with a photo if you can. The shop or the Hopdurab team will reply.",
+"Comment marche une commande ?":"How does an order work?",
+"Dans Mes réservations, ouvre la fiche du panier. Tu peux les télécharger en PDF.":"In My bookings, open the bag's details. You can download them as PDF.",
+"Oui, jusqu'au début du retrait, depuis Mes réservations. Rien n'est débité.":"Yes, until pickup starts, from My bookings. Nothing is charged.",
+"Réserver et retirer":"Booking and pickup",
+"Hopdurab est en test : le paiement est simulé et aucun argent réel ne circule pour l'instant.":"Hopdurab is being tested: payment is simulated and no real money moves for now.",
+"Le commerce prépare pour un autre jour, au prix normal. Tu commandes et tu peux annuler jusqu'à 21 h la veille.":"The shop prepares it for another day, at normal price. You can order and cancel until 21:00 the day before.",
+"Aucune réponse à ce mot. Écris-nous, on te répond.":"No answer for this word. Write to us and we'll reply.",
+"On montre seulement les offres près de chez toi. Change le rayon dans la page Offres pour voir plus loin.":"We only show offers near you. Change the radius on the Offers page to see further.",
+"Un panier réservé d'office le jour que tu choisis. Tu paies 4 semaines d'avance, et tu l'arrêtes quand tu veux : les semaines non livrées te sont rendues.":"A bag kept for you on the day you choose. You pay 4 weeks ahead and stop whenever you like: weeks not delivered are refunded.",
+"Non. Hopdurab est en test : le paiement est simulé et aucun argent réel ne circule.":"No. Hopdurab is being tested: payment is simulated and no real money moves.",
+"Le compte marche aussi dans l'app ?":"Does my account work in the app too?",
+"Dans Paramètres, ouvre Compte et données puis touche « Supprimer ». C'est aussi possible dans l'app.":"In Settings, open Account and data, then tap “Delete”. You can also do it in the app.",
+"Comment ça marche ?":"How does it work?",
+"Tu choisis un panier, tu le réserves, puis tu passes le chercher à l'heure indiquée. Au comptoir, tu montres ton QR code ou ton code à 4 caractères.":"Pick a bag, book it, then collect it at the time shown. At the counter, show your QR code or your 4-character code.",
+"Quand mon commerce est-il visible ?":"When is my shop visible?",
+"Et si j'arrive en retard ?":"What if I'm late?",
+"Où voir les allergènes ?":"Where are the allergens?",
+"Oui, c'est le même compte sur le site et dans l'app.":"Yes, it's the same account on the site and in the app.",
+"Pourquoi je ne vois pas toutes les offres ?":"Why don't I see every offer?",
+"Après l'heure de fin, le panier est perdu et il est payé quand même. Préviens le commerce si tu es en route.":"After the end time, the bag is lost and still paid for. Let the shop know if you're on your way.",
+"Est-ce que je peux déjà vendre pour de vrai ?":"Can I already sell for real?",
+"Non. Publier, vendre, planifier ta semaine et suivre tes ventes restent gratuits. Le Pro ajoute des outils pour faire revenir tes clients et jeter moins. Tu peux l'arrêter quand tu veux.":"No. Posting, selling, planning your week and tracking sales stay free. Pro adds tools to bring customers back and waste less. You can stop whenever you like.",
+"Publier un panier se fait en une photo et deux prix. Avec le planning, tes paniers habituels sortent tout seuls les jours choisis.":"Posting a bag takes one photo and two prices. With the planner, your usual bags go live by themselves on the days you choose.",
+"Annuler, reçu, allergènes…":"Cancel, receipt, allergens…",
+"Chercher dans l'aide":"Search the help",
+"Photo":"Photo",
+"Sujet":"Subject",
+"Envoyer":"Send",
+"Retour":"Back",
 "Sauver un panier":"Save a bag",
   "Mon jardin":"My garden",
   "Aucune offre trouvée":"No offers found",
@@ -2620,9 +2712,9 @@ function migrate() {
   S.offers.forEach(o => { if (o.seed && toMin(o.to) <= nowMin()) { o.wait = []; retime(o); o.qty = o.qty0; } });
   S.res.forEach(r => { if (!r.userId && !r.mine && r.status === 'pending') { const o = S.offers.find(x => x.id === r.offerId); if (o && o.seed) { r.from = o.from; r.to = o.to; } } });
   if (S.shops.some(s => s.lat === undefined)) placeShops(S.center || DEF_CENTER);
-  const used = new Set([...S.offers, ...S.issues, ...S.scheds.map(c => c.tpl)].map(o => o.photo).filter(Boolean));
+  const used = new Set([...S.offers, ...S.issues, ...S.scheds.map(c => c.tpl), ...(S.tickets || []).flatMap(t => t.msgs)].map(o => o.photo).filter(Boolean));
   for (const k of Object.keys(S.photos)) if (!used.has(k)) delete S.photos[k];
-  ensureUsers(); applySettings();
+  ensureUsers(); if (!NET.on && !S.tickets) { const u = S.users.find(x => x.id === 'u-client'); S.tickets = u ? [AIDE.sample(u.id, u.name)] : []; } applySettings();
   settle();
 }
 S = load();
@@ -4006,7 +4098,7 @@ function netFresh1() {
   if (!$('#auth').hidden) return;
   applyRole(); renderClient(false); renderBell();
   if (!typing('#v-res')) renderRes();
-  if (!typing('#v-me')) renderMe();
+  if (!typing('#v-me')) renderMe(); else if (ui.set === 'aide') AIDE.live();
   if (!typing('#v-pro')) renderPro();
   if (!typing('#v-admin')) renderAdmin();
   renderJardin(); if (['offer', 'inbox', 'shop'].includes(ui.sm)) softSheet();
@@ -4560,6 +4652,18 @@ async function impactImg() {
   g.globalAlpha = .7; fitText(g, T('Les invendus de ton quartier'), 540, 1280, 36, 900, 600);
   return c;
 }
+
+/* Aide et assistance (aide.js), dans Profil */
+const hzDay = t => { const d = new Date(t), y = new Date(); y.setDate(y.getDate() - 1); return d.toDateString() === new Date().toDateString() ? T('Aujourd\'hui') : d.toDateString() === y.toDateString() ? T('Hier') : d.toLocaleDateString(LOC, {day:'numeric', month:'long'}); };
+const hzRes = r => ({id:r.id, title:r.title, sub:`${(S.shops.find(s => s.id === r.shopId) || {name:''}).name}, ${new Date(r.date + 'T12:00').toLocaleDateString(LOC, {day:'numeric', month:'short'})}`});
+function aideLook(force) {
+  const B = $('#aidePage'), a = document.activeElement; if (!force && a && B.contains(a) && a.matches('input,textarea')) { AIDE.live(); return; }
+  if (force || B._h === undefined || B._h !== AIDE.page()) { B._h = AIDE.page(); B.innerHTML = B._h; } AIDE.after();
+}
+AIDE.start({app:true, me, tr:x => T(x), ready:() => !NET.on || S.helpOk, at:() => ui.hz || '', url:() => '#', go:x => { ui.hz = x; if (document.activeElement) document.activeElement.blur(); renderSet(); aideLook(true); if (!x || x === 'new') scrollTo(0, 0); },
+  list:() => (S.tickets || []).filter(t => me() && t.userId === me().id), photo:id => (S.photos || {})[id], bookings:() => S.res.filter(r => isMine(r) && r.status !== 'cancelled').sort((x, y) => y.created - x.created).slice(0, 5).map(hzRes), booking:id => { const r = S.res.find(x => x.id === id); return r && hzRes(r); },
+  merchant:() => trader(me()), time:t => `${hzDay(t)}, ${hhmm(t)}`, day:hzDay, hour:hhmm, toast, refresh:() => aideLook(true), login:() => showAuth(), shrink:f => shrink(f),
+  act:async o => { if (NET.on) return NET.act(o); AIDE.local(S, me(), o, false); save(); }});
 
 /* Suivis (suivi.js) : le fil, la vitrine, la page d'un commerce, Rechercher */
 const subIds = () => { const u = me(); return u ? [...new Set([...(u.alerts || []), ...(u.favs || [])])].filter(x => S.shops.some(s => s.id === x)) : []; };
@@ -5186,17 +5290,17 @@ const pushHtml = () => PUSH[ui.push] ? `<div class="group"><div class="it mine">
 async function pushLook() { const s = await NET.pushState().catch(() => 'no'); if (s === ui.push) return; ui.push = s; renderSet(); }
 async function pushSet(yes) { try { await (yes ? NET.pushOn() : NET.pushOff()); toast(yes ? 'Notifications activées.' : 'Notifications arrêtées.'); } catch (e) { toast(e.message); } await pushLook(); if (ui.sm === 'inbox') drawSheet(); }
 /* Une page = un sujet. Le profil et le commerce sont de courtes listes ; chaque ligne ouvre sa page, avec un seul bouton de retour. */
-const SUBS = {info:'Mes informations', ref:'Parrainage', set:'Paramètres', jardin:'Jardin'}, PSUBS = {offres:'Mes offres', ventes:'Mes ventes', commerce:'Ma fiche'};
+const SUBS = {info:'Mes informations', aide:'Aide', ref:'Parrainage', set:'Paramètres', jardin:'Jardin'}, PSUBS = {offres:'Mes offres', ventes:'Mes ventes', commerce:'Ma fiche'};
 const mrow = (at, l, x) => `<button class="it lnk rowbtn mrow" type="button" ${at}><span>${l}</span>${x ? `<b data-nt>${x}</b>` : ''}${ICON.chev}</button>`;
 function subHead(t, back) { $('#h1').textContent = t; $('#barTitle').textContent = t; $('#hsub').textContent = ''; $('#setBack').textContent = '‹ ' + T(back); $('#setBack').hidden = false; }
 $('#mapBtn').addEventListener('click', () => { setView(ui.view === 'map' ? 'list' : 'map'); render(); scrollTo(0, 0); });
 function renderSet() {
   const sub = ui.tab === 'me' && ui.set, on = sub === 'set', ps = '';
-  $('#gear').hidden = true; $('#setBack').hidden = true; $('#meMain').hidden = !!sub; $('#infoPage').hidden = sub !== 'info'; if (sub === 'info' && NET.on && !$('#charte').textContent) ENTREE.proof(LANG, LOC).then(x => { $('#charte').textContent = x; }); $('#refPage').hidden = sub !== 'ref'; $('#setPage').hidden = !on;
+  $('#gear').hidden = true; $('#setBack').hidden = true; $('#meMain').hidden = !!sub; $('#infoPage').hidden = sub !== 'info'; if (sub === 'info' && NET.on && !$('#charte').textContent) ENTREE.proof(LANG, LOC).then(x => { $('#charte').textContent = x; }); $('#refPage').hidden = sub !== 'ref'; $('#aidePage').hidden = sub !== 'aide'; if (sub === 'aide') aideLook(); else ui.hz = ''; $('#setPage').hidden = !on;
   $('#proMain').classList.toggle('psub', !!ps);
-  if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(SUBS[sub], 'Profil');
+  if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(sub === 'aide' && ui.hz ? 'Assistance' : SUBS[sub], sub === 'aide' && ui.hz ? 'Aide' : 'Profil');
   if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;
-    $('#meMenu').innerHTML = (document.querySelector('nav [data-tab=jardin]').hidden ? mrow('data-x="sub" data-v="jardin"', 'Mon jardin') : '') + mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (!trader(u) ? `<a class="it lnk rowbtn mrow" href="site/index.html?app#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
+    $('#meMenu').innerHTML = (document.querySelector('nav [data-tab=jardin]').hidden ? mrow('data-x="sub" data-v="jardin"', 'Mon jardin') : '') + mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="sub" data-v="aide"', 'Aide', AIDE.unread()) + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (!trader(u) ? `<a class="it lnk rowbtn mrow" href="site/index.html?app#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
   if (!on) return;
   const cur = LANGS[S.lang] ? S.lang : 'auto', sel = $('#langSel');
   if (document.activeElement !== sel) sel.innerHTML = `<option value="auto">${T('Langue du téléphone')} (${LANGS[phoneLang()][0]})</option>` + Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
@@ -5300,7 +5404,7 @@ function extra21(a, v, el) {
   if (a === 'gtab') { ui.gt = v; renderJardin(); scrollTo(0, 0); return true; }
   if (a === 'sub') { ui.set = v; if (v === 'set') pushLook(); render(); scrollTo(0, 0); return true; }
   if (a === 'gear') { ui.set = 'set'; pushLook(); render(); scrollTo(0, 0); return true; }
-  if (a === 'setback') { if (ui.tab === 'pro') ui.pt = 'retraits'; ui.set = false; render(); scrollTo(0, 0); return true; }
+  if (a === 'setback') { if (ui.set === 'aide' && ui.hz) { AIDE.open(); ui.hz = ''; render(); aideLook(true); scrollTo(0, 0); return true; } if (ui.tab === 'pro') ui.pt = 'retraits'; ui.set = false; render(); scrollTo(0, 0); return true; }
   if (a === 'set') {
     const [k, x] = v.split(':'); S[k] = x;
     if (k === 'theme') applyTheme();

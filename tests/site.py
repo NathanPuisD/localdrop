@@ -55,7 +55,7 @@ async def client(b, errs):
     ck('export', (await d.value).suggested_filename.endswith('.json'))
     await g.click('#who'); await W(200); await g.click('#menu [data-out]'); await W(400); ck('deconnexion', await g.locator('[data-login]').count() and not await E("$('#menu').matches(':popover-open')"))
     await E("location.hash='#/reservations'"); await W(300); ck('porte', await g.locator('#main [data-login]').count()); await E("location.hash='#/reglages'"); await W(300); ck('reglages visiteur', 'Apparence' in await g.inner_text('#main'))
-    await E("D.session='d-pro';location.hash='#/parametres';paint(true)"); await W(400); ck('commercant : son compte et ses réglages', await g.locator('#snav a[href^="#/parametres"]').count()==4 and await g.locator('#snav a').count()==8, await g.locator('#snav a').count()); await E("location.hash='#/pro'"); await W(400); ck('espace pro', await g.locator('.desk').count())
+    await E("D.session='d-pro';location.hash='#/parametres';paint(true)"); await W(400); ck('commercant : son compte et ses réglages', await g.locator('#snav a[href^="#/parametres"]').count()==4 and await g.locator('#snav a').count()==9, await g.locator('#snav a').count()); await E("location.hash='#/pro'"); await W(400); ck('espace pro', await g.locator('.desk').count())
     await E("localStorage.setItem('voisidrop.site.lang','en');D.session='d-cli';keepDemo();location.hash='#/reservations'"); await g.reload(); await W(900); ck('anglais', await g.locator('.nxt').count() or await g.locator('.redo').count())
 
 async def pro(b, errs):
@@ -228,6 +228,42 @@ async def appareils(b, errs):
         x = await E("(()=>{const r=document.querySelector('nav').getBoundingClientRect();return [Math.round(r.left),Math.round(r.top)]})()"); ck(f'app {w} : menu au bon endroit', x == [0, 0] if w > 900 else x[1] > 700, x)
         await g.click('nav [data-tab=me]'); await W(300); await g.click('#v-me [data-v=set]'); await W(300); await g.click('#foldD summary'); await W(500); n = await g.locator('#devs [data-dev]:not([data-dev="*"])').count(); await g.locator('#devs [data-dev]').first.click(); await W(200); await g.locator('#devs [data-dev]').first.click(); await W(500); ck(f'app {w} : un seul appareil déconnecté', n == 2 and await g.locator('#devs [data-dev]:not([data-dev="*"])').count() == 1, n); await g.context.close()
 
+async def aide(b, errs):
+    """La page Aide et la discussion avec l'équipe : site, app et administration, en clair et en sombre"""
+    for w in (390, 1366):
+        g = await page(b, w, 800, errs); E = g.evaluate; W = g.wait_for_timeout; q = lambda s: g.locator(s); await g.goto(B); await W(1200); await E("D.session=null;keepDemo();location.hash='#/aide';paint(true)"); await W(400)
+        ck(f'aide {w} : sans compte, les réponses et « Se connecter »', await q('#hzr details').count() == 5 and await q('[data-hzin]').count() == 1 and await q('.hzt').count() == 0)
+        await g.fill('#hzq', 'recu'); ck(f'aide {w} : chercher sans accent', await q('#hzr details').count() >= 1 and 'reçus' in await g.inner_text('#hzr')); await g.fill('#hzq', 'zzzz'); ck(f'aide {w} : rien trouvé, on le dit', await q('#hzr details').count() == 0 and 'Aucune réponse' in await g.inner_text('#hzr'))
+        await g.click('[data-hzc=paie]'); ck(f'aide {w} : un sujet montre ses questions', await q('#hzr details').count() == 2 and await g.input_value('#hzq') == '')
+        await E("D.session='d-cli';keepDemo();paint(true)"); await W(400); ck(f'aide {w} : la réponse non lue est signalée', await q('.hzt .on').count() == 1 and await E("AIDE.unread()") == 1)
+        await q('.hzl .hzt').first.click(); await W(900); ck(f'aide {w} : ouverte, elle est lue', await E("AIDE.unread()") == 0 and await q('.hzx').count() == 2)
+        n = await E("document.querySelector('.hzc textarea').getBoundingClientRect().height"); ck(f'aide {w} : le champ tient sur une ligne', n <= 46, n); await g.fill('.hzc textarea', 'Merci <b>beaucoup</b>\n\nÀ demain\nCamille'); ck(f'aide {w} : il grandit avec le texte', await E("document.querySelector('.hzc textarea').getBoundingClientRect().height") > 60)
+        await E("paint(true)"); await W(200); ck(f'aide {w} : ce qui est écrit reste', 'À demain' in await g.input_value('.hzc textarea')); await g.click('.hzsend'); await W(500)
+        ck(f'aide {w} : envoyé, sans code dedans', await q('.hzx').count() == 3 and '<b>beaucoup</b>' in await q('.hzx').last.inner_text() and await g.input_value('.hzc textarea') == '' and 'envoyé' in await q('.hzx').last.inner_text())
+        await g.click('[data-hzdone]'); await W(400); ck(f'aide {w} : terminée', await E("D.tickets[0].status") == 'done' and 'Un message la rouvre' in await g.inner_text('.hzms')); await g.fill('.hzc textarea', 'Encore moi'); await g.click('.hzsend'); await W(400); ck(f'aide {w} : un message la rouvre', await E("D.tickets[0].status") == 'open')
+        await E("location.hash='#/aide/new'"); await W(500); await g.click('.hzsend'); await W(200); ck(f'aide {w} : rien d\'écrit, rien d\'envoyé', await E("D.tickets.length") == 1); await g.click('[data-hzs=resa]'); await W(200); await q('[data-hzres]').first.click(); await W(200); await g.fill('.hzc textarea', 'Il manque une part'); await g.click('.hzsend'); await W(700)
+        ck(f'aide {w} : la nouvelle demande s\'ouvre avec sa réservation', await E("[D.tickets.length,D.tickets[0].subj,!!D.tickets[0].resId,location.hash.endsWith(D.tickets[0].id)].join()") == '2,resa,true,true')
+        bad = []
+        for th in ('light', 'dark'):
+            await E("t=>{document.documentElement.dataset.theme=t}", th)
+            for h in ('#/aide', '#/aide/hdemo1', '#/aide/new'):
+                await E("h=>{location.hash=h}", h); await W(350); x = await E("""(()=>{const L=c=>{const m=c.match(/[0-9.]+/g).map(Number);return [m,m[3]===undefined?1:m[3]]},lum=m=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(m[0])+.7152*f(m[1])+.0722*f(m[2])},o=[];
+                  if(document.documentElement.scrollWidth>innerWidth)o.push('déborde');for(const e of document.querySelectorAll('.hz *')){if(!e.offsetWidth||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;let p=e,bg=null;while(p&&!bg){const [m,a]=L(getComputedStyle(p).backgroundColor);if(a>0)bg=m;p=p.parentElement}const a=lum(L(getComputedStyle(e).color)[0]),z=lum(bg||[255,255,255]),k=(Math.max(a,z)+.05)/(Math.min(a,z)+.05);if(k<4.4)o.push(e.textContent.slice(0,20)+' '+k.toFixed(1))}return o})()""")
+                if x: bad.append((th, h, x[:4]))
+        ck(f'aide {w} : lisible en clair et en sombre', not bad, bad); await g.context.close()
+        g = await page(b, w, 800, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'admin.html'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(700); await E("nav('help')"); await W(400)
+        if w < 900: await g.locator('#lp .li').first.click(); await W(400)
+        todo = lambda: E("+((document.querySelector('[data-hf=todo]').textContent.match(/[0-9]+/)||[0])[0])"); n = await todo(); await g.locator('[data-hzq]').first.click(); ck(f'assistance {w} : réponse prête', 'Je regarde' in await g.input_value('.hzc textarea')); await g.click('.hzsend'); await W(500); ck(f'assistance {w} : l\'équipe répond', await todo() == n - 1 and 'Je regarde' in await g.locator('.hzx.me').last.inner_text())
+        r = await E("(()=>{const c=document.querySelector('.hzc').getBoundingClientRect();return [c.top>0&&c.bottom<=innerHeight,document.documentElement.scrollWidth<=innerWidth]})()"); ck(f'assistance {w} : le champ de réponse est visible', r == [True, True], r)
+        await g.click('[data-hzdone]'); await W(400); ck(f'assistance {w} : terminée', 'Rouvrir' in await g.inner_text('[data-hzdone]'))
+        for th in ('light', 'dark'): await g.emulate_media(color_scheme=th); await W(200); c = await E("getComputedStyle(document.body).backgroundColor"); ck(f'admin {w} : fond {th}', (int(c.split('(')[1].split(',')[0]) > 200) == (th == 'light'), c)
+        await g.context.close()
+        g = await page(b, w, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'index.html?app'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(5000)
+        await E("(()=>{const K='localdrop.v1',S=JSON.parse(localStorage[K]);S.session=S.users.find(u=>u.role==='client').id;S.onboarded=1;localStorage[K]=JSON.stringify(S)})()"); await g.reload(); await W(5000)
+        if await g.locator('#onbSkip').is_visible(): await g.click('#onbSkip'); await W(400)
+        await g.click('nav [data-tab=me]'); await W(300); L = await g.locator('#meMenu .mrow, #v-me .mrow').all_inner_texts(); ck(f'app {w} : Aide juste sous Mes informations', 'informations' in L[0] and L[1].startswith('Aide'), L[:3]); await g.click('#v-me [data-v=aide]'); await W(400); await g.locator('.hzt').first.click(); await W(500); await g.fill('.hzc textarea', 'Merci'); await g.click('.hzsend'); await W(400); ck(f'app {w} : message envoyé', await g.locator('.hzx').count() == 3)
+        await g.click('.hzbk1' if w < 900 else '#setBack'); await W(400); ck(f'app {w} : retour à l\'aide', await g.locator('.hzk').is_visible() and await g.locator('nav [data-tab=me]').is_visible()); await g.click('#setBack'); await W(300); ck(f'app {w} : retour au profil', await g.locator('#meMain').is_visible()); await g.context.close()
+
 async def virements(b, errs):
     """Admin : rien ne part tout seul, « Verser » demande confirmation, puis la facture existe"""
     g = await page(b, 1366, 900, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(BASE + 'admin.html'); await E("localStorage.setItem('voisidrop.mode','\"demo\"')"); await g.reload(); await W(1200); await g.click('[data-tab=payouts]'); await W(400)
@@ -305,7 +341,7 @@ async def tel(b, errs):
 async def roles(b, errs):
     """Un seul compte : commerçant et équipe achètent comme tout le monde, jamais chez eux ; l'administration redemande le mot de passe"""
     g = await page(b, 390, 844, errs); E = g.evaluate; W = g.wait_for_timeout; await g.goto(B); await W(1200)
-    await E("D.offers.forEach(o=>delete o.openAt);D.session='d-pro';keepDemo();location.hash='#/offres'"); await W(500); ck('site commerçant : menu', await E("[...document.querySelectorAll('#tabs a')].map(x=>x.getAttribute('href')).join()") == '#/offres,#/suivis,#/reservations,#/pro,#/compte')
+    await E("D.offers.forEach(o=>delete o.openAt);D.session='d-pro';keepDemo();location.hash='#/offres'"); await W(500); ck('site commerçant : menu', await E("[...document.querySelectorAll('#tabs a')].map(x=>x.getAttribute('href')).join()") == '#/offres,#/suivis,#/reservations,#/pro,#/compte,#/aide' and (await g.evaluate("innerWidth>900||[...document.querySelectorAll('#tabs a')].filter(x=>x.offsetWidth).length==5")))
     x = await E("tonight().find(o=>o.shopId==='s1').id"); y = await E("tonight().find(o=>o.shopId!=='s1').id")
     await E(f"offerDlg('{x}')"); await W(400); ck('site : pas chez soi', await g.locator('[data-book]').count() == 0 and 'propre commerce' in await g.inner_text('#dlg')); await g.keyboard.press('Escape'); await W(200)
     await E(f"offerDlg('{y}')"); await W(400); await g.click('[data-book]'); await W(700); ck('site : achat ailleurs', await E("D.res.some(r=>r.userId==='d-pro'&&r.status==='pending')")); await g.keyboard.press('Escape'); await W(300)
@@ -435,7 +471,7 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        for f in (client, pro, equipe, frais, robot, google, virements, admin, pages, tel, jardin, roles, double, simple, gestes, suivis, app, appareils):
+        for f in (client, pro, equipe, frais, robot, google, virements, admin, pages, tel, jardin, roles, double, simple, gestes, suivis, app, appareils, aide):
             try: await f(b, errs)
             except Exception as e: ck(f.__name__, False, str(e)[:600])
         await b.close()

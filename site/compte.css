@@ -194,3 +194,6 @@ section{padding-block:clamp(22px,3vw,40px)}.hero .wrap{padding-top:clamp(16px,2.
 
 .pm .cth{gap:14px}.pm>aside .cth h1{font-size:clamp(26px,2.300vw,32px);line-height:1.05}.pm .cth .av{flex:none}#snav small{padding:14px 18px 2px;font-size:14px;font-weight:600;color:var(--mute)}#snav b.nb{margin-inline-start:auto;background:var(--y);color:#10291f;border-radius:99px;font-size:13px;padding:2px 8px}@media(max-width:999px){#snav small{display:none}}.pmc>h1{font-size:clamp(32px,3.400vw,44px);margin-bottom:22px}
 @media(max-width:560px){.top .acts .lgi{display:none!important}}
+
+/* Aide : dans le menu de gauche sur ordinateur, dans le Profil au téléphone */
+@media(min-width:1000px){#snav a[href="#/aide"]{display:none}.rail #main .wrap:has(>.hz){padding-top:34px!important}}@media(max-width:999px){body:has(.hzchat){padding-bottom:0;--hzt:var(--th,0px)}#main .wrap:has(>.hzchat){padding-top:12px!important}body:has(.hzchat) :is(#tabs,#mini,.foot,footer){display:none!important}}

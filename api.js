@@ -223,7 +223,7 @@ window.VDNET = (() => {
         return Object.assign(c, n);
       });
     });
-    ['weekly', 'abos', 'losses', 'fid'].forEach(k => { S[k] = copy(snap[k] || []); }); S.settings = copy(snap.settings); S.log = copy(snap.log || []); S.session = snap.me; S.team = snap.team || null; S.sure = snap.sure !== false;
+    ['weekly', 'abos', 'losses', 'fid', 'tickets'].forEach(k => { S[k] = copy(snap[k] || []); }); S.helpOk = !!snap.tickets; /* sinon la base n'est pas encore à jour : l'aide passe par l'ancien formulaire */ S.settings = copy(snap.settings); S.log = copy(snap.log || []); S.session = snap.me; S.team = snap.team || null; S.sure = snap.sure !== false;
   }
 
   /* ---------- Moteur de synchronisation ---------- */
@@ -232,7 +232,7 @@ window.VDNET = (() => {
   const setOff = v => { if (offline !== v) { offline = v; H && H.status && H.status(state()); } };
   async function photos(S) {
     S.photos = S.photos || {};
-    const want = [...new Set([...[...S.offers, ...S.issues, ...S.scheds.map(c => c.tpl), ...S.weekly || []].map(o => o.photo), ...S.shops.flatMap(s => [...s.x && s.x.photos || [], ...(s.often || []).map(o => o.photo)])].filter(p => p && !S.photos[p]))].slice(0, 60);
+    const want = [...new Set([...[...S.offers, ...S.issues, ...S.scheds.map(c => c.tpl), ...S.weekly || [], ...(S.tickets || []).flatMap(t => t.msgs)].map(o => o.photo), ...S.shops.flatMap(s => [...s.x && s.x.photos || [], ...(s.often || []).map(o => o.photo)])].filter(p => p && !S.photos[p]))].slice(0, 60);
     let got = false;
     for (let i = 0; i < want.length; i += 12) { try { const r = await rpc('vd_photos', {ids:want.slice(i, i + 12)}); Object.assign(S.photos, r); got = got || Object.keys(r).length > 0; } catch (e) { break; } }
     if (got && S === H.state()) H.applied('photos');
