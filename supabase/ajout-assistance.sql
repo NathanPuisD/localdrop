@@ -7,6 +7,8 @@ create table if not exists vd.tickets (
   status text not null default 'open' check (status in ('open', 'done')), msgs jsonb not null default '[]',
   seen bigint not null default 0, tseen bigint not null default 0, created bigint not null, upd bigint not null
 );
+-- 0.9.5 : le client demande la clôture (ask = quand), seule l'équipe clôture
+alter table vd.tickets add column if not exists ask bigint;
 alter table vd.photos drop constraint if exists photos_kind_check; alter table vd.photos add constraint photos_kind_check check (kind in ('offer', 'issue', 'help'));
 create index if not exists tickets_user on vd.tickets (user_id, upd desc);
 alter table vd.tickets enable row level security;
@@ -188,7 +190,13 @@ begin
     if tk.id is null or not (adm or tk.user_id = u.id) then raise exception 'Demande introuvable.'; end if;
     if k = 'help_seen' then update vd.tickets set seen = case when adm then seen else n end, tseen = case when adm then n else tseen end where id = i; return; end if;
     if k = 'help_done' then
-      update vd.tickets set status = case when (o ->> 'on')::boolean then 'done' else 'open' end, upd = n where id = i;
+      if not adm then
+        if tk.status = 'done' or tk.ask is not null then return; end if;
+        update vd.tickets set ask = n, upd = n, seen = n where id = i;
+        perform vd.notify(z.id, 'Assistance : ' || vd.first(u.name) || ' demande à clôturer.') from vd.users z where z.role = 'admin' and z.status = 'active' and z.team in ('owner', 'manager', 'support') and z.id <> u.id; return;
+      end if;
+      update vd.tickets set status = case when (o ->> 'on')::boolean then 'done' else 'open' end, ask = null, upd = n where id = i;
+      if (o ->> 'on')::boolean and tk.status = 'open' then perform vd.notify(tk.user_id, 'L''équipe Hopdurab a clôturé ta demande.'); end if;
       if adm then perform vd.say(u, 'Assistance : demande ' || case when (o ->> 'on')::boolean then 'terminée' else 'rouverte' end, i); end if; return;
     end if;
     t := vd.txt(o, 'text', 1000);
@@ -196,7 +204,8 @@ begin
     if jsonb_array_length(tk.msgs) >= 200 or (not adm and (select count(*) from jsonb_array_elements(tk.msgs) m where not (m ->> 'team')::boolean and (m ->> 'at')::bigint > n - 3600000) >= 30) then raise exception 'Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.'; end if;
     -- Une seule notification tant que l'autre n'a pas lu
     hit_new := (tk.msgs -> -1 ->> 'team')::boolean is distinct from adm or (tk.msgs -> -1 ->> 'at')::bigint <= case when adm then tk.seen else tk.tseen end;
-    update vd.tickets set status = 'open', upd = n, seen = case when adm then seen else n end, tseen = case when adm then n else tseen end,
+    -- Un nouveau message du client annule sa demande de clôture
+    update vd.tickets set status = 'open', ask = case when adm then ask end, upd = n, seen = case when adm then seen else n end, tseen = case when adm then n else tseen end,
       msgs = msgs || jsonb_strip_nulls(jsonb_build_object('team', adm, 'who', vd.first(u.name), 'txt', t, 'photo', vd.photo(u, o ->> 'pid', o ->> 'photo', 'help', null), 'at', n)) where id = i;
     if adm then perform vd.say(u, 'Assistance : réponse envoyée', i); if hit_new then perform vd.notify(tk.user_id, 'L''équipe Hopdurab a répondu à ta demande.'); end if;
     elsif hit_new then perform vd.notify(z.id, 'Assistance : ' || vd.first(u.name) || ' vient d''écrire.') from vd.users z where z.role = 'admin' and z.status = 'active' and z.team in ('owner', 'manager', 'support') and z.id <> u.id; end if;
@@ -685,7 +694,7 @@ begin
   r := r || jsonb_build_object('issues', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'resId', i.res_id, 'shopId', i.shop_id, 'userId', i.user_id, 'reason', i.reason, 'text', i.txt, 'photo', i.photo, 'at', i.at,
         'status', i.status, 'answer', i.answer, 'closedBy', i.closed_by, 'closedAt', i.closed_at) || case when adm or i.shop_id = any (mine || tv) then jsonb_build_object('say', i.say, 'sayText', i.say_txt, 'sayAt', i.say_at, 'sayBy', i.say_by) else '{}'::jsonb end order by i.at), '[]'::jsonb) from vd.issues i where adm or i.user_id = u.id or i.shop_id = any (mine || tv)));
   r := r || jsonb_build_object('tickets', (select coalesce(jsonb_agg(j order by j -> 'upd' desc), '[]'::jsonb) from (select jsonb_build_object('id', y.id, 'userId', y.user_id, 'subj', y.subj, 'resId', y.res_id, 'title', y.title, 'status', y.status, 'msgs', y.msgs,
-        'seen', y.seen, 'tseen', y.tseen, 'created', y.created, 'upd', y.upd) j from vd.tickets y where y.user_id = u.id or vd.can(u, 'help') order by y.upd desc limit 300) q));
+        'seen', y.seen, 'tseen', y.tseen, 'created', y.created, 'upd', y.upd, 'ask', y.ask) j from vd.tickets y where y.user_id = u.id or vd.can(u, 'help') order by y.upd desc limit 300) q));
   r := r || jsonb_build_object('scheds', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'shopId', c.shop_id, 'tpl', c.tpl, 'days', c.days, 'at', c.at, 'on', c.active, 'last', c.last)), '[]'::jsonb) from vd.scheds c where c.shop_id = any (mine || tp)));
   r := r || jsonb_build_object('weekly', vd.weekly(),
     'abos', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'shopId', a.shop_id, 'sched', a.sched_id, 'dow', a.dow, 'title', a.title, 'price', a.price, 'left', a.left_n, 'paid', a.paid_n, 'renew', a.renew, 'userId', a.user_id, 'created', a.created) order by a.created), '[]'::jsonb) from vd.abos a where a.user_id = u.id or a.shop_id = any (mine)),

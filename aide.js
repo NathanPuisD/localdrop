@@ -26,7 +26,7 @@ window.AIDE = (() => {
   const name = t => t.title ? `<span data-nt>${esc(t.title)}</span>` : SUBJ[t.subj][0];
 
   /* ---------- La page Aide ---------- */
-  const card = t => `<a href="${H.url(t.id)}" class="hzt" data-hz="${esc(t.id)}"><span><b>${name(t)}</b><small data-nt>${esc(H.time(t.upd))}</small></span>${fresh(t) ? '<em class="on">Nouvelle réponse</em>' : t.status === 'done' ? '<em>Terminée</em>' : '<em>En cours</em>'}</a>`;
+  const card = t => `<a href="${H.url(t.id)}" class="hzt" data-hz="${esc(t.id)}"><span><b>${name(t)}</b><small data-nt>${esc(H.time(t.upd))}</small></span>${fresh(t) ? '<em class="on">Nouvelle réponse</em>' : t.status === 'done' ? '<em>Terminée</em>' : t.ask ? '<em>Clôture demandée</em>' : '<em>En cours</em>'}</a>`;
   function results() {
     const all = Object.values(CAT).flatMap(c => c[2]), w = plain(q).split(/\s+/).filter(Boolean), tr = H.tr || (x => x);
     if (w.length) { const l = all.filter(x => says(x[1])).filter(x => { const s = plain(`${x[0]} ${says(x[1])} ${tr(x[0])} ${tr(says(x[1]))}`); return w.every(y => s.includes(y)); }); return `<h2>Réponses</h2>${l.length ? faq(l) : '<p class="hzm">Aucune réponse à ce mot. Écris-nous, on te répond.</p>'}`; }
@@ -49,7 +49,7 @@ window.AIDE = (() => {
     return t.msgs.map((m, i) => {
       const me = !!m.team === team, d = H.day(m.at), sep = d !== day ? `<p class="hzd" data-nt>${esc(d)}</p>` : ''; day = d; const src = m.photo && H.photo(m.photo);
       return `${sep}<div class="hzx ${me ? 'me' : ''}">${me ? '' : `<span class="hzw"><b data-nt>${esc(m.who || '')}</b>${team ? '' : '<span>, équipe Hopdurab</span>'}</span>`}<div>${m.photo ? src ? `<img src="${esc(src)}" alt="Photo jointe" data-hzzoom>` : '<i class="hzp">Photo</i>' : ''}${m.txt ? `<p data-nt>${esc(m.txt)}</p>` : ''}</div><small><span data-nt>${esc(H.hour(m.at))}</span>${me && i === last ? `<span>, </span><span>${other >= m.at ? 'lu' : 'envoyé'}</span>` : ''}</small></div>`;
-    }).join('') + (t.status === 'done' ? '<p class="hzd">Demande terminée. Un message la rouvre.</p>' : '');
+    }).join('') + (t.status === 'done' ? '<p class="hzd">Demande terminée. Un message la rouvre.</p>' : t.ask ? team ? `<p class="hzd ask">${esc(t.msgs[0].who || 'Le client')} demande à clôturer.</p>` : '<p class="hzd">Clôture demandée. L\'équipe va s\'en occuper.</p>' : '');
   }
   /* La ligne pour écrire : une seule ligne, qui grandit avec le texte */
   const composer = (id, team, ph) => { const pic = N.pics[id]; return `<form class="hzc" data-hzf="${esc(id)}">${pic ? `<span class="hzv"><img src="${esc(pic)}" alt="Photo à envoyer"><button type="button" data-hznp="${esc(id)}" aria-label="Enlever la photo">${I(IC.x, 16, 2.6)}</button></span>` : ''}<label class="hzcam" title="Ajouter une photo">${I(IC.cam)}<input type="file" accept="image/*" data-hzpic="${esc(id)}" aria-label="Ajouter une photo"></label><textarea rows="1" maxlength="1000" data-hzt="${esc(id)}" placeholder="${ph}" aria-label="${ph}">${esc(N.drafts[id] || '')}</textarea><button class="hzsend" aria-label="Envoyer">${I(IC.send, 22, 2.4)}</button></form>`; };
@@ -67,7 +67,8 @@ window.AIDE = (() => {
   }
   function chat(id) {
     const t = id === 'new' ? null : one(id), l = mine(); if (id !== 'new' && !t) return home();
-    const done = t && t.status !== 'done' ? `<button type="button" class="hzok" data-hzdone="${esc(t.id)}">${I(IC.ok, 20, 2.4)}<span>C'est réglé</span></button>` : '';
+    /* Le client demande, seule l'équipe clôture. Sans « ask », la base n'est pas à jour : pas de bouton */
+    const done = t && t.status !== 'done' && !t.ask && 'ask' in t ? `<button type="button" class="hzok" data-hzdone="${esc(t.id)}" data-ask title="Demander la clôture" aria-label="Demander la clôture">${I(IC.ok, 20, 2.4)}<span>Demander la clôture</span></button>` : '';
     return `<div class="hz hzchat">${H.app ? '' : `<a class="hzback" href="${H.url('')}" data-hz="">${I(IC.back, 20)}Aide</a>`}<div class="hzcols"><aside class="hzside"><h2>Mes demandes</h2><a class="hzb" href="${H.url('new')}" data-hz="new" ${t ? '' : 'aria-current="true"'}>${I(IC.plus, 20)}Nouvelle demande</a>${l.map(x => card(x).replace('class="hzt"', `class="hzt" ${t && x.id === t.id ? 'aria-current="true"' : ''}`)).join('')}</aside><section class="hzpanel">${t ? band(t, done) + panel(t, false, 'Ton message') : fresh1()}</section></div></div>`;
   }
   const page = () => { const id = H.at(); return id && H.me() ? chat(id) : home(); };
@@ -83,6 +84,7 @@ window.AIDE = (() => {
   /* Un message arrive pendant qu'on écrit : seule la discussion change, pas ce qui est en train d'être écrit */
   function live(team = false) {
     const b = box(); if (!b || !H) return false; const t = one(b.dataset.hzms); if (!t) return false;
+    const k = document.querySelector('[data-ask]'); if (k && (t.ask || t.status === 'done')) k.remove();
     const h = bubbles(t, team); if (b._h !== h) { const was = b._h; b._h = h; if (was !== undefined || b.innerHTML !== h) { const low = b.scrollHeight - b.scrollTop - b.clientHeight < 80; b.innerHTML = h; if (low) down(); } } after(team); return true;
   }
 
@@ -107,7 +109,7 @@ window.AIDE = (() => {
     if ('hzin' in d) return H.login();
     if ('hzzoom' in d) return H.zoom ? H.zoom(t.src) : t.classList.toggle('big');
     if ('hzq' in d) { const a = document.querySelector('.hzc textarea'); a.value = t.textContent; N.drafts[a.dataset.hzt] = a.value; grow(a); return a.focus(); }
-    if ('hzdone' in d) { t.disabled = true; H.act({o:'help_done', id:d.hzdone, on:d.on !== '0'}).then(() => { H.toast(d.on === '0' ? 'Demande rouverte.' : 'Demande terminée.'); H.refresh(); }, x => { H.toast(x.message); t.disabled = false; }); }
+    if ('hzdone' in d) { t.disabled = true; H.act({o:'help_done', id:d.hzdone, on:d.on !== '0'}).then(() => { if (!('ask' in d)) H.toast(d.on === '0' ? 'Demande rouverte.' : 'Demande terminée.'); H.refresh(); }, x => { H.toast(x.message); t.disabled = false; }); }
   });
   addEventListener('input', e => { const t = e.target; if (t.dataset && 'hzt' in t.dataset) { N.drafts[t.dataset.hzt] = t.value; grow(t); } else if (t.id === 'hzq') { q = t.value; if (q) { cat = ''; document.querySelectorAll('[data-hzc]').forEach(b => b.setAttribute('aria-pressed', false)); } document.getElementById('hzr').innerHTML = results(); } });
   addEventListener('change', e => { const t = e.target; if (!t.dataset || !('hzpic' in t.dataset) || !t.files[0]) return; H.shrink(t.files[0]).then(u => { N.pics[t.dataset.hzpic] = u; H.refresh(); }, () => H.toast('Cette photo n\'a pas pu être lue, essaie une autre.')); });
@@ -118,13 +120,13 @@ window.AIDE = (() => {
   /* ---------- La démo : les mêmes règles que la base, en plus court ---------- */
   function local(D, u, o, team) {
     D.tickets = D.tickets || []; D.photos = D.photos || {}; const n = Date.now(), p = o.p || {}, no = m => { throw new Error(m); }, w = String(u.name || '').split(' ')[0];
-    if (o.o === 'help_new') { const t = String(p.text || '').trim(); if (!t && !p.photo) no('Écris ton message.'); if (p.photo) D.photos[p.photo] = o.photo; const r = (D.res || []).find(x => x.id === p.res); D.tickets.unshift({id:o.id, userId:u.id, subj:p.subj, resId:r ? r.id : null, title:r ? r.title : '', status:'open', msgs:[{team:false, who:w, txt:t, at:n, ...(p.photo ? {photo:p.photo} : {})}], seen:n, tseen:0, created:n, upd:n}); return; }
+    if (o.o === 'help_new') { const t = String(p.text || '').trim(); if (!t && !p.photo) no('Écris ton message.'); if (p.photo) D.photos[p.photo] = o.photo; const r = (D.res || []).find(x => x.id === p.res); D.tickets.unshift({id:o.id, userId:u.id, subj:p.subj, resId:r ? r.id : null, title:r ? r.title : '', status:'open', ask:null, msgs:[{team:false, who:w, txt:t, at:n, ...(p.photo ? {photo:p.photo} : {})}], seen:n, tseen:0, created:n, upd:n}); return; }
     const t = D.tickets.find(x => x.id === o.id); if (!t) no('Demande introuvable.');
     if (o.o === 'help_seen') t[team ? 'tseen' : 'seen'] = n;
-    else if (o.o === 'help_done') { t.status = o.on ? 'done' : 'open'; t.upd = n; }
-    else { if (o.pid) D.photos[o.pid] = o.photo; t.msgs.push({team:!!team, who:w, txt:o.text || '', at:n, ...(o.pid ? {photo:o.pid} : {})}); t.status = 'open'; t.upd = n; t[team ? 'tseen' : 'seen'] = n; }
+    else if (o.o === 'help_done') { if (!team) { if (t.status === 'done') return; t.ask = n; } else { t.status = o.on ? 'done' : 'open'; t.ask = null; } t.upd = n; }
+    else { if (o.pid) D.photos[o.pid] = o.photo; t.msgs.push({team:!!team, who:w, txt:o.text || '', at:n, ...(o.pid ? {photo:o.pid} : {})}); t.status = 'open'; if (!team) t.ask = null; t.upd = n; t[team ? 'tseen' : 'seen'] = n; }
   }
   /* Une demande d'exemple, pour montrer à quoi ça ressemble */
-  const sample = (userId, who, r) => { const n = Date.now(), h = 36e5; return {id:'hdemo1', userId, subj:'resa', resId:r ? r.id : null, title:r ? r.title : '', status:'open', seen:n - 20 * h, tseen:n - 19 * h, created:n - 22 * h, upd:n - 19 * h, msgs:[{team:false, who, txt:'Bonjour, il manquait quelque chose dans mon sac.', at:n - 22 * h}, {team:true, who:'Alex', txt:`Bonjour ${who}, désolé pour ça. Le commerce est d'accord pour te rembourser une partie.`, at:n - 19 * h}]}; };
+  const sample = (userId, who, r) => { const n = Date.now(), h = 36e5; return {id:'hdemo1', userId, subj:'resa', resId:r ? r.id : null, title:r ? r.title : '', status:'open', ask:null, seen:n - 20 * h, tseen:n - 19 * h, created:n - 22 * h, upd:n - 19 * h, msgs:[{team:false, who, txt:'Bonjour, il manquait quelque chose dans mon sac.', at:n - 22 * h}, {team:true, who:'Alex', txt:`Bonjour ${who}, désolé pour ça. Le commerce est d'accord pour te rembourser une partie.`, at:n - 19 * h}]}; };
   return {start:h => { H = h; }, page, after, live, unread, local, sample, panel, band, quick, bubbles, name, YES, SUBJ, open:id => { auto = ''; return id; }};
 })();

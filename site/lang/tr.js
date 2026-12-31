@@ -1876,4 +1876,8 @@ VOISI_SITE({
 "Cette photo n'a pas pu être lue, essaie une autre.":"Bu fotoğraf okunamadı, başka birini dene.",
 "Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.":"Bu talepte çok fazla mesaj var. Daha sonra yenisini aç.",
 "Tu as déjà ouvert {} demandes aujourd'hui. Réessaie demain.":"Bugün zaten {} talep açtın. Yarın tekrar dene.",
+"Demander la clôture":"Kapatılmasını iste",
+"Clôture demandée":"Kapatma istendi",
+"Clôture demandée. L'équipe va s'en occuper.":"Kapatma istendi. Ekip ilgilenecek.",
+"L'équipe Hopdurab a clôturé ta demande.":"Hopdurab ekibi talebini kapattı.",
 });

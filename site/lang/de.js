@@ -1876,4 +1876,8 @@ VOISI_SITE({
 "Cette photo n'a pas pu être lue, essaie une autre.":"Dieses Foto konnte nicht gelesen werden, versuch ein anderes.",
 "Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.":"Zu viele Nachrichten in dieser Anfrage. Öffne später eine neue.",
 "Tu as déjà ouvert {} demandes aujourd'hui. Réessaie demain.":"Du hast heute schon {} Anfragen geöffnet. Versuch es morgen wieder.",
+"Demander la clôture":"Abschluss anfragen",
+"Clôture demandée":"Abschluss angefragt",
+"Clôture demandée. L'équipe va s'en occuper.":"Abschluss angefragt. Das Team kümmert sich darum.",
+"L'équipe Hopdurab a clôturé ta demande.":"Das Hopdurab-Team hat deine Anfrage abgeschlossen.",
 });
