@@ -1831,4 +1831,12 @@ VOISI_SITE({
 "Passées":"السابقة",
 "Préférences":"التفضيلات",
 "Jardin":"الحديقة",
+"Déconnecter":"تسجيل الخروج",
+"Déconnecter tous les autres":"تسجيل الخروج من كل الأجهزة الأخرى",
+"Appareil déconnecté.":"تم تسجيل خروج الجهاز.",
+"Les autres appareils sont déconnectés.":"تم تسجيل الخروج من الأجهزة الأخرى.",
+"Un appareil que tu ne connais pas ? Déconnecte-le, puis change ton mot de passe.":"جهاز لا تعرفه؟ سجّل خروجه ثم غيّر كلمة المرور.",
+"S'inscrire":"إنشاء حساب",
+"Cet appareil a été déconnecté. Reconnecte-toi.":"تم تسجيل خروج هذا الجهاز. سجّل الدخول من جديد.",
+"Cet appareil a été déconnecté.":"تم تسجيل خروج هذا الجهاز.",
 });

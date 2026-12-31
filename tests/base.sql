@@ -68,6 +68,7 @@ end $$;
 
 -- 4.8 : Hopdurab Pro, commandes pour un autre jour, panier de la semaine
 insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-000000000004', 'employe@x.fr', '{"name":"Sofia","role":"merchant"}'), ('00000000-0000-0000-0000-000000000005', 'pirate@x.fr', '{"name":"Max","role":"merchant"}');
+insert into auth.sessions (id, user_id) values ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002'), ('10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000004'), ('10000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000005');
 do $$ declare r jsonb; v jsonb; j text := vd.today(); j2 text := to_char(vd.loc() + interval '2 days', 'YYYY-MM-DD'); w int := extract(dow from vd.loc())::int; c text; k text; begin
   perform pg_temp.moi(4); perform public.vd_pull(); perform pg_temp.moi(5); perform public.vd_pull(); perform pg_temp.moi(2);
   -- Sans Pro : aucun outil Pro, mais la vente marche
@@ -185,7 +186,7 @@ do $$ declare r jsonb; j text := vd.today(); dem text := vd.next_day(); hier tex
   s := vd.restore(b); assert (select count(*) from vd.bookings) = n and exists (select 1 from vd.shops where id = 's1' and owner is not null) and (select count(*) from vd.scheds) > 0, 'restauration incomplète : ' || s;
   assert (select count(*) from vd.mails) = 0, 'la restauration envoie des e-mails'; assert vd.restore(b) = '0 lignes remises en place.', 'restaurer deux fois ajoute des lignes : ' || vd.restore(b);
   -- Compte perdu puis recréé avec le même e-mail : il retrouve ses réservations
-  delete from auth.users where email = 'autre@x.fr'; insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000aa', 'Autre@x.fr'); delete from vd.bookings where id = 'robot002'; perform vd.restore(b);
+  delete from auth.users where email = 'autre@x.fr'; perform set_config('t.sid', '', false); insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000aa', 'Autre@x.fr'); delete from vd.bookings where id = 'robot002'; perform vd.restore(b);
   assert (select user_id from vd.bookings where id = 'robot002') = '00000000-0000-0000-0000-0000000000aa', 'réservations non rattachées au compte recréé';
   perform vd.say((select u from vd.users u limit 1), 'après restauration');
 end $$;
@@ -259,7 +260,7 @@ end $$;
 
 -- Un visiteur ne peut appeler que ce qui est public, et ne voit aucune table
 do $$ declare f text; begin
-  foreach f in array array['vd_pull()', 'vd_push(text, jsonb)', 'vd_sessions()', 'vd_mail_take()', 'vd_push_take()', 'vd_delete_me()', 'vd_backup()', 'vd_garden()', 'vd_pal(text, text)'] loop assert not has_function_privilege('anon', 'public.' || f, 'execute'), 'ouvert à tous : ' || f; end loop;
+  foreach f in array array['vd_pull()', 'vd_push(text, jsonb)', 'vd_sessions()', 'vd_session_out(uuid)', 'vd_mail_take()', 'vd_push_take()', 'vd_delete_me()', 'vd_backup()', 'vd_garden()', 'vd_pal(text, text)'] loop assert not has_function_privilege('anon', 'public.' || f, 'execute'), 'ouvert à tous : ' || f; end loop;
   foreach f in array array['vd_mail_take()', 'vd_push_take()'] loop assert not has_function_privilege('authenticated', 'public.' || f, 'execute'), 'ouvert aux comptes : ' || f; end loop;
   assert has_function_privilege('anon', 'public.vd_public()', 'execute'), 'le site ne peut pas lire les offres';
   assert not has_schema_privilege('anon', 'vd', 'usage') and not has_schema_privilege('authenticated', 'vd', 'usage'), 'schéma privé ouvert';
@@ -455,5 +456,15 @@ do $$ declare r jsonb; v jsonb; sh jsonb; w text; m uuid := '00000000-0000-0000-
     perform set_config('t.uid', x::text, false); r := pg_temp.fait('{"o":"book","code":"LAST","lines":[{"id":"lastres1","offer":"last0002","qty":1}]}'); assert r = '[]' and (select price = 1.5 from vd.bookings where id = 'lastres1'), 'réservé au mauvais prix ' || r::text;
   end if;
   update vd.users set alerts = '[]', favs = '[]' where id in (c, x);
+end $$;
+-- 0.9.3 : déconnecter un seul appareil, le sien, et il s'arrête tout de suite
+do $$ declare a uuid := '00000000-0000-0000-0000-0000000000d3'; c uuid := '00000000-0000-0000-0000-0000000000d2'; s1 uuid := '30000000-0000-0000-0000-000000000001'; s2 uuid := '30000000-0000-0000-0000-000000000002'; s3 uuid := '30000000-0000-0000-0000-000000000003'; n int; begin
+  insert into auth.sessions (id, user_id, user_agent) values (s1, a, 'Tel'), (s2, a, 'PC'), (s3, c, 'Autre');
+  perform set_config('t.uid', a::text, false); select count(*) into n from jsonb_array_elements(public.vd_sessions()) z where z ->> 'id' in (s1::text, s2::text); assert n = 2, 'appareils sans numéro';
+  assert not public.vd_session_out(s3) and exists (select 1 from auth.sessions where id = s3), 'ferme l''appareil d''un autre';
+  perform set_config('t.sid', s2::text, false); perform vd.me(); perform set_config('t.sid', s1::text, false);
+  assert public.vd_session_out(s2) and not public.vd_session_out(s2), 'appareil pas fermé'; perform vd.me();
+  perform set_config('t.sid', s2::text, false); begin perform public.vd_pull(); assert false, 'un appareil déconnecté lit encore'; exception when sqlstate 'PT401' then null; end; perform set_config('t.sid', '', false); assert exists (select 1 from auth.sessions where id = s1), 'a fermé les autres';
+  perform set_config('t.uid', '', false); begin perform public.vd_session_out(s1); assert false, 'un inconnu ferme'; exception when raise_exception then null; end;
 end $$;
 select 'BASE OK';

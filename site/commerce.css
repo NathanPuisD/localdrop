@@ -119,3 +119,9 @@ body[data-k=prem] #tabs{display:none}body[data-k=prem]{padding-bottom:0}body[dat
 }
 @media(max-width:900px){.lot tr{grid-template-columns:repeat(2,minmax(0,1fr))!important}[data-k=mk] .lot td,.lot td{grid-column:span 1!important}.lot td:first-child,.lot td.ttl,.lot td:last-child{grid-column:1/-1!important}.lot .nb,.lot .hr,.lot .ttl{width:auto;min-width:0}.lot td .b{width:100%}}
 @media(max-width:350px){[data-k=mk] .desk>aside.m4{padding-inline:6px}[data-k=mk] .desk>aside.m4>button:not(.b,.kz,.ln){padding:0 6px;font-size:13px}[data-k=mk] .kco .b{padding-inline:14px;font-size:16px}}
+
+@media(min-width:901px){.lp>h1.only-m{display:block!important;font-size:26px!important;margin:0 0 14px!important}}
+@media(max-width:1439px) and (min-width:901px){.kco form{grid-template-columns:minmax(120px,1fr) auto!important}.kco form .b.y{grid-column:1/-1}}
+.dh .b,.pln .b{max-width:100%}
+@media(max-width:1439px) and (min-width:901px){.lot tr{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px 14px!important}.lot :is(.nb,.hr,.ttl){width:100%!important;min-width:0!important}.lot td.al,.lot td:last-child{align-self:end}}
+@media(max-width:1240px) and (min-width:901px){.kco form{grid-template-columns:minmax(0,1fr)!important}}@media(min-width:901px){[data-k=mk] .desk>aside .ln{text-align:center;justify-content:center}}

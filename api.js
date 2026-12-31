@@ -33,6 +33,7 @@ window.VDNET = (() => {
     let j = null; try { j = parse(await r.text()); } catch (e) {}
     if (r.ok) return j;
     const c = (j && (j.error_code || j.code)) || '';
+    if (c === 'PT401') throw new Err(j.message, 'closed');
     if (r.status >= 500) throw new Err('Le serveur ne répond pas. Réessaie dans un instant.', 'net');
     throw new Err(MSG[c] || (c === 'P0001' && j.message) || (r.status === 429 ? MSG.over_request_rate_limit : 'Action impossible. Réessaie. (' + (c || r.status) + ')'), r.status === 401 ? 'auth' : c || r.status);
   }
@@ -85,11 +86,17 @@ window.VDNET = (() => {
   const setPw = async password => { const r = await http('/auth/v1/user', {password, data:{haspw:true}}, {method:'PUT', token:await token()}); if (auth) { auth.nopw = false; put(AK, auth); } return r; };
   /* Changement d'adresse : effectif après le clic sur le lien reçu par e-mail */
   const setEmail = async email => http('/auth/v1/user', {email}, {method:'PUT', token:await token()});
-  const outOthers = async () => http('/auth/v1/logout?scope=others', {}, {token:await token()});
+  /* Appareils connectés : la liste, celui-ci d'abord, et la déconnexion d'un seul */
+  const uaName = s => { s = String(s || ''); const b = /Edg\//.test(s) ? 'Edge' : /OPR\//.test(s) ? 'Opera' : /SamsungBrowser/.test(s) ? 'Samsung Internet' : /Firefox|FxiOS/.test(s) ? 'Firefox' : /Chrome|CriOS/.test(s) ? 'Chrome' : /Safari/.test(s) ? 'Safari' : 'Navigateur', o = /iPhone/.test(s) ? 'iPhone' : /iPad/.test(s) ? 'iPad' : /Android/.test(s) ? 'Android' : /Windows/.test(s) ? 'Windows' : /Mac OS X/.test(s) ? 'Mac' : /Linux/.test(s) ? 'Linux' : ''; return o ? `${b}, ${o}` : b; };
+  const FAKE = [{id:'a', here:true, ua:navigator.userAgent}, {id:'b', ua:'iPhone Safari', seen:Date.now() - 72e5}, {id:'c', ua:'Windows Chrome', seen:Date.now() - 2592e5}];
+  /* d : la page est en démo, même si l'app est en ligne */
+  const devs = async d => on && !d ? (await rpc('vd_sessions')).sort((a, b) => !!b.here - !!a.here || b.seen - a.seen) : FAKE.slice();
+  const outDev = async (id, d) => { if (on && !d) return rpc('vd_session_out', {p_id:id}); FAKE.splice(FAKE.findIndex(d => d.id === id), 1); return true; };
+  const outOthers = async d => on && !d ? http('/auth/v1/logout?scope=others', {}, {token:await token()}) : void FAKE.splice(1);
   async function signOut() { const t = auth && auth.at, k = get(PK); signedOut(); if (k) { put(PK, null); dropSub(); if (t) try { await http('/rest/v1/rpc/vd_push', {push:rid(), ops:[{o:'push_off', p:{endpoint:k.ep}}]}, {token:t}); } catch (e) {} } if (t) try { await http('/auth/v1/logout?scope=local', {}, {token:t}); } catch (e) {} }
   async function rpc(fn, args) {
     try { return await http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
-    catch (e) { if (e.code !== 'auth' || !auth) throw e; auth.exp = 0; return http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
+    catch (e) { if (e.code === 'closed') { signedOut(); throw new Err(e.message + ' Reconnecte-toi.', 'auth'); } if (e.code !== 'auth' || !auth) throw e; auth.exp = 0; return http('/rest/v1/rpc/' + fn, args || {}, {token:await token()}); }
   }
   /* Sans compte : ce que le site montre à tout le monde */
   const pub = (fn, args) => http('/rest/v1/rpc/' + fn, args || {});
@@ -105,13 +112,13 @@ window.VDNET = (() => {
   }
 
   /* ---------- Connexion avec Google ----------
-     Le bouton n'apparaît que si Google est activé dans Supabase. Le retour se fait avec un code à usage unique (PKCE) : aucun jeton dans l'adresse. */
+     Le bouton est toujours là, sauf si la base répond que Google est coupé. Le retour se fait avec un code à usage unique (PKCE) : aucun jeton dans l'adresse. */
   const GK = 'voisidrop.gg', GN = 'voisidrop.gg.note', b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const GBAD = 'La connexion avec Google n\'a pas marché. Réessaie.';
-  let gOn = on && !!get(GK + '.on'), gBack = null, gNote = '', gHold = null;
+  let gOn = on && !get(GK + '.off'), gBack = null, gNote = '', gHold = null;
   try { gNote = sessionStorage.getItem(GN) || ''; sessionStorage.removeItem(GN); } catch (e) {}
   /* Répond « true » si la réponse a changé : la fenêtre de connexion se redessine alors */
-  const gAsk = async () => { if (!on) return false; try { const j = await http('/auth/v1/settings', undefined, {method:'GET'}), v = !!((j || {}).external || {}).google, ch = v !== gOn; gOn = v; put(GK + '.on', v || null); return ch; } catch (e) { return false; } };
+  const gAsk = async () => { if (!on) return false; try { const j = await http('/auth/v1/settings', undefined, {method:'GET'}), v = !!((j || {}).external || {}).google, ch = v !== gOn; gOn = v; put(GK + '.off', v ? null : 1); return ch; } catch (e) { return false; } };
   async function google(role, back) {
     const v = b64(crypto.getRandomValues(new Uint8Array(48))), c = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
     put(GK, {v, role:role === 'merchant' ? 'merchant' : 'client', back:back || '', t:Date.now()});
@@ -266,7 +273,7 @@ window.VDNET = (() => {
         if (errs.length) H.refused(errs);
         return errs;
       }
-      catch (e) { if (e.code === 'net') setOff(true); else if (e.code === 'auth' && !auth) H.out('Ta session a expiré : reconnecte-toi.'); throw e; }
+      catch (e) { if (e.code === 'net') setOff(true); else if (e.code === 'auth' && !auth) H.out(e.message); throw e; }
       finally { busy = null; again = pull = false; }
     })();
     return busy;
@@ -322,7 +329,7 @@ window.VDNET = (() => {
   }
   const mode = m => { put(MK, m === 'demo' ? 'demo' : null); location.reload(); };
   const deleteMe = async () => { await rpc('vd_delete_me'); signedOut(); };
-  return {google, gAccept, gDrop, gAsk, get gOn() { return gOn; }, get gBack() { return gBack; }, get gNote() { const n = gNote; gNote = ''; return n; }, get nopw() { return !!(auth && auth.nopw); }, on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
+  return {google, gAccept, gDrop, gAsk, get gOn() { return gOn; }, get gBack() { return gBack; }, get gNote() { const n = gNote; gNote = ''; return n; }, get nopw() { return !!(auth && auth.nopw); }, on, configured, demo: configured && !on, mode, start, sync, changed, act, state, signIn, relog, signUp, signOut, verify, recover, resend, setPw, setEmail, outOthers, devs, outDev, uaName, pub, call:rpc, seek, pushState, pushOn, pushOff, deleteMe, diff, merge, get user() { return auth; }, get link() { return link; }, clearLink() { link = ''; }};
 })();
 
 /* Les factures des commerçants (facture.js) : le dessin est chargé seulement quand on le demande */

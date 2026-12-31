@@ -1831,4 +1831,12 @@ VOISI_SITE({
 "Passées":"Geçmiş",
 "Préférences":"Tercihler",
 "Jardin":"Bahçe",
+"Déconnecter":"Çıkış yaptır",
+"Déconnecter tous les autres":"Diğerlerinin hepsinden çık",
+"Appareil déconnecté.":"Cihazdan çıkış yapıldı.",
+"Les autres appareils sont déconnectés.":"Diğer cihazlardan çıkış yapıldı.",
+"Un appareil que tu ne connais pas ? Déconnecte-le, puis change ton mot de passe.":"Tanımadığın bir cihaz mı var? Çıkış yaptır, sonra şifreni değiştir.",
+"S'inscrire":"Kaydol",
+"Cet appareil a été déconnecté. Reconnecte-toi.":"Bu cihazdan çıkış yapıldı. Yeniden giriş yap.",
+"Cet appareil a été déconnecté.":"Bu cihazdan çıkış yapıldı.",
 });
