@@ -1833,4 +1833,12 @@ VOISI_SITE({
 "Passées":"Pasadas",
 "Préférences":"Preferencias",
 "Jardin":"Jardín",
+"Déconnecter":"Desconectar",
+"Déconnecter tous les autres":"Desconectar todos los demás",
+"Appareil déconnecté.":"Dispositivo desconectado.",
+"Les autres appareils sont déconnectés.":"Los demás dispositivos están desconectados.",
+"Un appareil que tu ne connais pas ? Déconnecte-le, puis change ton mot de passe.":"¿Un dispositivo que no conoces? Desconéctalo y cambia tu contraseña.",
+"S'inscrire":"Registrarse",
+"Cet appareil a été déconnecté. Reconnecte-toi.":"Este dispositivo se ha desconectado. Vuelve a iniciar sesión.",
+"Cet appareil a été déconnecté.":"Este dispositivo se ha desconectado.",
 });

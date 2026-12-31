@@ -1831,4 +1831,12 @@ VOISI_SITE({
 "Passées":"Eerdere",
 "Préférences":"Voorkeuren",
 "Jardin":"Tuin",
+"Déconnecter":"Uitloggen",
+"Déconnecter tous les autres":"Alle andere uitloggen",
+"Appareil déconnecté.":"Apparaat uitgelogd.",
+"Les autres appareils sont déconnectés.":"De andere apparaten zijn uitgelogd.",
+"Un appareil que tu ne connais pas ? Déconnecte-le, puis change ton mot de passe.":"Een apparaat dat je niet kent? Log het uit en verander je wachtwoord.",
+"S'inscrire":"Registreren",
+"Cet appareil a été déconnecté. Reconnecte-toi.":"Dit apparaat is uitgelogd. Log opnieuw in.",
+"Cet appareil a été déconnecté.":"Dit apparaat is uitgelogd.",
 });

@@ -1831,4 +1831,12 @@ VOISI_SITE({
 "Passées":"Anteriores",
 "Préférences":"Preferências",
 "Jardin":"Jardim",
+"Déconnecter":"Terminar sessão",
+"Déconnecter tous les autres":"Terminar sessão nos outros",
+"Appareil déconnecté.":"Sessão terminada nesse aparelho.",
+"Les autres appareils sont déconnectés.":"A sessão foi terminada nos outros aparelhos.",
+"Un appareil que tu ne connais pas ? Déconnecte-le, puis change ton mot de passe.":"Um aparelho que não conheces? Termina a sessão e muda a palavra-passe.",
+"S'inscrire":"Criar conta",
+"Cet appareil a été déconnecté. Reconnecte-toi.":"A sessão deste aparelho foi terminada. Entra de novo.",
+"Cet appareil a été déconnecté.":"A sessão deste aparelho foi terminada.",
 });

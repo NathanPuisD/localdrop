@@ -1833,4 +1833,12 @@ VOISI_SITE({
 "Passées":"Past",
 "Préférences":"Preferences",
 "Jardin":"Garden",
+"Déconnecter":"Sign out",
+"Déconnecter tous les autres":"Sign out all the others",
+"Appareil déconnecté.":"Device signed out.",
+"Les autres appareils sont déconnectés.":"The other devices are signed out.",
+"Un appareil que tu ne connais pas ? Déconnecte-le, puis change ton mot de passe.":"A device you don't recognise? Sign it out, then change your password.",
+"S'inscrire":"Sign up",
+"Cet appareil a été déconnecté. Reconnecte-toi.":"This device was signed out. Log in again.",
+"Cet appareil a été déconnecté.":"This device was signed out.",
 });

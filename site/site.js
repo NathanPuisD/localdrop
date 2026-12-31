@@ -12,7 +12,7 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => p2(
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], SEM = [1, 2, 3, 4, 5, 6, 0];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1), pl = (n, a, b) => `${n} ${n > 1 ? b || a + 's' : a}`;
 const I = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const IC = {shop:I('M5 11v9h14v-9M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0'), aim:I('M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2v3M12 19v3M2 12h3M19 12h3'), bell:I('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'), x:I('M6 6l12 12M18 6L6 18'), heart:I('M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'), share:I('M12 3v12M7 8l5-5 5 5M5 14v6h14v-6'), pin:I('M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'), dl:I('M12 4v11M7 11l5 5 5-5M5 20h14'), plus:I('M12 5v14M5 12h14')};
+const IC = {mail:I('M4 6h16v12H4zM4 7l8 6 8-6'), help:I('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.600 2.600 0 1 1 3.600 2.400c-.8.4-1.100.9-1.100 1.800M12 17h.01'), shop:I('M5 11v9h14v-9M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0'), aim:I('M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2v3M12 19v3M2 12h3M19 12h3'), bell:I('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'), x:I('M6 6l12 12M18 6L6 18'), heart:I('M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'), share:I('M12 3v12M7 8l5-5 5 5M5 14v6h14v-6'), pin:I('M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'), dl:I('M12 4v11M7 11l5 5 5-5M5 20h14'), plus:I('M12 5v14M5 12h14')};
 
 /* ---------- Données ---------- */
 const blank = () => ({shops:[], offers:[], res:[], reviews:[], issues:[], scheds:[], users:[], log:[], weekly:[], abos:[], losses:[], fid:[], photos:{}, settings:{commission:.2, boostPrice:4.99, maxBoost:3, proPrice:14.99, comCmd:.2}, session:null});
@@ -220,7 +220,7 @@ const STEP = {pending:'À retirer', done:'Récupéré', cancelled:'Annulé', nos
 const mates = r => r.grp ? D.res.filter(x => x.userId === r.userId && x.grp === r.grp && x.status === r.status) : [r];
 const perGrp = l => l.filter((r, i) => !r.grp || l.findIndex(x => x.grp === r.grp) === i);
 const ticket = r => { const g = mates(r), s = shopOf(r.shopId); return `<div class="tk"><div class="qr" data-qr="VOISIDROP:${esc(r.code)}"></div><div class="stack" style="gap:6px"><span class="code">${esc(r.code)}</span>${g.map(x => `<b>${x.qty} × ${esc(x.title)}</b>`).join('')}<span><a href="#/commerce/${esc(r.shopId)}">${esc(shopName(r.shopId))}</a>, ${r.date === today() ? 'aujourd\'hui' : dfr(r.date)} de ${esc(r.from)} à ${esc(r.to)}</span>${cdBox(r)}<span class="m">${r.abo ? 'Panier de la semaine, déjà payé' : `${eur(g.reduce((t, x) => t + x.pay.amount, 0))} bloqués, débités au retrait`}</span><div class="row tka">${s ? `<a class="b s sm" target="_blank" rel="noopener" data-going="${g.map(x => esc(x.id)).join(',')}" href="${gpsUrl([s])}">${IC.nav}J'y vais</a>` : ''}<button class="b s sm" data-ics="${esc(r.id)}">${IC.cal}Calendrier</button></div>${canCancel(r) ? `<span><button class="ln" data-cancel="${esc(r.id)}">Annuler la réservation</button></span>` : ''}${g.map(x => issueBtn(x, g.length > 1) || issueTag(x)).filter(Boolean).map(x => `<span>${x}</span>`).join('')}</div></div>`; };
-const gate = (t, s) => `<section class="wrap">${NET.user && !me() && !DEMO ? `<div class="empty"><h3>Chargement de ton compte…</h3><p class="err" role="alert">${esc(netMsg)}</p><button class="b s" data-out>Se déconnecter</button></div>` : `<div class="empty">${CAROTTE.svg('ok')}<h3>${t}</h3><p class="m">${s}</p><div class="row"><button class="b" data-login>Se connecter</button><button class="b s" data-signup="client">Créer un compte</button></div></div>`}</section>`;
+const gate = (t, s) => `<section class="wrap">${NET.user && !me() && !DEMO ? `<div class="empty"><h3>Chargement de ton compte…</h3><p class="err" role="alert">${esc(netMsg)}</p><button class="b s" data-out>Se déconnecter</button></div>` : `<div class="empty">${CAROTTE.svg('ok')}<h3>${t}</h3><p class="m">${s}</p><div class="row"><button class="b" data-login>Se connecter</button><button class="b s" data-signup="client">S'inscrire</button></div></div>`}</section>`;
 const PUSH = {on:['Activées sur cet appareil.', 'Désactiver'], off:['Reçois tes messages même quand le site est fermé.', 'Activer les notifications'], denied:['Bloquées. Autorise Hopdurab dans les réglages de ton navigateur.'], home:['Sur iPhone, elles marchent dans l\'app ajoutée à l\'écran d\'accueil.'], no:['Ce navigateur ne les gère pas.']};
 const pushLook = async () => { const s = DEMO ? 'none' : await NET.pushState().catch(() => 'no'); if (s !== ui.push) { ui.push = s; paint(); } };
 const ACC = {vue:'Aperçu', eco:'Jardin', alertes:'Alertes', msg:'Messages'};
@@ -233,8 +233,13 @@ const accView = {
   alertes: () => alertsHtml(),
   msg() { const l = me().inbox || []; return l.length ? l.map(m => `<div class="rv"><p ${m.read ? '' : 'style="font-weight:700"'}>${esc(m.txt)}</p>${/^Il te reste quelque chose/.test(m.txt) ? '<a class="b sm" href="#/pro" style="margin:4px 0 6px">Publier</a><br>' : ''}<span class="m">${new Date(m.at).toLocaleString(VDL.loc, {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}</span></div>`).join('') + (l.some(m => !m.read) ? '<p style="margin-top:16px"><button class="b s sm" data-read>Tout marquer comme lu</button></p>' : '') : '<div class="empty">' + CAROTTE.svg('dodo') + '<h3>Aucun message</h3></div>'; }
 };
-PAGES.compte = {t:'Mon compte', html:() => { const u = me(); if (!u) return gate('Ton compte', 'Le même que dans l\'app : tes réservations, tes reçus et tes messages.'); const cl = true; const t = Object.entries(ACC).filter(([k]) => cl || k === 'msg'), un = (u.inbox || []).filter(m => !m.read).length;
-  return `<div class="wrap" style="padding-block:28px 60px"><div class="cth">${avatar(u, 1)}<h1>Bonjour ${esc(u.name)}</h1></div><nav class="tabs" aria-label="Mon compte">${t.map(([k, l]) => `<a href="#/compte${k === 'vue' ? '' : '/' + k}" ${ui.acc === k ? 'aria-current="page"' : ''}>${l}${k === 'msg' && un ? ` (${un})` : ''}</a>`).join('')}<a href="#/parametres">Paramètres</a></nav>${accView[ui.acc]()}</div>`; }, after:qrs};
+/* Profil : les pages du compte et les paramètres partagent le même menu, à gauche sur ordinateur, en haut au téléphone */
+const accMenu = on => { const u = me(), un = (u.inbox || []).filter(m => !m.read).length, a = (h, i, l, k, n) => `<a href="${h}" ${on === k ? 'aria-current="page"' : ''}>${IC[i]}<span>${l}</span>${n ? `<b class="nb" data-nt>${n}</b>` : ''}</a>`, gd = trader(u) || u.role === 'admin';
+  return `<aside><div class="cth">${avatar(u, 1)}<h1>Bonjour ${esc(u.name)}</h1></div><nav id="snav" aria-label="Mon compte">${a('#/compte', 'home', 'Aperçu', 'vue')}${gd ? a('#/compte/eco', 'leaf', 'Jardin', 'eco') : ''}${a('#/compte/alertes', 'bell', 'Alertes', 'alertes')}${a('#/compte/msg', 'mail', 'Messages', 'msg', un)}<small>Paramètres</small>${mySets().map(([k, s]) => a('#/parametres/' + k, s.i, s.l, 'set:' + k)).join('')}</nav></aside>`; };
+PAGES.compte = {t:'Mon compte', html:() => { const u = me(); if (!u) return gate('Ton compte', 'Le même que dans l\'app : tes réservations, tes reçus et tes messages.');
+  if (ui.acc === 'eco' && !trader(u) && u.role !== 'admin') return `<div class="wrap" style="padding-block:28px 60px"><h1 style="margin-bottom:22px">Jardin</h1>${accView.eco()}</div>`;
+  return `<div class="wrap pm">${accMenu(ui.acc)}<div class="pmc">${ui.acc === 'vue' ? '' : `<h1>${ACC[ui.acc]}</h1>`}${accView[ui.acc]()}</div></div>`; }, after:() => { qrs(); snavLook(); }};
+const snavLook = () => { const n = $('#snav [aria-current]'), b = $('#snav'); if (n && b.scrollWidth > b.clientWidth) b.scrollLeft = n.offsetLeft - b.offsetLeft - 40; };
 
 /* ---------- Fenêtres : offre, connexion, reçu, avis ---------- */
 /* Ce qu'on peut ajouter du même commerce : il faut un moment commun d'au moins 15 minutes pour tout retirer */
@@ -261,7 +266,7 @@ function offerDlg(id, n = 1, more = {}) {
     ${!live ? '<p class="err">Cette offre n\'est plus disponible.</p>' : u && myShops().some(x => x.id === o.shopId) ? '<p class="m">Tu ne peux pas acheter dans ton propre commerce.</p>' : `<button class="b y" style="width:100%" data-book>${!u ? 'Se connecter pour réserver' : isCmd(o) ? 'Confirmer la commande' : 'Confirmer la réservation'}</button><p class="m">Paiement simulé pour le moment : aucun argent réel. ${isCmd(o) ? 'Annulation possible jusqu\'à 21 h la veille.' : 'Annulation possible jusqu\'au début du retrait.'}</p>`}`, 'side'); $('#dlg').scrollTop = was;
 }
 async function book(btn) {
-  if (!me()) return authDlg('login', 'client', ui.o);
+  if (!me()) return authDlg('home', 'client', ui.o);
   const o = src().offers.find(x => x.id === ui.o.id), id = uid(), code = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''); if (!o) return; const {L, w} = cart();
   if (!await go(btn, {o:'book', id, ...(L.length > 1 ? {grp:id} : {}), code, from:w.from, to:w.to, method:'card', lines:L.map((x, i) => ({id:i ? uid() : id, offer:x.o.id, qty:x.n}))})) { const still = src().offers.find(x => x.id === ui.o.id); return still ? offerDlg(still.id, ui.o.n, ui.o.more) : closeDlg(); }
   const r = D.res.find(x => x.id === id); if (!r) return closeDlg();
@@ -274,7 +279,7 @@ function authDlg(want, role = 'client', next) {
   ui.auth = {want, role, next, step:want, mail:(ui.auth || {}).mail || ''};
   if (DEMO) return dlg(`<h2>Démo du site</h2><p style="margin:10px 0 18px">Choisis un compte d'exemple. Rien n'est envoyé, tout reste dans ce navigateur.</p><div class="row"><button class="b" data-as="d-cli">Camille, cliente</button><button class="b s" data-as="d-pro">Karim, boulanger</button><button class="b s" data-as="d-emp">Sofia, son employée</button></div>`);
   const u = NET.user; if (u && !me()) return;
-  entree(want === 'login' ? {step:'mail', mode:'login'} : role === 'merchant' ? {step:'mail', mode:'pro'} : {step:'home'});
+  entree(want === 'login' ? {step:'in', mode:'login'} : role === 'merchant' ? {step:'up', mode:'pro'} : want === 'signup' ? {step:'up', mode:'new'} : {step:'home'});
 }
 /* En ligne : l'entrée commune avec l'app (entree.js), en plein écran */
 const entreeBox = () => { let d = $('#entree'); if (!d) { d = document.createElement('dialog'); d.id = 'entree'; d.setAttribute('aria-label', 'Connexion'); d.addEventListener('close', () => ENTREE.hide()); d.addEventListener('cancel', () => NET.gDrop()); document.body.append(d); } return d; };
@@ -301,17 +306,19 @@ function rateDlg(id) { const r = D.res.find(x => x.id === id); dlg(`<h2>Ton avis
 
 /* ---------- Affichage ---------- */
 let acts = '', tabs1 = '';
+/* Ordinateur : le menu est à gauche sur toutes les pages. Il se resserre dans l'espace commerçant, l'admin et sur les écrans étroits. */
+const NARROW = matchMedia('(max-width:1239px)'); NARROW.addEventListener('change', () => chrome());
 function chrome() {
   const u = me(), pro = trader(u);
   $('#nav').innerHTML = [['offres', 'Offres'], ...(u ? [['suivis', 'Suivis'], ['reservations', 'Réservations']] : []), ...(!u ? [['partenaire', 'Ouvrir un commerce']] : canOpen() ? [] : [['pro', 'Mon commerce']]), ...(u && u.role === 'admin' ? [['admin', 'Administration']] : []), ['aide', 'Aide']].map(([k, l]) => `<a ${k === 'partenaire' ? 'class="opn"' : ''} href="${k[0] === '.' ? k : '#/' + k}" ${ui.page === k || k === 'suivis' && ui.page === 'commerce' ? 'aria-current="page"' : ''}>${l}</a>`).join('');
-  const ac = u ? menuBtn(u) : `<button class="b s sm" data-login>Se connecter</button><button class="b sm hide" data-signup="client">Créer un compte</button>`; if (ac !== acts) { acts = ac; $('#acts').innerHTML = ac; }
+  const ac = u ? menuBtn(u) : `<button class="b s sm lgi" data-login>Se connecter</button><button class="b sm sgi" data-signup="client">S'inscrire</button>`; if (ac !== acts) { acts = ac; $('#acts').innerHTML = ac; }
   $('#adm').hidden = !(u && u.role === 'admin');
   const nw = u ? (u.inbox || []).filter(m => !m.read).length : 0;
   const T = u ? [['#/offres', 'pin2', 'Offres', ['offres', 'offre'].includes(ui.page)], ['#/suivis', 'shop', 'Suivis', ['suivis', 'commerce'].includes(ui.page)], ['#/reservations', 'tick', 'Réservations', ui.page === 'reservations', perGrp(myRes().filter(r => r.status === 'pending')).length], ...(pro ? [['#/pro', 'home', 'Commerce', ui.page === 'pro', cur() ? badge('jour', cur()) : 0]] : []), ...(u.role === 'admin' ? [['#/admin', 'lock', 'Admin', ui.page === 'admin']] : []), ...(pro || u.role === 'admin' ? [] : [['#/compte/eco', 'leaf', 'Jardin', ui.page === 'compte' && ui.acc === 'eco']]), ['#/compte', 'user', 'Profil', ui.page === 'compte' && (pro || ui.acc !== 'eco') || ui.page === 'parametres', nw]]
-    : [['#/', 'home', 'Accueil', !ui.page], ['#/offres', 'pin2', 'Offres', ['offres', 'offre', 'commerce'].includes(ui.page)], ['#/partenaire', 'work', 'Commerçants', ui.page === 'partenaire'], ['in', 'user', 'Connexion', false]];
-  const tb = T.map(([h, i, l, on, n]) => { const x = `${IC[i]}<span>${l}</span>${n ? `<b data-nt>${n}</b>` : ''}`; return /^[#.]/.test(h) ? `<a href="${h}" ${on ? 'aria-current="page"' : ''}>${x}</a>` : `<button ${h === 'in' ? 'data-login' : `data-sec="${h}"`} ${on ? 'aria-current="page"' : ''}>${x}</button>`; }).join(''); if (tb !== tabs1) { tabs1 = tb; $('#tabs').innerHTML = tb; }
+    : [['#/', 'home', 'Accueil', !ui.page], ['#/offres', 'pin2', 'Offres', ['offres', 'offre', 'commerce'].includes(ui.page)], ['#/partenaire', 'work', 'Commerçants', ui.page === 'partenaire'], ['#/aide', 'help', 'Aide', ui.page === 'aide', 0, 'thl'], ['in', 'user', 'Connexion', false]];
+  const tb = T.map(([h, i, l, on, n, c]) => { const x = `${IC[i]}<span>${l}</span>${n ? `<b data-nt>${n}</b>` : ''}`; return /^[#.]/.test(h) ? `<a href="${h}" ${c ? `class="${c}"` : ''} ${on ? 'aria-current="page"' : ''}>${x}</a>` : `<button ${h === 'in' ? 'class="tin" data-login="home"' : `data-sec="${h}"`} ${on ? 'aria-current="page"' : ''}>${x}</button>`; }).join(''); if (tb !== tabs1) { tabs1 = tb; $('#tabs').innerHTML = tb; }
   /* Connecté : le grand bas de page laisse place à une ligne, et sur grand écran le menu passe à gauche */
-  document.body.classList.toggle('in', !!u); document.body.classList.toggle('rail', !!u && !['pro', 'admin'].includes(ui.page));
+  document.body.classList.toggle('in', !!u); document.body.classList.toggle('rail', !EMB); document.body.classList.toggle('slim', ['pro', 'admin'].includes(ui.page) || NARROW.matches);
   $('#mini').innerHTML = u ? `<a href="#/aide">Aide</a>${canOpen() ? '<a href="#/partenaire">Ouvrir un commerce</a>' : ''}<a href="../mentions.html">Mentions légales</a><a href="../conditions.html">Conditions d'utilisation</a><a href="../confidentialite.html">Confidentialité</a>` : '';
   const off = !DEMO && NET.state().offline;
   const inv = u && ui.page !== 'pro' && (u.invites || [])[0];
@@ -365,7 +372,7 @@ document.addEventListener('click', async e => {
   if (d.zoom) { const o = src().offers.find(x => x.id === d.zoom) || src().photos[d.zoom] && {title:document.title.replace(' - Hopdurab', ''), photo:d.zoom}; return o && dlg(`${photo(o)}</span><p style="margin-top:14px"><b>${esc(o.title)}</b></p>`, 'zoom'); }
   if (d.n) return offerDlg(ui.o.id, ui.o.n + +d.n, ui.o.more);
   if ('book' in d) return book(t);
-  if ('login' in d) return authDlg('login', 'client', ui.auth && ui.auth.next);
+  if ('login' in d) return authDlg(d.login || 'login', 'client', ui.auth && ui.auth.next);
   if (d.signup) { const u = me(); if (u) { location.hash = '#/pro'; return; } return authDlg('signup', d.signup, ui.auth && ui.auth.next); }
   if (d.as) { D.session = d.as; keepDemo(); const n = ui.auth && ui.auth.next; closeDlg(); if (d.as !== 'd-cli') location.hash = '#/pro'; paint(true); if (n && d.as === 'd-cli') offerDlg(n.id, n.n, n.more); return; }
   if ('demo' in d) { e.preventDefault(); location.href = location.pathname + '?demo' + (ui.page ? location.hash : ''); return; }

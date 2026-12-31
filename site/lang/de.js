@@ -1831,4 +1831,12 @@ VOISI_SITE({
 "Passées":"Vergangene",
 "Préférences":"Vorlieben",
 "Jardin":"Garten",
+"Déconnecter":"Abmelden",
+"Déconnecter tous les autres":"Alle anderen abmelden",
+"Appareil déconnecté.":"Gerät abgemeldet.",
+"Les autres appareils sont déconnectés.":"Die anderen Geräte sind abgemeldet.",
+"Un appareil que tu ne connais pas ? Déconnecte-le, puis change ton mot de passe.":"Ein Gerät, das du nicht kennst? Melde es ab und ändere dann dein Passwort.",
+"S'inscrire":"Registrieren",
+"Cet appareil a été déconnecté. Reconnecte-toi.":"Dieses Gerät wurde abgemeldet. Melde dich wieder an.",
+"Cet appareil a été déconnecté.":"Dieses Gerät wurde abgemeldet.",
 });

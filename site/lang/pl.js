@@ -1831,4 +1831,12 @@ VOISI_SITE({
 "Passées":"Wcześniejsze",
 "Préférences":"Preferencje",
 "Jardin":"Ogród",
+"Déconnecter":"Wyloguj",
+"Déconnecter tous les autres":"Wyloguj wszystkie inne",
+"Appareil déconnecté.":"Urządzenie wylogowane.",
+"Les autres appareils sont déconnectés.":"Pozostałe urządzenia są wylogowane.",
+"Un appareil que tu ne connais pas ? Déconnecte-le, puis change ton mot de passe.":"Nie znasz któregoś urządzenia? Wyloguj je, a potem zmień hasło.",
+"S'inscrire":"Zarejestruj się",
+"Cet appareil a été déconnecté. Reconnecte-toi.":"To urządzenie zostało wylogowane. Zaloguj się ponownie.",
+"Cet appareil a été déconnecté.":"To urządzenie zostało wylogowane.",
 });
