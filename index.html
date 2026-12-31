@@ -1085,7 +1085,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.4';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.5';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1750,6 +1750,10 @@ const EN = {
 "Sujet":"Subject",
 "Envoyer":"Send",
 "Retour":"Back",
+"Demander la clôture":"Ask to close",
+"Clôture demandée":"Closure requested",
+"Clôture demandée. L'équipe va s'en occuper.":"Closure requested. The team will take care of it.",
+"L'équipe Hopdurab a clôturé ta demande.":"The Hopdurab team closed your request.",
 "Sauver un panier":"Save a bag",
   "Mon jardin":"My garden",
   "Aucune offre trouvée":"No offers found",

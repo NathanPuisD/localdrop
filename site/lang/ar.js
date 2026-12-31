@@ -1876,4 +1876,8 @@ VOISI_SITE({
 "Cette photo n'a pas pu être lue, essaie une autre.":"تعذّرت قراءة هذه الصورة، جرّب غيرها.",
 "Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.":"رسائل كثيرة في هذا الطلب. افتح طلبًا جديدًا لاحقًا.",
 "Tu as déjà ouvert {} demandes aujourd'hui. Réessaie demain.":"فتحت اليوم {} طلبات بالفعل. حاول مجددًا غدًا.",
+"Demander la clôture":"طلب الإغلاق",
+"Clôture demandée":"طُلب الإغلاق",
+"Clôture demandée. L'équipe va s'en occuper.":"طُلب الإغلاق. سيتولى الفريق الأمر.",
+"L'équipe Hopdurab a clôturé ta demande.":"أغلق فريق Hopdurab طلبك.",
 });

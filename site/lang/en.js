@@ -1878,4 +1878,8 @@ VOISI_SITE({
 "Cette photo n'a pas pu être lue, essaie une autre.":"This photo couldn't be read, try another one.",
 "Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.":"Too many messages in this request. Open a new one later.",
 "Tu as déjà ouvert {} demandes aujourd'hui. Réessaie demain.":"You have already opened {} requests today. Try again tomorrow.",
+"Demander la clôture":"Ask to close",
+"Clôture demandée":"Closure requested",
+"Clôture demandée. L'équipe va s'en occuper.":"Closure requested. The team will take care of it.",
+"L'équipe Hopdurab a clôturé ta demande.":"The Hopdurab team closed your request.",
 });

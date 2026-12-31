@@ -1878,4 +1878,8 @@ VOISI_SITE({
 "Cette photo n'a pas pu être lue, essaie une autre.":"No se pudo leer esta foto, prueba con otra.",
 "Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.":"Demasiados mensajes en esta solicitud. Abre otra más tarde.",
 "Tu as déjà ouvert {} demandes aujourd'hui. Réessaie demain.":"Ya has abierto {} solicitudes hoy. Inténtalo mañana.",
+"Demander la clôture":"Pedir el cierre",
+"Clôture demandée":"Cierre pedido",
+"Clôture demandée. L'équipe va s'en occuper.":"Cierre pedido. El equipo se encarga.",
+"L'équipe Hopdurab a clôturé ta demande.":"El equipo Hopdurab ha cerrado tu solicitud.",
 });

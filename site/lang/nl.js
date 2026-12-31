@@ -1876,4 +1876,8 @@ VOISI_SITE({
 "Cette photo n'a pas pu être lue, essaie une autre.":"Deze foto kon niet worden gelezen, probeer een andere.",
 "Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.":"Te veel berichten in deze vraag. Open later een nieuwe.",
 "Tu as déjà ouvert {} demandes aujourd'hui. Réessaie demain.":"Je hebt vandaag al {} vragen geopend. Probeer het morgen opnieuw.",
+"Demander la clôture":"Vraag om afsluiting",
+"Clôture demandée":"Afsluiting gevraagd",
+"Clôture demandée. L'équipe va s'en occuper.":"Afsluiting gevraagd. Het team regelt het.",
+"L'équipe Hopdurab a clôturé ta demande.":"Het Hopdurab-team heeft je vraag afgesloten.",
 });

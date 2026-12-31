@@ -1876,4 +1876,8 @@ VOISI_SITE({
 "Cette photo n'a pas pu être lue, essaie une autre.":"Nie udało się odczytać tego zdjęcia, spróbuj innego.",
 "Trop de messages dans cette demande. Ouvre-en une nouvelle plus tard.":"Za dużo wiadomości w tym zgłoszeniu. Otwórz nowe później.",
 "Tu as déjà ouvert {} demandes aujourd'hui. Réessaie demain.":"Otworzyłeś dziś już {} zgłoszeń. Spróbuj jutro.",
+"Demander la clôture":"Poproś o zamknięcie",
+"Clôture demandée":"Poproszono o zamknięcie",
+"Clôture demandée. L'équipe va s'en occuper.":"Poproszono o zamknięcie. Zespół się tym zajmie.",
+"L'équipe Hopdurab a clôturé ta demande.":"Zespół Hopdurab zamknął twoje zgłoszenie.",
 });
