@@ -1,5 +1,5 @@
 /* Hopdurab hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
-const CACHE = 'voisidrop-0.9.7';
+const CACHE = 'voisidrop-0.9.8';
 const PAGE = './index.html';
 const LOCAL = ['ouverture.js', 'carotte.js', 'suivi.js', 'suivi.css', 'aide.js', 'aide.css', 'fidele.js', 'fidele.css', 'glisse.js', 'img/produits.webp', 'img/logo-fonce.webp', 'img/logo-clair.webp', 'img/panier-fonce.webp', 'img/panier-clair.webp', 'carotte.css', 'jardin.js', 'jardin.css', 'entree.js', 'entree.css', 'facture.js', 'fonts/baloo2-latin.woff2', 'fonts/baloo2-latin-ext.woff2', 'api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'conditions.html', 'mentions.html', 'site/', 'site/lang.js', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'site/plus.js', 'site/suite.js', 'site/compte.js', 'site/atout.js', 'site/commerce.js', 'site/abonnes.js', 'site/commerce.css', 'site/compte.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`), ...['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `site/lang/${l}.js`)];
