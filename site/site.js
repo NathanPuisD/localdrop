@@ -227,22 +227,29 @@ const ticket = r => { const g = mates(r), s = shopOf(r.shopId); return `<div cla
 const gate = (t, s) => `<section class="wrap">${NET.user && !me() && !DEMO ? `<div class="empty"><h3>Chargement de ton compte…</h3><p class="err" role="alert">${esc(netMsg)}</p><button class="b s" data-out>Se déconnecter</button></div>` : `<div class="empty">${CAROTTE.svg('ok')}<h3>${t}</h3><p class="m">${s}</p><div class="row"><button class="b" data-login>Se connecter</button><button class="b s" data-signup="client">S'inscrire</button></div></div>`}</section>`;
 const PUSH = {on:['Activées sur cet appareil.', 'Désactiver'], off:['Reçois tes messages même quand le site est fermé.', 'Activer les notifications'], denied:['Bloquées. Autorise Hopdurab dans les réglages de ton navigateur.'], home:['Sur iPhone, elles marchent dans l\'app ajoutée à l\'écran d\'accueil.'], no:['Ce navigateur ne les gère pas.']};
 const pushLook = async () => { const s = DEMO ? 'none' : await NET.pushState().catch(() => 'no'); if (s !== ui.push) { ui.push = s; paint(); } };
-const ACC = {vue:'Aperçu', eco:'Jardin', alertes:'Alertes', msg:'Messages'};
+const ACC = {vue:'Mon profil', eco:'Jardin', alertes:'Alertes', msg:'Messages'};
 const accView = {
-  vue() {
-    const p = perGrp(myRes().filter(r => r.status === 'pending').sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from))), al = alerted();
-    return `<h2 style="margin-bottom:14px">Prochain retrait</h2>${p.length ? ticket(p[0]) + (p.length > 1 ? `<div class="row" style="margin-top:14px;gap:16px">${tourBtn()}<a href="#/reservations">Voir mes ${p.length} réservations</a></div>` : '') : '<div class="empty">' + CAROTTE.svg('dodo') + '<h3>Rien à retirer</h3><a class="b" href="#/offres">Voir les offres du soir</a></div>'}
-      <div class="kp" style="margin-top:22px"><a href="#/compte/eco"><span class="m">Paniers sauvés</span><div class="num">${impact().n}</div></a><a href="#/compte/alertes"><span class="m">Alertes actives</span><div class="num">${alertN()}</div></a></div>${FID.mine()}
-      ${al.length ? `<h2>Tes alertes ont trouvé</h2><div class="grid">${al.slice(0, 4).map(offerCard).join('')}</div>` : ''}`; },
   alertes: () => alertsHtml(),
   msg() { const l = me().inbox || []; return l.length ? l.map(m => `<div class="rv"><p ${m.read ? '' : 'style="font-weight:700"'}>${esc(m.txt)}</p>${/^Il te reste quelque chose/.test(m.txt) ? '<a class="b sm" href="#/pro" style="margin:4px 0 6px">Publier</a><br>' : ''}<span class="m">${new Date(m.at).toLocaleString(VDL.loc, {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}</span></div>`).join('') + (l.some(m => !m.read) ? '<p style="margin-top:16px"><button class="b s sm" data-read>Tout marquer comme lu</button></p>' : '') : '<div class="empty">' + CAROTTE.svg('dodo') + '<h3>Aucun message</h3></div>'; }
 };
 /* Profil : les pages du compte et les paramètres partagent le même menu, à gauche sur ordinateur, en haut au téléphone */
 const accMenu = on => { const u = me(), un = (u.inbox || []).filter(m => !m.read).length, a = (h, i, l, k, n) => `<a href="${h}" ${on === k ? 'aria-current="page"' : ''}>${IC[i]}<span>${l}</span>${n ? `<b class="nb" data-nt>${n}</b>` : ''}</a>`, gd = trader(u) || u.role === 'admin';
-  return `<aside><div class="cth">${avatar(u, 1)}<h1>Bonjour ${esc(u.name)}</h1></div><nav id="snav" aria-label="Mon compte">${a('#/compte', 'home', 'Aperçu', 'vue')}${gd ? a('#/compte/eco', 'leaf', 'Jardin', 'eco') : ''}${a('#/compte/alertes', 'bell', 'Alertes', 'alertes')}${a('#/compte/msg', 'mail', 'Messages', 'msg', un)}${a('#/aide', 'help', 'Aide', 'aide', AIDE.unread())}<small>Paramètres</small>${mySets().map(([k, s]) => a('#/parametres/' + k, s.i, s.l, 'set:' + k)).join('')}</nav></aside>`; };
+  return `<aside><div class="cth">${avatar(u, 1)}<h1>Bonjour ${esc(u.name)}</h1></div><nav id="snav" aria-label="Mon compte">${a('#/compte', 'home', 'Mon profil', 'vue')}${gd ? a('#/compte/eco', 'leaf', 'Jardin', 'eco') : ''}${a('#/compte/alertes', 'bell', 'Alertes', 'alertes')}${a('#/compte/msg', 'mail', 'Messages', 'msg', un)}${a('#/aide', 'help', 'Aide', 'aide', AIDE.unread())}<small>Paramètres</small>${mySets().map(([k, s]) => a('#/parametres/' + k, s.i, s.l, 'set:' + k)).join('')}</nav></aside>`; };
+/* La page Profil : la carte, le prochain retrait, puis tout le reste rangé en groupes (profil.js) */
+function profilHtml() {
+  const u = me(), k = impact(), p = perGrp(myRes().filter(r => r.status === 'pending').sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from))), r = p[0], al = alerted(), A = (href, i, l, n) => ({at:`href="${href}"`, i, l, n});
+  const un = (u.inbox || []).filter(m => !m.read).length, gd = trader(u) || u.role === 'admin';
+  const ret = r ? {at:'href="#/reservations"', pic:picR(r, 700), title:mates(r).map(x => x.title).join(', '), shop:shopName(r.shopId), when:r.date === today() ? `<span>À retirer avant</span> <span data-nt>${esc(r.to)}</span>` : `<span>Prochain retrait</span> <span data-nt>${esc(dfr(r.date))}, ${esc(r.from)}</span>`} : {offers:'href="#/offres"'};
+  return `<div class="wrap pf w"><div class="pfx p1">${PROFIL.card({name:u.name, since:u.created, n:k.n, eur:eur(k.eur), shops:new Set(k.l.map(x => x.shopId)).size, loc:VDL.loc, img:'../img/logo-clair.webp'})}${PROFIL.next(ret)}</div><div class="pfx p2">`
+    + PROFIL.group('Mon compte', 'g', [A('#/parametres/profil', 'user', 'Mes informations'), A('#/compte/msg', 'mail', 'Messages', un), gd && A('#/compte/eco', 'leaf', 'Mon jardin'), A('#/parametres/compte', 'lock', 'Compte et données'), {tag:'button', at:'type="button" data-out', i:'out', l:'Se déconnecter'}])
+    + PROFIL.group('Mes réglages', 'p', [A('#/parametres/notifications', 'bell', 'Notifications'), A('#/parametres/gouts', 'tune', 'Préférences'), A('#/compte/alertes', 'tag', 'Mes alertes', alertN())])
+    + PROFIL.group('Hopdurab', 'r', [A('#/aide', 'help', 'Aide', AIDE.unread()), A('#/parametres/parrainage', 'gift', 'Parrainer un ami'), !trader(u) && u.role !== 'admin' && A('#/pro', 'shop', 'Ouvrir un commerce')])
+    + `</div><div class="pfz">${FID.mine()}${al.length ? `<h2>Tes alertes ont trouvé</h2><div class="grid">${al.slice(0, 4).map(offerCard).join('')}</div>` : ''}</div></div>`;
+}
 PAGES.compte = {t:'Mon compte', html:() => { const u = me(); if (!u) return gate('Ton compte', 'Le même que dans l\'app : tes réservations, tes reçus et tes messages.');
   if (ui.acc === 'eco' && !trader(u) && u.role !== 'admin') return `<div class="wrap" style="padding-block:28px 60px"><h1 style="margin-bottom:22px">Jardin</h1>${accView.eco()}</div>`;
-  return `<div class="wrap pm">${accMenu(ui.acc)}<div class="pmc">${ui.acc === 'vue' ? '' : `<h1>${ACC[ui.acc]}</h1>`}${accView[ui.acc]()}</div></div>`; }, after:() => { qrs(); snavLook(); }};
+  if (ui.acc === 'vue') return profilHtml();
+  return `<div class="wrap pm">${accMenu(ui.acc)}<div class="pmc"><h1>${ACC[ui.acc]}</h1>${accView[ui.acc]()}</div></div>`; }, after:() => { qrs(); snavLook(); }};
 const snavLook = () => { const n = $('#snav [aria-current]'), b = $('#snav'); if (n && b.scrollWidth > b.clientWidth) b.scrollLeft = n.offsetLeft - b.offsetLeft - 40; };
 
 /* ---------- Fenêtres : offre, connexion, reçu, avis ---------- */

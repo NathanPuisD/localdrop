@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="carotte.css">
 <link rel="stylesheet" href="suivi.css">
 <link rel="stylesheet" href="aide.css">
+<link rel="stylesheet" href="profil.css">
 <link rel="stylesheet" href="fidele.css">
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="entree.css">
@@ -873,7 +874,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
   <section id="v-me" class="z" hidden>
     <div id="meMain">
     <div id="account"></div>
-    <div class="group" id="meMenu"></div>
+    <div class="pf" id="meMenu"></div>
     </div>
     <div id="infoPage" hidden><form id="acctForm" class="group"></form><p class="foot" id="charte" data-nt></p></div>
     <div id="aidePage" hidden></div>
@@ -902,7 +903,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
     </div>
     </details>
     <details class="fold" name="fold" id="foldD"><summary>Appareils connectés</summary><div class="group" id="devs"></div></details>
-    <details class="fold" name="fold"><summary>Compte</summary><div class="group" id="acctActions"></div></details>
+    <details class="fold" name="fold" id="foldC"><summary>Compte</summary><div class="group" id="acctActions"></div></details>
     <div class="group" style="margin-top:14px"><button class="it lnk" id="onbAgain" type="button" style="width:100%;justify-content:space-between;font-weight:400;font-size:16px;min-height:44px">Revoir le guide de démarrage<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <p class="demo"><span class="dm">Mode test : comptes, e-mails et paiements simulés, aucun argent réel.</span><span class="nt">Paiement simulé pour le moment : aucun argent réel.</span> <button id="reset" class="dm" type="button">Réinitialiser la démo</button><br>Version <span id="ver"></span></p>
     </div>
@@ -1090,6 +1091,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 <script src="carotte.js"></script>
 <script src="suivi.js"></script>
 <script src="aide.js"></script>
+<script src="profil.js"></script>
 <script src="fidele.js"></script>
 <script src="jardin.js"></script>
 <script src="entree.js"></script>
@@ -1097,7 +1099,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.8';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.9';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1767,6 +1769,19 @@ const EN = {
 "Clôture demandée. L'équipe va s'en occuper.":"Closure requested. The team will take care of it.",
 "L'équipe Hopdurab a clôturé ta demande.":"The Hopdurab team closed your request.",
 "Photo du commerce":"Photo of the shop",
+"Ma carte Hopdurab":"My Hopdurab card",
+"Membre depuis":"Member since",
+"panier sauvé":"basket saved",
+"paniers sauvés":"baskets saved",
+"commerce":"shop",
+"commerces":"shops",
+"Rien à retirer":"Nothing to pick up",
+"Les paniers du soir sont dans les offres.":"Tonight's baskets are in the offers.",
+"Voir mon code":"See my code",
+"À retirer avant":"Pick up before",
+"Prochain retrait":"Next pickup",
+"Compte et données":"Account and data",
+"Mes réglages":"My settings",
 "Sauver un panier":"Save a bag",
   "Mon jardin":"My garden",
   "Aucune offre trouvée":"No offers found",
@@ -4237,7 +4252,11 @@ setInterval(() => {
 /* ---------- Profil et compte ---------- */
 function renderAccount() {
   const u = me(); if (!u) return;
-  $('#account').innerHTML = `<div class="pcard slim"><div class="avatar" aria-hidden="true" data-nt>${esc((u.name || '?').charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="pname">${esc(u.name)}</div><div class="psub">${esc(u.email)}</div></div></div>${(u.invites || []).length ? `<button class="btn full" data-door="pro" style="margin:0 0 12px">Répondre à une invitation</button>` : ''}${trader(u) ? '<button class="btn full" data-door="pro" style="margin:0 0 12px">Mon commerce</button>' : ''}${u.role === 'admin' ? '<button class="btn full" data-door="admin" style="margin:0 0 12px">Administration</button>' : ''}`;
+  /* La carte et le prochain retrait (profil.js) */
+  const done = S.res.filter(r => isMine(r) && r.status === 'done'), nx = S.res.filter(r => isMine(r) && r.status === 'pending').sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from))[0], no = nx && S.offers.find(x => x.id === nx.offerId), day = nx && new Date(nx.date + 'T12:00').toLocaleDateString(LOC, {weekday:'long', day:'numeric', month:'long'});
+  $('#account').className = 'pf'; $('#account').innerHTML = PROFIL.card({name:u.name, since:u.created, n:done.length, eur:eur(done.reduce((t, r) => t + (r.old - r.price) * r.qty, 0)), shops:new Set(done.map(r => r.shopId)).size, loc:LOC, img:'img/logo-clair.webp'})
+    + PROFIL.next(nx ? {tag:'button', at:'type="button" data-go="res"', pic:no ? pic(no, 240) : art(shopOf(nx.shopId).cat), title:nx.title, shop:shopOf(nx.shopId).name, when:nx.date === today() ? `<span>À retirer avant</span> <span data-nt>${esc(nx.to)}</span>` : `<span>Prochain retrait</span> <span data-nt>${esc(day)}, ${esc(nx.from)}</span>`} : {tag:'button', offers:'type="button" data-go="client"'})
+    + `${(u.invites || []).length ? `<button class="btn full" data-door="pro" style="margin:0 0 12px">Répondre à une invitation</button>` : ''}${trader(u) ? '<button class="btn full" data-door="pro" style="margin:0 0 12px">Mon commerce</button>' : ''}${u.role === 'admin' ? '<button class="btn full" data-door="admin" style="margin:0 0 12px">Administration</button>' : ''}`;
   if (!typing('#acctForm')) {
     const cl = true;
     $('#acctForm').innerHTML = gi(`<label for="p-name">Prénom</label><input id="p-name" value="${esc(u.name)}">`)
@@ -5319,7 +5338,9 @@ function renderSet() {
   $('#proMain').classList.toggle('psub', !!ps);
   if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(sub === 'aide' && ui.hz ? 'Assistance' : SUBS[sub], sub === 'aide' && ui.hz ? 'Aide' : 'Profil');
   if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;
-    $('#meMenu').innerHTML = (document.querySelector('nav [data-tab=jardin]').hidden ? mrow('data-x="sub" data-v="jardin"', 'Mon jardin') : '') + mrow('data-x="sub" data-v="info"', 'Mes informations') + mrow('data-x="sub" data-v="aide"', 'Aide', AIDE.unread()) + mrow('data-x="sub" data-v="ref"', 'Parrainage') + mrow('data-x="sub" data-v="set"', 'Paramètres') + (!trader(u) ? `<a class="it lnk rowbtn mrow" href="site/index.html?app#/pro"><span>Ouvrir un espace commerçant</span>${ICON.chev}</a>` : '') + `<button class="it lnk rowbtn mrow" type="button" data-acct="logout"><span>Se déconnecter</span></button>`; }
+    const B = (v, i, l, c, n, f) => ({tag:'button', at:`type="button" data-x="sub" data-v="${v}"${f ? ` data-fold="${f}"` : ''}`, i, l, c, n});
+    $('#meMenu').innerHTML = PROFIL.group('', 'g', [document.querySelector('nav [data-tab=jardin]').hidden && B('jardin', 'leaf', 'Mon jardin', 'g'), B('info', 'user', 'Mes informations', 'g'), B('set', 'bell', 'Notifications', 'p', 0, 'foldN'), B('set', 'tune', 'Paramètres', 'r'), B('set', 'lock', 'Compte et données', 'g', 0, 'foldC')])
+      + PROFIL.group('', 'p', [B('aide', 'help', 'Aide', 'p', AIDE.unread()), B('ref', 'gift', 'Parrainer un ami', 'r'), !trader(u) && u.role !== 'admin' && {at:'href="site/index.html?app#/pro"', i:'shop', l:'Ouvrir un espace commerçant', c:'g'}, {tag:'button', at:'type="button" data-acct="logout"', i:'out', l:'Se déconnecter', c:'p'}]); }
   if (!on) return;
   const cur = LANGS[S.lang] ? S.lang : 'auto', sel = $('#langSel');
   if (document.activeElement !== sel) sel.innerHTML = `<option value="auto">${T('Langue du téléphone')} (${LANGS[phoneLang()][0]})</option>` + Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
@@ -5421,7 +5442,7 @@ function extra21(a, v, el) {
   if (a === 'push') { pushSet(!!v); return true; }
   if (a === 'rtab') { ui.rt = v; renderRes(); scrollTo(0, 0); return true; }
   if (a === 'gtab') { ui.gt = v; renderJardin(); scrollTo(0, 0); return true; }
-  if (a === 'sub') { ui.set = v; if (v === 'set') pushLook(); render(); scrollTo(0, 0); return true; }
+  if (a === 'sub') { ui.set = v; if (d.fold) setTimeout(() => { const f = $('#' + d.fold); if (f && !f.hidden) { f.open = true; f.scrollIntoView({block:'nearest'}); } }, 80); if (v === 'set') pushLook(); render(); scrollTo(0, 0); return true; }
   if (a === 'gear') { ui.set = 'set'; pushLook(); render(); scrollTo(0, 0); return true; }
   if (a === 'setback') { if (ui.set === 'aide' && ui.hz) { AIDE.open(); ui.hz = ''; render(); aideLook(true); scrollTo(0, 0); return true; } if (ui.tab === 'pro') ui.pt = 'retraits'; ui.set = false; render(); scrollTo(0, 0); return true; }
   if (a === 'set') {
