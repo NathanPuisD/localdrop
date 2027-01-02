@@ -6,10 +6,10 @@ IC.scan = I('M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10'); IC.receipt = I(SI
 const owns = s => !!s && !!me() && s.owner === me().id;
 const may = (w, s = cur()) => owns(s) || !!s && ((me().works || {})[s.id] || []).includes(w);
 const ACCES = [['scan', 'Scanner et remettre les paniers', 'De base'], ['ventes', 'Voir les ventes du soir', 'Combien, et à quelle heure'], ['stock', 'Changer le nombre de paniers en vente', 'Les boutons plus et moins'], ['publier', 'Publier et retirer une offre', 'Avec le prix et les horaires'], ['annuler', 'Annuler une commande', 'Le client est prévenu'], ['avis', 'Répondre aux avis et aux problèmes', 'Hopdurab décide des remboursements'], ['argent', 'Voir l\'argent et les factures', 'Montants, commission, virements'], ['fiche', 'Modifier la fiche et les horaires', 'Adresse, consigne, fermetures']];
-Object.assign(SECT, {jour:'Ce soir', offres:'Mes offres', soirv:'Les ventes', compta:'Mon argent', avis:'Avis et problèmes', equipe:'Mon équipe', fiche:'Ma fiche', plus:'Plus'});
+Object.assign(SECT, {jour:'Ce soir', offres:'Mes offres', soirv:'Les ventes', compta:'Mes virements', avis:'Avis et problèmes', equipe:'Mon équipe', fiche:'Ma fiche', plus:'Plus'});
 const NAV = ['jour', 'offres', 'demain', 'compta', 'soirv', 'semaine', 'ventes', 'avis', 'equipe', 'fiche', 'atout'];
 /* Téléphone : quatre boutons au plus, le reste dans « Plus » */
-const NAVM = {jour:'Ce soir', offres:'Offres', demain:'Commandes', compta:'Argent', soirv:'Ventes'}, four = s => NAV.filter(k => NAVM[k] && canSec(k, s)).slice(0, 4), on1 = (k, p) => !p.pick && !p.add && (p.sec === k || k === 'offres' && p.sec === 'publier');
+const NAVM = {jour:'Ce soir', offres:'Offres', demain:'Commandes', compta:'Virements', soirv:'Ventes'}, four = s => NAV.filter(k => NAVM[k] && canSec(k, s)).slice(0, 4), on1 = (k, p) => !p.pick && !p.add && (p.sec === k || k === 'offres' && p.sec === 'publier');
 const RULE = {jour:'scan', demain:'scan', soirv:'ventes', compta:'argent', ventes:'argent', semaine:'publier', publier:'publier', avis:'avis', fiche:'fiche', equipe:0, atout:0};
 const canSec = (k, s = cur()) => k === 'plus' ? true : k === 'offres' ? may('stock', s) || may('publier', s) : k === 'soirv' ? !owns(s) && may('ventes', s) : RULE[k] === 0 ? owns(s) : may(RULE[k], s);
 const pend = s => resOf(s).filter(r => r.status === 'pending' && r.date === today());
@@ -39,7 +39,7 @@ const INV = v => `<div class="kpg inv1"><h1>${esc(v.by || 'Un commerçant')} t'i
 PV.plus = s => `<div class="kls pls">${NAV.filter(k => canSec(k, s) && !four(s).includes(k)).map(k => { const n = badge(k, s); return `<button data-sec="${k}"><span><b>${SECT[k]}</b></span>${n ? `<span class="n" data-nt>${n}</span>` : ''}</button>`; }).join('')}</div><h2>Entreprise</h2><div class="kls"><button data-pick><span><b>Changer d'entreprise</b></span></button><button data-shopadd="1"><span><b>Ajouter une entreprise</b></span></button></div><p class="row" style="margin-top:16px"><a class="b s" href="${clientUrl()}">Mon compte client</a>${me().role === 'admin' ? '<a class="b s" href="#/admin">Administration</a>' : ''}${owns(s) ? '' : '<button class="b s red" data-leave>Quitter cette équipe</button>'}</p>`;
 
 const qt = r => r.qty > 1 ? `${r.qty} × ${r.title}` : r.title;
-/* Les chiffres tiennent sur deux pages : Mon argent, et Statistiques avec ses abonnés et ses pertes */
+/* Les chiffres tiennent sur deux pages : Mes virements, et Statistiques avec ses abonnés et ses pertes */
 PV.stats = PV.ventes; PV.ventes = s => { const T = [['ventes', 'Ventes'], ...(owns(s) ? [['abonnes', 'Abonnés']] : []), ...(isPro() ? [['pertes', 'Pertes']] : [])], k = T.some(x => x[0] === ui.pro.st) ? ui.pro.st : 'ventes'; return `${T.length > 1 ? `<div class="tabs stt">${T.map(([x, l]) => `<button data-st="${x}" aria-pressed="${x === k}">${l}</button>`).join('')}</div>` : ''}${k === 'pertes' ? PTV.pertes(s) : k === 'abonnes' ? PV.abonnes(s) : PV.stats(s)}`; };
 /* ---------- Ce soir : la liste à gauche, le client à droite, et toujours le code ---------- */
 const what = g => g.l.map(r => `${qt(r)}`).join(', ');
@@ -175,7 +175,7 @@ PAGES.pro = {t:'Espace commerçant', html:() => {
   if (!canSec(p.sec, s) || !PV[p.sec]) p.sec = NAV.find(k => canSec(k, s)) || 'plus';
   if (s.status === 'fix' && owns(s) && !['ventes', 'compta', 'plus'].includes(p.sec)) { if (!ui.fi || ui.fi.id !== s.id || !ui.fi.fix) { ui.fi = ficheOf(s); ui.step = 0; } return `<div class="desk">${side(s)}<div>${nextForm(ui.fi, s)}</div></div>`; }
   const wait = s.status !== 'active' && p.sec === 'jour', split = !wait && ['jour', 'avis', 'equipe'].includes(p.sec), msg = s.status === 'active' || wait ? '' : `<p class="note">${s.status === 'pending' ? 'Ta fiche est en cours de vérification. Tu peux préparer tes paniers, ils seront visibles après la validation.' : s.status === 'refused' ? 'Ton inscription a été refusée. Regarde tes messages pour savoir pourquoi.' : s.status === 'fix' ? 'Ta fiche est à corriger avant la validation.' : 'Ton commerce est suspendu : tes offres sont masquées.'}</p>`;
-  return `<div class="desk">${side(s)}<div class="${split ? 'spl' : 'pln'}"><div class="only-m kmt">${swBtn(s)}</div>${split ? msg + PV[p.sec](s) : `${msg}${p.sec === 'atout' && isPro() ? '' : `<h1>${wait ? 'Bientôt en ligne' : SECT[p.sec]}</h1>`}${wait ? waitPage(s) : PV[p.sec](s)}`}</div></div>`; },
+  return `<div class="desk">${side(s)}<div class="${split ? 'spl' : 'pln'}"><div class="only-m kmt">${swBtn(s)}</div>${split ? msg + PV[p.sec](s) : `${msg}${p.sec === 'atout' && isPro() || p.sec === 'compta' && p.month && !wait ? '' : `<h1>${wait ? 'Bientôt en ligne' : SECT[p.sec]}</h1>`}${wait ? waitPage(s) : PV[p.sec](s)}`}</div></div>`; },
   after:() => { if ($('#fmap')) ficheMap(); askLive(); stack(); }};
 
 /* ---------- Gestes ---------- */

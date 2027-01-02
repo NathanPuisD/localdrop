@@ -128,5 +128,6 @@ window.AIDE = (() => {
   }
   /* Une demande d'exemple, pour montrer à quoi ça ressemble */
   const sample = (userId, who, r) => { const n = Date.now(), h = 36e5; return {id:'hdemo1', userId, subj:'resa', resId:r ? r.id : null, title:r ? r.title : '', status:'open', ask:null, seen:n - 20 * h, tseen:n - 19 * h, created:n - 22 * h, upd:n - 19 * h, msgs:[{team:false, who, txt:'Bonjour, il manquait quelque chose dans mon sac.', at:n - 22 * h}, {team:true, who:'Alex', txt:`Bonjour ${who}, désolé pour ça. Le commerce est d'accord pour te rembourser une partie.`, at:n - 19 * h}]}; };
-  return {start:h => { H = h; }, page, after, live, unread, local, sample, panel, band, quick, bubbles, name, YES, SUBJ, open:id => { auto = ''; return id; }};
+  return {start:h => { H = h; }, ask(subj, txt) { N.subj = subj; N.res = ''; if (!N.drafts.new) N.drafts.new = txt; auto = ''; H.go('new'); }, /* une demande déjà commencée, depuis une autre page */
+     page, after, live, unread, local, sample, panel, band, quick, bubbles, name, YES, SUBJ, open:id => { auto = ''; return id; }};
 })();
