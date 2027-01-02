@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="suivi.css">
 <link rel="stylesheet" href="aide.css">
 <link rel="stylesheet" href="profil.css">
+<link rel="stylesheet" href="accueil.css">
 <link rel="stylesheet" href="fidele.css">
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="entree.css">
@@ -883,6 +884,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
     <details class="fold" name="fold"><summary>Langue</summary>
     <div class="group" data-nt><select id="langSel" aria-label="Langue"></select></div>
     <p class="foot" style="margin-top:6px">Les textes écrits par les commerces restent dans leur langue.</p></details>
+    <details class="fold" name="fold" id="foldH"><summary>Page d'accueil</summary><div id="setHome"></div></details>
     <details class="fold" name="fold"><summary>Affichage</summary>
     <h2>Taille du texte</h2>
     <div class="seg three" role="group" aria-label="Taille du texte" id="zoomSeg" style="margin-top:0">
@@ -1040,8 +1042,8 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 <div id="fr" hidden></div>
 <nav class="z">
   <span class="mark" role="img" aria-label="Hopdurab"><img class="hl" src="img/logo-fonce.webp" alt="" width="1000" height="373"><img class="hd" src="img/logo-clair.webp" alt="" width="1000" height="372"></span>
-  <button data-tab="client" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Offres</button>
-  <button data-tab="suivi"><svg viewBox="0 0 24 24"><path d="M5 11v9h14v-9M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0"/></svg>Suivis</button>
+  <button data-tab="client" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Accueil</button>
+  <button data-tab="suivi"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Accueil</button>
   <button data-tab="res"><svg viewBox="0 0 24 24"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg>Réservations<span class="badge" id="nb" hidden></span></button>
   <button data-tab="jardin"><svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12C12 7 8 5 4 5c0 5 3 7 8 7zM12 15c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Jardin</button>
   <button data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
@@ -1092,6 +1094,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 <script src="suivi.js"></script>
 <script src="aide.js"></script>
 <script src="profil.js"></script>
+<script src="accueil.js"></script>
 <script src="fidele.js"></script>
 <script src="jardin.js"></script>
 <script src="entree.js"></script>
@@ -1782,6 +1785,25 @@ const EN = {
 "Prochain retrait":"Next pickup",
 "Compte et données":"Account and data",
 "Mes réglages":"My settings",
+"Accueil":"Home",
+"Page d'accueil":"Home page",
+"Accueil classique":"Classic home",
+"Accueil amélioré":"Enhanced home",
+"Toutes les offres du soir, à parcourir et à trier.":"All of tonight's offers, to browse and sort.",
+"Les paniers de tes commerces, en grandes photos.":"Baskets from your shops, in large photos.",
+"Trouve un panier":"Find a basket",
+"Chaque soir, les commerces d'à côté vendent leurs invendus moins cher.":"Every evening, nearby shops sell their unsold food for less.",
+"Réserve-le":"Book it",
+"Le montant est bloqué. Il est débité seulement au retrait.":"The amount is held. It is only charged at pickup.",
+"Montre ton code":"Show your code",
+"Le commerçant le scanne et te donne ton panier.":"The shopkeeper scans it and gives you your basket.",
+"Choisis ton accueil":"Choose your home page",
+"Tu pourras changer quand tu veux dans les Paramètres.":"You can change it any time in Settings.",
+"Bienvenue":"Welcome",
+"Hopdurab en trois gestes.":"Hopdurab in three steps.",
+"Commerces suivis":"Followed shops",
+"Page d'accueil changée.":"Home page changed.",
+"Offre publiée : les clients la voient.":"Offer published: customers can see it.",
 "Sauver un panier":"Save a bag",
   "Mon jardin":"My garden",
   "Aucune offre trouvée":"No offers found",
@@ -3251,13 +3273,15 @@ addEventListener('message', e => {
 const ROLE_TABS = {client:['client', 'suivi', 'res', 'jardin', 'me'], merchant:['client', 'suivi', 'res', 'pro', 'me'], admin:['client', 'suivi', 'res', 'admin', 'me']};
 /* Cinq onglets au plus, comme sur le site. Quand le commerce ou l'admin prend la place du jardin, il s'ouvre depuis le profil. */
 const inGdn = () => ui.tab === 'jardin' || ui.tab === 'me' && ui.set === 'jardin';
-const HOME = {client:'client', merchant:'client', admin:'client'};
+/* L'accueil choisi : les offres, ou le fil de ses commerces. Un seul des deux est dans le menu ; l'autre page reste ouverte depuis un lien. */
+const homeTab = () => ((me() || {}).g || {}).home === 'fil' ? 'suivi' : 'client', isHome = t => t === 'client' || t === 'suivi';
 function applyRole() {
   const u = me(), role = u ? u.role : 'client', tabs = role === 'admin' && trader(u) ? ['client', 'suivi', 'res', 'pro', 'admin', 'me'] : [...ROLE_TABS[trader(u) ? 'merchant' : role]];
   /* Il vient d'ouvrir l'inscription d'un commerce : l'onglet Commerce apparaît */
   if (u && ui.wantPro && !tabs.includes('pro')) role === 'admin' ? tabs.splice(-2, 0, 'pro') : tabs.splice(tabs.indexOf('jardin'), 1, 'pro');
   if (ui.tab === 'jardin' && !tabs.includes('jardin')) { ui.tab = 'me'; ui.set = 'jardin'; }
-  if (!tabs.includes(ui.tab)) ui.tab = HOME[role];
+  tabs.splice(tabs.indexOf(homeTab() === 'suivi' ? 'client' : 'suivi'), 1);
+  if (!tabs.includes(ui.tab) && !(u && isHome(ui.tab))) ui.tab = homeTab();
   const nav = document.querySelector('nav');
   const cur = [...nav.children].filter(b => !b.hidden).map(b => b.dataset.tab).join();
   if (cur === tabs.join()) return;
@@ -3269,13 +3293,13 @@ function render(anim) {
   applyRole(); document.body.dataset.page = ui.tab;
   for (const t of ['client', 'suivi', 'res', 'jardin', 'me', 'pro', 'admin']) $('#v-' + t).hidden = t === 'jardin' ? !inGdn() : ui.tab !== t || framed() === t || t === 'me' && inGdn();
   drawFrames();
-  document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab || isHome(b.dataset.tab) && isHome(ui.tab) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#h1').textContent = HEADS[ui.tab][0]; $('#barTitle').textContent = HEADS[ui.tab][0];
   $('#hsub').textContent = HEADS[ui.tab][1] || '';
   renderChips(); renderClient(anim); renderRes(); renderMe(); renderAdmin(); renderBell(); renderSet(); renderJardin(); renderSuivi();
   { const b = $('#mapBtn'), m = ui.view === 'map'; b.hidden = ui.tab !== 'client' || WIDE.matches; b.textContent = m ? 'Liste' : 'Carte'; }
   if (ui.tab !== 'pro') $('#fab').hidden = true;
-  wideMap();
+  wideMap(); ACCUEIL.check();
 }
 addEventListener('scroll', () => $('#bar').classList.toggle('on', scrollY > 44), {passive:true});
 
@@ -3751,7 +3775,7 @@ function stepBack() {
   return false;
 }
 const pages = () => [...document.querySelectorAll('nav button')].filter(b => !b.hidden);
-const beside = d => { const l = pages(), i = l.findIndex(b => b.dataset.tab === ui.tab); return l[i + d]; };
+const beside = d => { const l = pages(), i = l.findIndex(b => b.hasAttribute('aria-current')); return l[i + d]; };
 {
   let sx = 0, sy = 0, t0 = 0, mode = '', pull = 0, dy = 0, dx = 0, el = null, no = false;
   const ptr = $('#ptr'), sheet = $('#sheet'), back = () => document.documentElement.dir === 'rtl' ? -1 : 1;
@@ -3801,7 +3825,7 @@ let held = false;
 const hold = () => { if (held || WIDE.matches || !me() || !(ui.sm || isSub() || ui.tab !== 'client')) return; held = true; try { history.pushState({vd:1}, ''); } catch (e) { held = false; } };
 addEventListener('popstate', () => {
   if (!held) return; held = false;
-  if (SUIVI.shut()) { /* la vitrine se ferme d'abord */ } else if (!$('#qrbig').hidden) $('#qrX').click(); else if (!$('#scan').hidden) $('#scanX').click(); else if (stepBack()) { /* fermé */ } else if (me() && ui.tab !== 'client') { ui.set = false; ui.tab = 'client'; render(); scrollTo(0, 0); } else return history.back();
+  if (SUIVI.shut()) { /* la vitrine se ferme d'abord */ } else if (!$('#qrbig').hidden) $('#qrX').click(); else if (!$('#scan').hidden) $('#scanX').click(); else if (stepBack()) { /* fermé */ } else if (me() && ui.tab !== homeTab()) { ui.set = false; ui.sv = ''; ui.tab = homeTab(); render(); scrollTo(0, 0); } else return history.back();
   setTimeout(hold, 0);
 });
 document.addEventListener('click', () => setTimeout(hold, 0)); document.addEventListener('touchend', () => setTimeout(hold, 0));
@@ -3909,7 +3933,7 @@ $('#pub').addEventListener('submit', e => {
   setPhoto(null);
   ui.draft = {}; pubLabel();
   ui.pt = 'offres'; $('#pubBox').open = false; render(); buzz();
-  toast(!sch ? 'Offre publiée : elle est visible dans l\'onglet Offres.' : now.length ? 'Panier programmé, et publié pour ce soir.' : 'Panier programmé.');
+  toast(!sch ? 'Offre publiée : les clients la voient.' : now.length ? 'Panier programmé, et publié pour ce soir.' : 'Panier programmé.');
 });
 
 /* ---------- Sauvegarde ---------- */
@@ -4089,7 +4113,7 @@ function finishLogin(u, isNew) {
 function setSession(u) {
   S.session = u ? u.id : null; ui.delArm = false; ui.newShop = false;
   if (u) {
-    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; if (u.role === 'merchant' && !(u.shopIds || []).length) setTimeout(goPro, 600); ui.tab = HOME[u.role]; ui.cat = 'all'; ui.shopF = S.shops.some(s => s.id === ui.deep) ? ui.deep : null; ui.deep = null;
+    u.favs = u.favs || []; S.favs = u.favs; ui.diet = (u.diets || [])[0] || ''; if (u.role === 'merchant' && !(u.shopIds || []).length) setTimeout(goPro, 600); ui.tab = homeTab(); ui.cat = 'all'; ui.shopF = S.shops.some(s => s.id === ui.deep) ? ui.deep : null; ui.deep = null;
     if (u.role === 'admin') logA('Connexion administrateur', u.email);
   }
   save();
@@ -4707,7 +4731,11 @@ AIDE.start({app:true, me, tr:x => T(x), ready:() => !NET.on || S.helpOk, at:() =
 const subIds = () => { const u = me(); return u ? [...new Set([...(u.alerts || []), ...(u.favs || [])])].filter(x => S.shops.some(s => s.id === x)) : []; };
 const goShop = id => { closeSheet(); ui.set = false; const now = ui.tab === 'suivi' ? 'sv:' + (ui.sv || '') : ui.tab; if (id && now !== 'sv:' + id) (ui.svw = ui.svw || []).push(now); ui.tab = 'suivi'; ui.sv = id || ''; SUIVI.arrive(); render(); scrollTo(0, 0); };
 const svBack = () => { const p = (ui.svw || []).pop() || 'sv:'; SUIVI.arrive(); if (p.startsWith('sv:')) ui.sv = p.slice(3); else { ui.sv = ''; ui.tab = p; } render(); scrollTo(0, 0); };
+ACCUEIL.start({base:'', tr:x => T(x), name:() => (me() || {}).name || '', now:() => ((me() || {}).g || {}).home,
+  due:() => { const u = me(); return !!u && u.role === 'client' && !(u.g || {}).home && Date.now() - u.created < 864e5 && $('#auth').hidden && $('#onb').hidden && !ui.sm; },
+  set:(v, go) => { const u = me(); if (!u) return false; u.g = {...(u.g || {}), home:v}; if (go) { ui.set = false; ui.sv = ''; ui.tab = homeTab(); } save(); render(); if (go) scrollTo(0, 0); else toast('Page d\'accueil changée.'); return true; }});
 SUIVI.start({
+  home:() => homeTab() === 'suivi', all:() => { ui.set = false; ui.tab = 'client'; render(true); scrollTo(0, 0); },
   lang:() => LANG, loc:() => LOC, dec:() => DEC, hm, eur, shops:() => S.shops.filter(s => (s.status || 'active') === 'active' && (!S.me || !radius() || s.dist <= radius() * 1000)), shop:shopOf, find:id => S.offers.find(o => o.id === id),
   live:id => S.offers.filter(o => o.shopId === id && o.kind !== 'cmd' && onSale(o) && o.qty > 0), subs:subIds, mine:ownShop, logged:() => !!me(), login:() => {},
   setSub:async (id, on) => { const u = me(), l = new Set(subIds()); on ? l.add(id) : l.delete(id); u.alerts = [...(u.alerts || []).filter(w => /^[ap]_/.test(w)), ...l]; S.favs = u.favs = [...l]; save(); buzz(); return true; },
@@ -5339,12 +5367,13 @@ function renderSet() {
   if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(sub === 'aide' && ui.hz ? 'Assistance' : SUBS[sub], sub === 'aide' && ui.hz ? 'Aide' : 'Profil');
   if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;
     const B = (v, i, l, c, n, f) => ({tag:'button', at:`type="button" data-x="sub" data-v="${v}"${f ? ` data-fold="${f}"` : ''}`, i, l, c, n});
-    $('#meMenu').innerHTML = PROFIL.group('', 'g', [document.querySelector('nav [data-tab=jardin]').hidden && B('jardin', 'leaf', 'Mon jardin', 'g'), B('info', 'user', 'Mes informations', 'g'), B('set', 'bell', 'Notifications', 'p', 0, 'foldN'), B('set', 'tune', 'Paramètres', 'r'), B('set', 'lock', 'Compte et données', 'g', 0, 'foldC')])
+    $('#meMenu').innerHTML = PROFIL.group('', 'g', [document.querySelector('nav [data-tab=jardin]').hidden && B('jardin', 'leaf', 'Mon jardin', 'g'), B('info', 'user', 'Mes informations', 'g'), B('set', 'bell', 'Notifications', 'p', 0, 'foldN'), B('set', 'tune', 'Paramètres', 'r'), homeTab() === 'client' && {tag:'button', at:'type="button" data-go="suivi"', i:'shop', l:'Commerces suivis', c:'p'}, B('set', 'lock', 'Compte et données', 'g', 0, 'foldC')])
       + PROFIL.group('', 'p', [B('aide', 'help', 'Aide', 'p', AIDE.unread()), B('ref', 'gift', 'Parrainer un ami', 'r'), !trader(u) && u.role !== 'admin' && {at:'href="site/index.html?app#/pro"', i:'shop', l:'Ouvrir un espace commerçant', c:'g'}, {tag:'button', at:'type="button" data-acct="logout"', i:'out', l:'Se déconnecter', c:'p'}]); }
   if (!on) return;
   const cur = LANGS[S.lang] ? S.lang : 'auto', sel = $('#langSel');
   if (document.activeElement !== sel) sel.innerHTML = `<option value="auto">${T('Langue du téléphone')} (${LANGS[phoneLang()][0]})</option>` + Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
   sel.value = cur;
+  { const B = $('#setHome'), h = ACCUEIL.cards(); if (B._h !== h) { B._h = h; B.innerHTML = h; } }
   $('#setLook').innerHTML = `<h2>Apparence</h2>${segHtml('theme', S.theme || 'auto', [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']])}
     <h2>Distances</h2>${segHtml('unit', S.unit || 'auto', [['auto', 'Auto'], ['km', 'Kilomètres'], ['mi', 'Miles']])}
     <h2>Heures</h2>${segHtml('clock', S.clock || 'auto', [['auto', 'Auto'], ['24', '18:30'], ['12', '6:30 pm']])}`;
@@ -5442,7 +5471,7 @@ function extra21(a, v, el) {
   if (a === 'push') { pushSet(!!v); return true; }
   if (a === 'rtab') { ui.rt = v; renderRes(); scrollTo(0, 0); return true; }
   if (a === 'gtab') { ui.gt = v; renderJardin(); scrollTo(0, 0); return true; }
-  if (a === 'sub') { ui.set = v; if (d.fold) setTimeout(() => { const f = $('#' + d.fold); if (f && !f.hidden) { f.open = true; f.scrollIntoView({block:'nearest'}); } }, 80); if (v === 'set') pushLook(); render(); scrollTo(0, 0); return true; }
+  if (a === 'sub') { ui.set = v; if (el && el.dataset.fold) setTimeout(() => { const f = $('#' + el.dataset.fold); if (f && !f.hidden) { f.open = true; f.scrollIntoView({block:'nearest'}); } }, 80); if (v === 'set') pushLook(); render(); scrollTo(0, 0); return true; }
   if (a === 'gear') { ui.set = 'set'; pushLook(); render(); scrollTo(0, 0); return true; }
   if (a === 'setback') { if (ui.set === 'aide' && ui.hz) { AIDE.open(); ui.hz = ''; render(); aideLook(true); scrollTo(0, 0); return true; } if (ui.tab === 'pro') ui.pt = 'retraits'; ui.set = false; render(); scrollTo(0, 0); return true; }
   if (a === 'set') {

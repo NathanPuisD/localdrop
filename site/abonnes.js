@@ -7,7 +7,11 @@ const setSub = (id, on) => { const u = me(), l = new Set(shopIds()); on ? l.add(
 const oPic = o => { const u = o.photo && src().photos[o.photo] || (o.img ? UNS(o.img, 720) : '') || vitrine(src().shops.find(s => s.id === o.shopId), 720); return art(o.cat, o.title) + (u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''); };
 const facePic = s => { const p = vitrine(s, 240); return art(s.cat) + (p ? `<img src="${esc(p)}" alt="" onerror="this.remove()">` : ''); };
 FID.start({lang:() => VDL.code, loc:() => VDL.loc, eur, shop:shopOf, dirty:() => { ui.dirty = true; }, cards:() => (D.fid || []).filter(x => me() && x.userId === me().id)});
+ACCUEIL.start({base:'../', tr:x => VDL.t(x), name:() => (me() || {}).name || '', now:() => gOf().home,
+  due:() => { const u = me(); return !!u && !EMB && u.role === 'client' && !gOf().home && Date.now() - u.created < 864e5 && !document.querySelector('dialog[open]'); },
+  set:async (v, first) => { const ok = await gPut(null, {home:v}, first ? '' : 'Page d\'accueil changée.'); if (ok === false) return false; if (first) location.hash = homeH(); paint(true); return true; }});
 SUIVI.start({
+  home:() => homeK() === 'suivis', all:() => { location.hash = '#/offres'; },
   lang:() => VDL.code, loc:() => VDL.loc, dec:() => (1.5).toLocaleString(VDL.loc).charAt(1), hm:t => t, eur, shops:() => src().shops.filter(s => s.status === 'active' && inKm(s)), shop:shopOf, find:id => src().offers.find(o => o.id === id),
   live:id => tonight().filter(o => o.shopId === id && !hidden1(o)), subs:shopIds, setSub, mine:id => !!me() && myShops().some(s => s.id === id), logged:() => !!me(), login:() => authDlg('login'),
   pic:oPic, face:facePic, tint:c => catOf(c).c, cat:c => catOf(c).l, far:dist, km:s => { const d = dist(s); return d == null ? '' : km(d); }, rate:id => { const v = rates(id); return {n:v.length, avg:v.length ? avg(v) : 0}; },
@@ -15,13 +19,13 @@ SUIVI.start({
   keep:(k, on) => { const l = (me().alerts || []).filter(x => x !== k); return go(null, {o:'me', p:{alerts:on ? [...l, k] : l}}); },
   open:s => { if (!s.hours) return null; const h = s.hours[new Date().getDay()], n = hmNow(); return h && h[0] <= n && n < h[1] && !isClosed(s) ? h[1] : ''; },
   route:s => gpsUrl([s]), refresh:() => paint(), toast, go:x => { location.hash = x === 'rechercher' ? '#/suivis/rechercher' : '#/commerce/' + encodeURIComponent(x); },
-  back:() => { if (ui.moves > 1) history.back(); else location.hash = me() ? '#/suivis' : '#/offres'; }, offer:id => { location.hash = '#/offre/' + encodeURIComponent(id); }, book:id => offerDlg(id), pay:id => offerDlg(id),
+  back:() => { if (ui.moves > 1) history.back(); else location.hash = homeH(); }, offer:id => { location.hash = '#/offre/' + encodeURIComponent(id); }, book:id => offerDlg(id), pay:id => offerDlg(id),
   share:() => { const b = document.createElement('button'); b.dataset.share = ''; b.hidden = true; $('#main').append(b); b.click(); b.remove(); },
   waits:o => (o.wait || []).includes((me() || {}).id), wait:(o, on) => go(null, {o:'wait', id:o.id, on}, on ? 'C\'est noté, on te prévient.' : 'Tu ne seras pas prévenu.').then(() => { if ($('#dlg').open) offerDlg(o.id); else paint(true); })
 });
 
 /* ---------- Pages ---------- */
-PAGES.suivis = {t:'Suivis', html:() => me() ? `<div class="wrap svw">${['rechercher', 'decouvrir'].includes(ui.arg) ? SUIVI.find() : SUIVI.fil() + FID.mine()}</div>` : gate('Suis tes commerces préférés', 'Connecte-toi pour voir leurs paniers dès qu\'ils sortent.')};
+PAGES.suivis = {t:() => homeK() === 'suivis' ? 'Accueil' : 'Suivis', html:() => me() ? `<div class="wrap svw">${['rechercher', 'decouvrir'].includes(ui.arg) ? SUIVI.find() : SUIVI.fil() + FID.mine()}</div>` : gate('Suis tes commerces préférés', 'Connecte-toi pour voir leurs paniers dès qu\'ils sortent.')};
 const revs = v => v.length ? v.sort((a, b) => b.at - a.at).slice(0, 30).map(x => `<div class="rv"><div class="row sp"><b>${esc(x.name || 'Client')}</b><span class="m">${dfr(ymd(new Date(x.at)), {day:'numeric', month:'long'})}</span></div>${stars(x.stars)}${x.text ? `<p>${esc(x.text)}</p>` : ''}${x.reply ? `<div class="rep"><b>Réponse du commerce</b><p>${esc(x.reply)}</p></div>` : ''}</div>`).join('') : '';
 PAGES.commerce = {t:() => (shopOf(ui.arg) || {name:'Commerce'}).name, html:() => {
   const s = shopOf(ui.arg); if (!s) return `<section class="wrap">${statusBox() || '<div class="empty"><h3>Ce commerce n\'est pas sur Hopdurab</h3><p class="m">Il a peut-être été retiré, ou le lien est incomplet.</p><a class="b" href="#/offres">Voir les offres</a></div>'}</section>`;
