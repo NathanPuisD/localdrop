@@ -877,7 +877,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
     <div id="account"></div>
     <div class="pf" id="meMenu"></div>
     </div>
-    <div id="infoPage" hidden><form id="acctForm" class="group"></form><p class="foot" id="charte" data-nt></p></div>
+    <div id="infoPage" hidden><form id="acctForm"></form><p class="foot" id="charte" data-nt></p></div>
     <div id="aidePage" hidden></div>
     <div id="refPage" hidden><div id="refBox"></div></div>
     <div id="setPage" hidden>
@@ -1102,7 +1102,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.9';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.10';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1804,6 +1804,28 @@ const EN = {
 "Commerces suivis":"Followed shops",
 "Page d'accueil changée.":"Home page changed.",
 "Offre publiée : les clients la voient.":"Offer published: customers can see it.",
+"Couleur de ma carte":"My card's colour",
+"Motif":"Pattern",
+"Cercle":"Circle",
+"Uni":"Plain",
+"Rayures":"Stripes",
+"Graines":"Seeds",
+"Mon avatar":"My avatar",
+"Ce que montre ma carte":"What my card shows",
+"Les commerces voient seulement ton prénom.":"Shops only see your first name.",
+"Alimentation":"Food",
+"Initiale":"Initial",
+"Dessin":"Drawing",
+"Vert":"Green",
+"Orange":"Orange",
+"Crème":"Cream",
+"Rose":"Pink",
+"Tilleul":"Lime",
+"Prune":"Plum",
+"Jaune":"Yellow",
+"Bleu":"Blue",
+"Lilas":"Lilac",
+"Pêche":"Peach",
 "Sauver un panier":"Save a bag",
   "Mon jardin":"My garden",
   "Aucune offre trouvée":"No offers found",
@@ -2543,7 +2565,7 @@ function langStart() {
 }
 function langApply(c) {
   langObs.disconnect(); toFr(document.body); langVars(c);
-  $('#acctForm').innerHTML = ''; drawDays();
+  delete $('#acctForm').dataset.sale; $('#acctForm').innerHTML = ''; drawDays();
   if (!$('#auth').hidden) drawAuth();
   render(); updPreview(); pubLabel(); langStart();
 }
@@ -4278,16 +4300,15 @@ function renderAccount() {
   const u = me(); if (!u) return;
   /* La carte et le prochain retrait (profil.js) */
   const done = S.res.filter(r => isMine(r) && r.status === 'done'), nx = S.res.filter(r => isMine(r) && r.status === 'pending').sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from))[0], no = nx && S.offers.find(x => x.id === nx.offerId), day = nx && new Date(nx.date + 'T12:00').toLocaleDateString(LOC, {weekday:'long', day:'numeric', month:'long'});
-  $('#account').className = 'pf'; $('#account').innerHTML = PROFIL.card({name:u.name, since:u.created, n:done.length, eur:eur(done.reduce((t, r) => t + (r.old - r.price) * r.qty, 0)), shops:new Set(done.map(r => r.shopId)).size, loc:LOC, img:'img/logo-clair.webp'})
+  const K = {name:u.name, quarter:u.quarter, g:u.g, since:u.created, n:done.length, eur:eur(done.reduce((t, r) => t + (r.old - r.price) * r.qty, 0)), shops:new Set(done.map(r => r.shopId)).size, loc:LOC};
+  $('#account').className = 'pf'; $('#account').innerHTML = PROFIL.card(K)
     + PROFIL.next(nx ? {tag:'button', at:'type="button" data-go="res"', pic:no ? pic(no, 240) : art(shopOf(nx.shopId).cat), title:nx.title, shop:shopOf(nx.shopId).name, when:nx.date === today() ? `<span>À retirer avant</span> <span data-nt>${esc(nx.to)}</span>` : `<span>Prochain retrait</span> <span data-nt>${esc(day)}, ${esc(nx.from)}</span>`} : {tag:'button', offers:'type="button" data-go="client"'})
     + `${(u.invites || []).length ? `<button class="btn full" data-door="pro" style="margin:0 0 12px">Répondre à une invitation</button>` : ''}${trader(u) ? '<button class="btn full" data-door="pro" style="margin:0 0 12px">Mon commerce</button>' : ''}${u.role === 'admin' ? '<button class="btn full" data-door="admin" style="margin:0 0 12px">Administration</button>' : ''}`;
-  if (!typing('#acctForm')) {
-    const cl = true;
-    $('#acctForm').innerHTML = gi(`<label for="p-name">Prénom</label><input id="p-name" value="${esc(u.name)}">`)
-      + (cl ? gi(`<label for="p-quarter">Quartier</label><input id="p-quarter" value="${esc(u.quarter || '')}">`)
-        + `<div class="it checks" style="padding:0">${Object.entries(TAGS).map(([k, l]) => `<label><input type="checkbox" data-pdiet="${k}" ${(u.diets || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
-        <details class="it" ${(u.allergies || []).length ? 'open' : ''}><summary>Mes allergies</summary><p class="meta" style="margin:4px 0 0">L'app te prévient si un panier en contient. Ces infos restent sur ton téléphone.</p><div class="checks" style="margin:0 -16px">${Object.entries(ALLERG).map(([k, l]) => `<label><input type="checkbox" data-pal="${k}" ${(u.allergies || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></details>` : '')
-      + `<div class="it"><button class="btn sm" type="submit">Enregistrer</button></div>`;
+  /* Tant qu'on règle sa carte, la page n'est pas redessinée */
+  if (!typing('#acctForm') && !$('#acctForm').dataset.sale) {
+    PROFIL.art = k => art(k);
+    $('#acctForm').innerHTML = PROFIL.edit(K, `<section class="pfb1 pfal"><h2>Alimentation</h2><div class="checks">${Object.entries(TAGS).map(([k, l]) => `<label><input type="checkbox" data-pdiet="${k}" ${(u.diets || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
+      <details ${(u.allergies || []).length ? 'open' : ''}><summary>Mes allergies</summary><p class="meta" style="margin:4px 0 0">L'app te prévient si un panier en contient. Ces infos restent sur ton téléphone.</p><div class="checks">${Object.entries(ALLERG).map(([k, l]) => `<label><input type="checkbox" data-pal="${k}" ${(u.allergies || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></details></section>`);
   }
   $('#acctActions').innerHTML = `<button class="it lnk rowbtn" data-acct="export">Copier mes données</button>
     ${u.role === 'admin' ? '' : `<button class="it lnk rowbtn" data-acct="delete" style="color:var(--red)">${ui.delArm ? 'Confirmer : supprimer définitivement mon compte' : 'Supprimer mon compte'}</button>`}`;
@@ -4307,14 +4328,14 @@ $('#acctForm').addEventListener('submit', e => {
   const u = me(); if (!u) return;
   const n = $('#p-name').value.trim();
   if (!n) { toast('Le prénom ne peut pas être vide.'); return; }
-  u.name = n;
-  if ($('#p-quarter')) u.quarter = $('#p-quarter').value.trim();
+  const c = PROFIL.read($('#acctForm .pfe')); u.name = n; u.quarter = c.quarter; u.g = {...(u.g || {}), av:c.av, carte:c.carte}; delete $('#acctForm').dataset.sale;
   u.diets = [...document.querySelectorAll('#acctForm [data-pdiet]:checked')].map(i => i.dataset.pdiet);
   ui.diet = u.diets[0] || '';
   u.allergies = [...document.querySelectorAll('#acctForm [data-pal]:checked')].map(i => i.dataset.pal);
   (S.al = S.al || {})[u.id] = u.allergies;
   save(); if (document.activeElement) document.activeElement.blur(); render(); toast('Profil enregistré.');
 });
+$('#acctForm').addEventListener('change', () => { $('#acctForm').dataset.sale = 1; });
 async function acctAction(a) {
   const u = me(); if (!u && !(a === 'logout' && NET.on)) return;
   if (a === 'logout' && NET.on) { const bye = () => { NET.signOut(); offline2(''); toast('Tu es déconnecté.'); }; NET.sync().then(bye, bye); return; }
@@ -5362,7 +5383,7 @@ function subHead(t, back) { $('#h1').textContent = t; $('#barTitle').textContent
 $('#mapBtn').addEventListener('click', () => { setView(ui.view === 'map' ? 'list' : 'map'); render(); scrollTo(0, 0); });
 function renderSet() {
   const sub = ui.tab === 'me' && ui.set, on = sub === 'set', ps = '';
-  $('#gear').hidden = true; $('#setBack').hidden = true; $('#meMain').hidden = !!sub; $('#infoPage').hidden = sub !== 'info'; if (sub === 'info' && NET.on && !$('#charte').textContent) ENTREE.proof(LANG, LOC).then(x => { $('#charte').textContent = x; }); $('#refPage').hidden = sub !== 'ref'; $('#aidePage').hidden = sub !== 'aide'; if (sub === 'aide') aideLook(); else ui.hz = ''; $('#setPage').hidden = !on;
+  $('#gear').hidden = true; $('#setBack').hidden = true; $('#meMain').hidden = !!sub; $('#infoPage').hidden = sub !== 'info'; if (sub !== 'info') delete $('#acctForm').dataset.sale; if (sub === 'info' && NET.on && !$('#charte').textContent) ENTREE.proof(LANG, LOC).then(x => { $('#charte').textContent = x; }); $('#refPage').hidden = sub !== 'ref'; $('#aidePage').hidden = sub !== 'aide'; if (sub === 'aide') aideLook(); else ui.hz = ''; $('#setPage').hidden = !on;
   $('#proMain').classList.toggle('psub', !!ps);
   if (ps) subHead(PSUBS[ps], 'Commerce'); if (sub) subHead(sub === 'aide' && ui.hz ? 'Assistance' : SUBS[sub], sub === 'aide' && ui.hz ? 'Aide' : 'Profil');
   if (me() && !sub) { const u = me(), n = (u.inbox || []).filter(m => !m.read).length;

@@ -236,11 +236,12 @@ const accView = {
 const accMenu = on => { const u = me(), un = (u.inbox || []).filter(m => !m.read).length, a = (h, i, l, k, n) => `<a href="${h}" ${on === k ? 'aria-current="page"' : ''}>${IC[i]}<span>${l}</span>${n ? `<b class="nb" data-nt>${n}</b>` : ''}</a>`, gd = trader(u) || u.role === 'admin';
   return `<aside><div class="cth">${avatar(u, 1)}<h1>Bonjour ${esc(u.name)}</h1></div><nav id="snav" aria-label="Mon compte">${a('#/compte', 'home', 'Mon profil', 'vue')}${gd ? a('#/compte/eco', 'leaf', 'Jardin', 'eco') : ''}${a('#/compte/alertes', 'bell', 'Alertes', 'alertes')}${a('#/compte/msg', 'mail', 'Messages', 'msg', un)}${a('#/aide', 'help', 'Aide', 'aide', AIDE.unread())}<small>Paramètres</small>${mySets().map(([k, s]) => a('#/parametres/' + k, s.i, s.l, 'set:' + k)).join('')}</nav></aside>`; };
 /* La page Profil : la carte, le prochain retrait, puis tout le reste rangé en groupes (profil.js) */
+const carteOf = u => { const k = impact(); return {name:u.name, quarter:u.quarter, g:u.g, since:u.created, n:k.n, eur:eur(k.eur), shops:new Set(k.l.map(x => x.shopId)).size, loc:VDL.loc, base:'../'}; };
 function profilHtml() {
-  const u = me(), k = impact(), p = perGrp(myRes().filter(r => r.status === 'pending').sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from))), r = p[0], al = alerted(), A = (href, i, l, n) => ({at:`href="${href}"`, i, l, n});
+  const u = me(), p = perGrp(myRes().filter(r => r.status === 'pending').sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from))), r = p[0], al = alerted(), A = (href, i, l, n) => ({at:`href="${href}"`, i, l, n});
   const un = (u.inbox || []).filter(m => !m.read).length, gd = trader(u) || u.role === 'admin';
   const ret = r ? {at:'href="#/reservations"', pic:picR(r, 700), title:mates(r).map(x => x.title).join(', '), shop:shopName(r.shopId), when:r.date === today() ? `<span>À retirer avant</span> <span data-nt>${esc(r.to)}</span>` : `<span>Prochain retrait</span> <span data-nt>${esc(dfr(r.date))}, ${esc(r.from)}</span>`} : {offers:'href="#/offres"'};
-  return `<div class="wrap pf w"><div class="pfx p1">${PROFIL.card({name:u.name, since:u.created, n:k.n, eur:eur(k.eur), shops:new Set(k.l.map(x => x.shopId)).size, loc:VDL.loc, img:'../img/logo-clair.webp'})}${PROFIL.next(ret)}</div><div class="pfx p2">`
+  return `<div class="wrap pf w"><div class="pfx p1">${PROFIL.card(carteOf(u))}${PROFIL.next(ret)}</div><div class="pfx p2">`
     + PROFIL.group('Mon compte', 'g', [A('#/parametres/profil', 'user', 'Mes informations'), A('#/compte/msg', 'mail', 'Messages', un), gd && A('#/compte/eco', 'leaf', 'Mon jardin'), A('#/parametres/compte', 'lock', 'Compte et données'), {tag:'button', at:'type="button" data-out', i:'out', l:'Se déconnecter'}])
     + PROFIL.group('Mes réglages', 'p', [A('#/parametres/notifications', 'bell', 'Notifications'), A('#/parametres/gouts', 'tune', 'Préférences'), A('#/parametres/accueil', 'home', 'Page d\'accueil'), homeK() === 'offres' && A('#/suivis', 'shop', 'Commerces suivis'), A('#/compte/alertes', 'tag', 'Mes alertes', alertN())])
     + PROFIL.group('Hopdurab', 'r', [A('#/aide', 'help', 'Aide', AIDE.unread()), A('#/parametres/parrainage', 'gift', 'Parrainer un ami'), !trader(u) && u.role !== 'admin' && A('#/pro', 'shop', 'Ouvrir un commerce')])
@@ -414,7 +415,7 @@ document.addEventListener('submit', async e => {
     if (q && (q !== ui.posName || !ui.pos)) { b.disabled = true; try { const r = await geocode(q); setPos(r.pos, r.name); } catch (x) { $('#qErr').textContent = x.message; return; } finally { b.disabled = false; } }
     if (!q && ui.pos) { ui.pos = null; ui.posName = ''; keepPos(); if (maps.offres) maps.offres.fit = false; }
     document.activeElement.blur(); if (ui.page === 'offres') paint(true); else location.hash = '#/offres';
-  } else if (k === 'prof') { document.activeElement.blur(); go(b, {o:'me', p:{name:$('#p-name').value.trim(), quarter:$('#p-quarter').value.trim()}}, 'Profil enregistré.'); }
+  } else if (k === 'prof') { document.activeElement.blur(); const v = PROFIL.read($('.pfe')); go(b, {o:'me', p:{name:v.name, quarter:v.quarter, g:{...gOf(), av:v.av, carte:v.carte}}}, 'Profil enregistré.').then(ok => { if (ok) { ui.dirty = false; paint(true); } }); }
   else if (k === 'rate') { const id = f.dataset.id; if (await go(b, {o:'review', id:uid(), p:{resId:id, stars:+f.querySelector('[name=r-s]:checked').value, tags:[], text:$('#r-t').value.trim()}}, 'Merci, ton avis est publié.')) closeDlg(); }
   else if (window.compteSubmit && compteSubmit(k, f, b)) return;
   else if (window.suiteSubmit && suiteSubmit(k, f, b)) return;

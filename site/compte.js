@@ -9,6 +9,9 @@ const gOf = () => (me() || {}).g || {}, gPut = (btn, p, ok) => go(btn, {o:'me', 
 const avRead = u => { const [c, k] = String((u.g || {}).av || '0|').split('|'); return {c:AVC[+c] ? +c : 0, k:AVK.includes(k) ? k : ''}; };
 const avatar = (u, big) => { const a = avRead(u); return `<span class="av${big ? ' big' : ''}" style="--c:${AVC[a.c]}" aria-hidden="true" data-nt>${a.k ? art(a.k) : esc((String(u.name || '').trim()[0] || '?').toUpperCase())}</span>`; };
 
+PROFIL.art = k => art(k);
+['input', 'change'].forEach(n => document.addEventListener(n, e => { if (e.target.closest && e.target.closest('.pfe')) ui.dirty = true; })); /* une mise à jour reçue pendant qu'on règle sa carte n'efface rien */
+
 /* ---------- Menu qui s'ouvre sur le prénom ---------- */
 const menuHtml = () => {
   const u = me(); if (!u) return ''; const go1 = (h, i, l) => `<a href="${h}" data-menugo>${IC[i]}<span>${l}</span></a>`;
@@ -98,12 +101,12 @@ const putPlace = (k, v) => { const a = jget(LIEU, {}), l = {...places()}; if (v)
 
 /* ==================== Paramètres ==================== */
 const SETS = {
-  profil:{l:'Profil', i:'user', p:['profil', 'parrainage']}, gouts:{l:'Préférences', i:'eye', p:['alimentation', 'affichage', 'trajets']},
-  notifications:{l:'Notifications', i:'bell', p:['notifications']}, compte:{l:'Compte et données', i:'lock', p:['securite', 'donnees']}
+  profil:{l:'Profil', i:'user', p:['profil']}, gouts:{l:'Préférences', i:'eye', p:['alimentation', 'affichage', 'trajets']},
+  parrainage:{l:'Parrainage', i:'gift', p:['parrainage'], hid:1}, notifications:{l:'Notifications', i:'bell', p:['notifications']}, compte:{l:'Compte et données', i:'lock', p:['securite', 'donnees']}
 };
 /* Les anciennes adresses mènent à la bonne rubrique, au bon endroit */
-const SOLD = {alimentation:['gouts', 'regime'], affichage:['gouts', 'theme'], trajets:['gouts', 'home'], securite:['compte', 'mdp'], donnees:['compte', 'export'], parrainage:['profil', 'code'], accueil:['gouts', 'accueil']}, SUBT = {alimentation:'Alimentation', affichage:'Affichage', trajets:'Trajets', parrainage:'Parrainage'};
-const mySets = () => Object.entries(SETS);
+const SOLD = {alimentation:['gouts', 'regime'], affichage:['gouts', 'theme'], trajets:['gouts', 'home'], securite:['compte', 'mdp'], donnees:['compte', 'export'], accueil:['gouts', 'accueil']}, SUBT = {alimentation:'Alimentation', affichage:'Affichage', trajets:'Trajets', parrainage:'Parrainage'};
+const mySets = () => Object.entries(SETS).filter(([, x]) => !x.hid); /* le parrainage s'ouvre depuis le Profil */
 const srow = (id, t, d, ctl, col) => `<div class="srw${col ? ' col' : ''}" id="z-${id}"><div><h3>${t}</h3>${d ? `<p class="m">${d}</p>` : ''}</div>${ctl}</div>`;
 const sw = (at, on, l) => `<label class="swt"><input type="checkbox" role="switch" ${at} ${on ? 'checked' : ''} aria-label="${l}"><i></i></label>`;
 const radios = (k, l, o) => { const c = String(VDL.set[k] || o[0][0]); return `<div class="days" role="radiogroup" aria-label="${l}">${o.map(([v, t]) => `<label><input type="radio" name="s-${k}" value="${v}" ${c === v ? 'checked' : ''}><span ${/\d:\d/.test(t) ? 'data-nt' : ''}>${t}</span></label>`).join('')}</div>`; };
@@ -113,9 +116,7 @@ const hourOpts = v => [...Array(24)].map((_, h) => `<option value="${p2(h)}:00" 
 const invited = () => { const c = jget('voisidrop.site.parrain', ''); return /^[A-Z0-9]{4,7}$/.test(c) && !me().refBy && c !== me().code ? c : ''; };
 
 const SV = {
-  profil() { const u = me(), a = avRead(u); return srow('avatar', 'Avatar', '', `<div class="avp">${avatar(u, 1)}<div class="stack"><div class="row" role="group" aria-label="Couleur">${AVC.map((c, i) => `<button class="avc" style="--c:${c}" data-av="${i}|${a.k}" aria-pressed="${a.c === i}" aria-label="Couleur ${i + 1}"></button>`).join('')}</div><div class="row" role="group" aria-label="Dessin">${AVK.map(k => `<button class="avk" data-av="${a.c}|${k}" aria-pressed="${a.k === k}" aria-label="${k ? CATS[k].l : 'Initiale'}">${k ? art(k) : `<b data-nt>${esc((String(u.name).trim()[0] || '?').toUpperCase())}</b>`}</button>`).join('')}</div></div></div>`, 1)
-    + srow('nom', 'Prénom et quartier', 'Les commerces voient seulement ton prénom.', `<form data-f="prof" class="sfm"><label>Prénom<input id="p-name" value="${esc(u.name)}" maxlength="40" required></label><label>Quartier<input id="p-quarter" value="${esc(u.quarter)}" maxlength="60"></label><button class="b">Enregistrer</button></form>`, 1)
-    + `<p class="m">Compte créé le ${new Date(u.created).toLocaleDateString(VDL.loc, {day:'numeric', month:'long', year:'numeric'})}.</p>`; },
+  profil: () => `<form data-f="prof">${PROFIL.edit(carteOf(me()))}</form>`,
   alimentation() { const l = me().diets || []; return srow('regime', 'Régime', 'Le même que dans l\'app.', `<div class="days">${Object.entries(TAGS).map(([k, t]) => `<label><input type="checkbox" data-diet="${k}" ${l.includes(k) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`, 1)
     + srow('cacher', 'Cacher les paniers qui ne me vont pas', 'Ceux qui contiennent un de tes allergènes, ou que le commerce n\'a pas marqués comme adaptés à ton régime.', sw('data-hide', VDL.set.hide === '1', 'Cacher les paniers qui ne me vont pas'))
     + srow('allergies', 'Mes allergies', 'Elles restent dans ce navigateur et ne sont jamais envoyées. Les allergènes sont déclarés par les commerces : en cas d\'allergie grave, demande toujours au comptoir.', `<div class="alg">${Object.entries(ALLERG).map(([k, t]) => `<label class="ck"><input type="checkbox" data-mal="${k}" ${myAl().includes(k) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`, 1); },
@@ -167,7 +168,6 @@ window.compteClick = (d, t) => {
   if (d.fiche) return yes(fiche(d.fiche));
   if ('seeall' in d) { ui.seeAll = !ui.seeAll; return yes(paint(true)); }
   if (!me()) return false;
-  if (d.av) return yes(gPut(t, {av:d.av}).then(() => { paint(true); const b = $(`[data-av="${d.av}"]`); if (b) b.focus({preventScroll:true}); }));
 
   if (d.around) { const p = places()[d.around]; if (p) { setPos(p.pos, LN[d.around]); location.hash = '#/offres'; } return true; }
   if (d.plx) { putPlace(d.plx); if (ui.posName === LN[d.plx]) { ui.pos = null; ui.posName = ''; keepPos(); } return yes(paint(true)); }
