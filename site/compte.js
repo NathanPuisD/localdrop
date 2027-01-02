@@ -42,11 +42,11 @@ function steps(r) {
 }
 const trackR = (r, wide) => `<ol class="${wide ? 'stx' : 'trk'}" aria-label="Suivi">${steps(r).map(([l, s, k]) => `<li class="${k}" ${k === 'now' ? 'aria-current="step"' : ''}><b>${l}</b>${s && !wide ? `<span class="m">${esc(s)}</span>` : ''}</li>`).join('')}</ol>`;
 
-/* « Réserver à nouveau » si le commerce vend ce soir, sinon une alerte */
+/* « Réserver à nouveau » si le commerce vend aujourd\'hui, sinon une alerte */
 function again(r) {
   const s = shopOf(r.shopId); if (!s || s.status !== 'active') return '';
   const l = tonight().filter(o => o.shopId === s.id), o = l.find(x => same0(x.title) === same0(r.title));
-  if (o || l[0]) return `<button class="b s sm" data-offer="${esc((o || l[0]).id)}">${o ? 'Réserver à nouveau' : 'Voir l\'offre de ce soir'}</button>`;
+  if (o || l[0]) return `<button class="b s sm" data-offer="${esc((o || l[0]).id)}">${o ? 'Réserver à nouveau' : 'Voir l\'offre du jour'}</button>`;
   return SUIVI.btn(s.id, 's');
 }
 const canCancel = r => r.status === 'pending' && (r.kind === 'cmd' ? before21(r.date) : r.date === today() && hmNow() < r.from);
@@ -68,9 +68,9 @@ const moreBtn = l => l.length > ui.rv.n ? `<p><button class="b s" data-rmore>Aff
 PAGES.reservations = {t:'Réservations', html:() => {
   if (!me()) return gate('Réservations', 'Tes retraits à venir, ton historique et tes reçus. Avec le même compte que dans l\'app.');
   const p = nextUp(), all = resGroups(), old = oldR();
-  if (!all.length) return `<div class="wrap rsv"><h1>Réservations</h1><div class="empty" style="margin-top:26px">${CAROTTE.svg('ok')}<h3>Ta première réservation t'attend</h3><p class="m">Choisis un panier ce soir : le ticket et l'itinéraire s'afficheront ici.</p><a class="b" href="#/offres">Voir les offres du soir</a></div></div>`;
+  if (!all.length) return `<div class="wrap rsv"><h1>Réservations</h1><div class="empty" style="margin-top:26px">${CAROTTE.svg('ok')}<h3>Ta première réservation t'attend</h3><p class="m">Choisis un panier aujourd\'hui : le ticket et l'itinéraire s'afficheront ici.</p><a class="b" href="#/offres">Voir les offres du jour</a></div></div>`;
   return `<div class="wrap rsv"><h1>Réservations</h1>
-    ${p.length ? nextHtml(p[0], p.length > 1) : `<div class="redo"><div><h3>Rien à retirer pour le moment</h3><p>Les paniers du soir sont en ligne en fin de journée.</p></div><a class="b sm" href="#/offres">Voir les offres du soir</a></div>`}
+    ${p.length ? nextHtml(p[0], p.length > 1) : `<div class="redo"><div><h3>Rien à retirer pour le moment</h3><p>Les paniers du jour sont dans les offres.</p></div><a class="b sm" href="#/offres">Voir les offres du jour</a></div>`}
     ${p.length > 1 ? `<h2>Ensuite</h2><div class="rl">${p.slice(1).map(resRow).join('')}</div>` : ''}${aboMine()}
     ${old.length ? `<h2>Passées</h2><div class="rl" id="rl">${resList()}</div>` : ''}</div>`;
 }, after:() => { qrs(); }};

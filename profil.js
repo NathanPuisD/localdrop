@@ -37,7 +37,7 @@
   document.addEventListener('input', e => { const r = e.target.closest && e.target.closest('.pfe'); if (r) look(r); });
   /* Le prochain retrait. at : ce que fait l'appui ; rien : une invitation à regarder les offres */
   const next = ({at, tag = 'a', when, pic, title, shop, more, offers}) => at ? `<${tag} class="pfn" ${at}><span class="pfp">${pic}</span><span class="pft"><small class="pfw">${when}</small><b data-nt>${esc(title)}</b><small data-nt>${esc(shop)}</small></span><span class="pfb">${more || 'Voir mon code'}</span>${ic('go', 20)}</${tag}>`
-    : `<${tag} class="pfn vide" ${offers}><span class="pft"><b>Rien à retirer</b><small>Les paniers du soir sont dans les offres.</small></span><span class="pfb">Voir les offres</span>${ic('go', 20)}</${tag}>`;
+    : `<${tag} class="pfn vide" ${offers}><span class="pft"><b>Rien à retirer</b><small>Les paniers du jour sont dans les offres.</small></span><span class="pfb">Voir les offres</span>${ic('go', 20)}</${tag}>`;
   const row = ({at, tag = 'a', i, l, s, n}, c) => `<${tag} class="pfr" ${at}><i class="c-${c}">${ic(i, 20)}</i><span><b>${l}</b>${s ? `<small>${s}</small>` : ''}</span>${n ? `<em data-nt>${n}</em>` : ''}${ic('go', 18)}</${tag}>`;
   const group = (t, c, rows) => `<div class="pfg">${t ? `<h2>${t}</h2>` : ''}<div>${rows.filter(Boolean).map(r => row(r, r.c || c)).join('')}</div></div>`;
   window.PROFIL = {card, next, group, edit, read, set art(f) { art = f; }};

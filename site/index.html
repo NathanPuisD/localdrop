@@ -5,23 +5,23 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://images.unsplash.com; connect-src 'self' https://ihtflfmzudcapspaaisy.supabase.co https://nominatim.openstreetmap.org https://recherche-entreprises.api.gouv.fr https://data.geopf.fr https://routing.openstreetmap.de; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hopdurab</title>
-<meta name="description" content="Les commerces de ton quartier vendent leurs invendus du soir à prix réduit. Regarde les offres, réserve, passe les chercher.">
+<meta name="description" content="Les commerces de ton quartier vendent leurs invendus du jour à prix réduit. Regarde les offres, réserve, passe les chercher.">
 <link rel="canonical" href="https://nathanpuisd.github.io/localdrop/site/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Hopdurab"><meta property="og:locale" content="fr_FR"><meta property="og:url" content="https://nathanpuisd.github.io/localdrop/site/">
-<meta property="og:title" content="Hopdurab, les invendus de ton quartier à prix réduit"><meta property="og:description" content="Les commerces de ton quartier vendent leurs invendus du soir à prix réduit. Regarde les offres, réserve, passe les chercher."><meta property="og:image" content="https://nathanpuisd.github.io/localdrop/icons/icon-512.png">
-<meta name="claude:search" content="Site web de Hopdurab, l'app anti-gaspillage de quartier. On y voit les offres du soir sur une carte, la page de chaque commerce, ses réservations, et les commerçants y gèrent leur semaine. Fond vert pistache, grandes photos arrondies, vert profond et rose.">
+<meta property="og:title" content="Hopdurab, les invendus de ton quartier à prix réduit"><meta property="og:description" content="Les commerces de ton quartier vendent leurs invendus du jour à prix réduit. Regarde les offres, réserve, passe les chercher."><meta property="og:image" content="https://nathanpuisd.github.io/localdrop/icons/icon-512.png">
+<meta name="claude:search" content="Site web de Hopdurab, l'app anti-gaspillage de quartier. On y voit les offres du jour sur une carte, la page de chaque commerce, ses réservations, et les commerçants y gèrent leur semaine. Fond vert pistache, grandes photos arrondies, vert profond et rose.">
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
-<link rel="stylesheet" href="../carotte.css?v=0.9.11">
-<link rel="stylesheet" href="../suivi.css?v=0.9.11">
-<link rel="stylesheet" href="../aide.css?v=0.9.11">
-<link rel="stylesheet" href="../profil.css?v=0.9.11">
-<link rel="stylesheet" href="../accueil.css?v=0.9.11">
-<link rel="stylesheet" href="../fidele.css?v=0.9.11">
-<link rel="stylesheet" href="../jardin.css?v=0.9.11">
-<link rel="stylesheet" href="../entree.css?v=0.9.11">
+<link rel="stylesheet" href="../carotte.css?v=0.9.12">
+<link rel="stylesheet" href="../suivi.css?v=0.9.12">
+<link rel="stylesheet" href="../aide.css?v=0.9.12">
+<link rel="stylesheet" href="../profil.css?v=0.9.12">
+<link rel="stylesheet" href="../accueil.css?v=0.9.12">
+<link rel="stylesheet" href="../fidele.css?v=0.9.12">
+<link rel="stylesheet" href="../jardin.css?v=0.9.12">
+<link rel="stylesheet" href="../entree.css?v=0.9.12">
 <style>
 :root{color-scheme:light dark;--y:#e56736;--lg:#deeac5;--k:#163c31;
 --bg:light-dark(#fff8ea,#0f2a22);--surf:light-dark(#ffffff,#163c31);--fld:var(--surf);--ink:light-dark(#163c31,#f1f3e2);--mute:light-dark(#4f665b,#a9c0ad);--sep:light-dark(#e6dcc5,#2c5546);
@@ -288,13 +288,20 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 .acl{display:grid;max-width:440px;background:var(--surf);border-radius:26px;overflow:hidden;margin-top:14px}.acl button{border:0;background:none;padding:17px 22px;text-align:start;font-weight:600}.acl button+button{border-top:1px solid var(--sep)}.acl button:hover{background:var(--sep)}.acl .red{color:var(--red)}.b.dg{background:var(--red);color:light-dark(#fff,#163c31)}
 @media(max-width:1000px){.tour,.lv2{grid-template-columns:minmax(0,1fr)}.tour .mapslot{position:static;height:320px}}
 @media(max-width:560px){.lvl{gap:18px;padding:22px}.ring{width:104px;height:104px}.ring b{font-size:34px}.bdgs{grid-template-columns:repeat(3,minmax(0,1fr))}.bdgs svg{width:66px;height:66px}.gde li:not(.ok){padding-block:8px}.gde li .b{grid-column:2;justify-self:start}.is1,.redo,.gde{padding:20px}.kp .num{overflow-wrap:anywhere}}
+/* Accueil : un titre en trois lignes au plus, le bouton Chercher à la hauteur de sa barre */
+.verger h1{font-size:clamp(40px,4.700vw,70px);line-height:1.02;text-wrap:balance}.hero .fb .b{margin:0!important;align-self:stretch}
+/* Bas de page : trois colonnes de liens, puis une ligne pour les textes légaux et la langue */
+footer{padding:48px 0 22px}footer .wrap{grid-template-columns:1.500fr 1fr 1fr 1fr;gap:30px 36px;align-items:start}footer .hl,footer .hd{height:52px!important;width:auto!important}footer .fb1 h2{line-height:0}footer .fb1 .mark{display:block;margin:0;min-height:0}footer .fb1 p{margin-top:-4px;max-width:32ch;font-size:15.500px;line-height:1.5}footer h3{margin-bottom:8px}footer a{padding:6px 0}
+footer .fb2{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;margin-top:6px;padding-top:18px;border-top:1px solid #ffffff29;font-size:15px}footer .fb2 .lg{margin:0 0 0 auto;color:#a9c0ad}footer .fb2 select{width:auto;min-height:44px;background-color:#ffffff14;color:#f1f3e2;color-scheme:dark;border:1px solid #ffffff40}footer .fb2 option{background:#163c31;color:#f1f3e2}
+@media(max-width:820px){footer{padding-top:34px;box-shadow:0 120px 0 #163c31}html{overflow-x:clip}footer .wrap{grid-template-columns:1fr 1fr;gap:26px 20px}footer .fb1{grid-column:1/-1}footer a{padding:9px 0}footer .fb2 .lg{margin:6px 0 0;width:100%;justify-content:space-between}}
+@media(max-width:560px){.verger h1{font-size:clamp(36px,10.400vw,46px)}.hero .fb .b{margin-top:8px!important}}
 </style>
-<link rel="stylesheet" href="compte.css?v=0.9.11">
-<link rel="stylesheet" href="commerce.css?v=0.9.11">
+<link rel="stylesheet" href="compte.css?v=0.9.12">
+<link rel="stylesheet" href="commerce.css?v=0.9.12">
 <script>/* Apparence choisie dans Paramètres, avant le premier affichage */try{var t=(JSON.parse(localStorage.getItem('voisidrop.site.set'))||{}).theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<script src="../ouverture.js?v=0.9.11"></script>
+<script src="../ouverture.js?v=0.9.12"></script>
 <script>
 /* L'ouverture animée : une fois par visite, jamais sur un lien reçu par e-mail. Cliquer, défiler ou taper la passe. « ?ouverture » la rejoue. */
 (function () {
@@ -322,39 +329,40 @@ ol.trk,.ask ol.trk{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:0;
 <div id="bar"></div>
 <main id="main" tabindex="-1"></main>
 <footer><div class="wrap">
-  <div><h2 id="fbrand">Hopdurab</h2><p class="m" style="margin-top:8px;max-width:34ch">Les invendus de ton quartier, à prix réduit. Version de test : le paiement est simulé.</p></div>
-  <div><h3>Découvrir</h3><a href="#/offres">Les offres</a><a href="#/mission">Notre mission</a><a href="#/aide">Aide et contact</a><a href="#/parametres">Paramètres</a><a href="../index.html?app">L'app téléphone</a><a href="../ville/" id="cities" hidden>Toutes les villes</a><a href="#/" data-demo id="demoLink">Voir la démo du site</a></div>
+  <div class="fb1"><h2 id="fbrand">Hopdurab</h2><p class="m">Les invendus de ton quartier, à prix réduit. Version de test : le paiement est simulé.</p></div>
+  <div><h3>Découvrir</h3><a href="#/offres">Les offres</a><a href="#/mission">Notre mission</a><a href="../index.html?app">L'app téléphone</a><a href="../ville/" id="cities" hidden>Toutes les villes</a><a href="#/" data-demo id="demoLink">Voir la démo du site</a></div>
   <div><h3>Commerçants</h3><a href="#/partenaire">Ouvrir un commerce</a><a href="#/pro">Espace commerçant</a></div>
-  <div><h3>Hopdurab</h3><a href="../mentions.html">Mentions légales</a><a href="../conditions.html">Conditions d'utilisation</a><a href="../confidentialite.html">Confidentialité</a><a href="#/admin" id="adm" hidden>Administration</a><label class="lg">Langue <select id="lang" data-nt></select></label></div>
+  <div><h3>Aide</h3><a href="#/aide">Aide et contact</a><a href="#/parametres">Paramètres</a><a href="#/admin" id="adm" hidden>Administration</a></div>
+  <div class="fb2"><a href="../mentions.html">Mentions légales</a><a href="../conditions.html">Conditions d'utilisation</a><a href="../confidentialite.html">Confidentialité</a><label class="lg">Langue <select id="lang" data-nt></select></label></div>
 </div></footer>
 <p id="mini"></p>
 <nav id="tabs" aria-label="Menu du téléphone"></nav>
 <dialog id="dlg"></dialog>
 <div id="menu" popover></div>
 <div id="toast" role="status" popover="manual"></div>
-<script>window.VD_PAGE = 'site'; window.VD_VERSION = '0.9.11';</script>
-<script src="../config.js?v=0.9.11"></script>
-<script src="../api.js?v=0.9.11"></script>
-<script src="lang.js?v=0.9.11"></script>
-<script src="art.js?v=0.9.11"></script>
-<script src="../glisse.js?v=0.9.11"></script>
-<script src="../carotte.js?v=0.9.11"></script>
-<script src="../suivi.js?v=0.9.11"></script>
-<script src="../aide.js?v=0.9.11"></script>
-<script src="../profil.js?v=0.9.11"></script>
-<script src="../accueil.js?v=0.9.11"></script>
-<script src="../fidele.js?v=0.9.11"></script>
-<script src="../jardin.js?v=0.9.11"></script>
-<script src="../entree.js?v=0.9.11"></script>
-<script src="demo.js?v=0.9.11"></script>
-<script src="site.js?v=0.9.11"></script>
-<script src="pro.js?v=0.9.11"></script>
-<script src="plus.js?v=0.9.11"></script>
-<script src="suite.js?v=0.9.11"></script>
-<script src="compte.js?v=0.9.11"></script>
-<script src="atout.js?v=0.9.11"></script>
-<script src="commerce.js?v=0.9.11"></script>
-<script src="abonnes.js?v=0.9.11"></script>
+<script>window.VD_PAGE = 'site'; window.VD_VERSION = '0.9.12';</script>
+<script src="../config.js?v=0.9.12"></script>
+<script src="../api.js?v=0.9.12"></script>
+<script src="lang.js?v=0.9.12"></script>
+<script src="art.js?v=0.9.12"></script>
+<script src="../glisse.js?v=0.9.12"></script>
+<script src="../carotte.js?v=0.9.12"></script>
+<script src="../suivi.js?v=0.9.12"></script>
+<script src="../aide.js?v=0.9.12"></script>
+<script src="../profil.js?v=0.9.12"></script>
+<script src="../accueil.js?v=0.9.12"></script>
+<script src="../fidele.js?v=0.9.12"></script>
+<script src="../jardin.js?v=0.9.12"></script>
+<script src="../entree.js?v=0.9.12"></script>
+<script src="demo.js?v=0.9.12"></script>
+<script src="site.js?v=0.9.12"></script>
+<script src="pro.js?v=0.9.12"></script>
+<script src="plus.js?v=0.9.12"></script>
+<script src="suite.js?v=0.9.12"></script>
+<script src="compte.js?v=0.9.12"></script>
+<script src="atout.js?v=0.9.12"></script>
+<script src="commerce.js?v=0.9.12"></script>
+<script src="abonnes.js?v=0.9.12"></script>
 <script>VDL.ready.then(boot);</script>
 </body>
 </html>

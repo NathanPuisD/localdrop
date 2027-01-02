@@ -3,9 +3,9 @@
    La page qui l'utilise donne ses outils avec ACCUEIL.start({...}) : ce fichier n'enregistre rien lui-même. */
 window.ACCUEIL = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
-  const L = [['offres', 'Accueil classique', 'Toutes les offres du soir, à parcourir et à trier.'], ['fil', 'Accueil amélioré', 'Les paniers de tes commerces, en grandes photos.']];
+  const L = [['offres', 'Accueil classique', 'Toutes les offres du jour, à parcourir et à trier.'], ['fil', 'Accueil amélioré', 'Les paniers de tes commerces, en grandes photos.']];
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const IN = [['g', 'M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 7.500a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600z', 'Trouve un panier', 'Chaque soir, les commerces d\'à côté vendent leurs invendus moins cher.'],
+  const IN = [['g', 'M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 7.500a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600z', 'Trouve un panier', 'Chaque jour, les commerces d\'à côté vendent leurs invendus moins cher.'],
     ['p', 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 8v8', 'Réserve-le', 'Le montant est bloqué. Il est débité seulement au retrait.'],
     ['r', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z', 'Montre ton code', 'Le commerçant le scanne et te donne ton panier.']];
   let H = null, box = null, pick = 'offres', step = 0, seen = '', busy = false;

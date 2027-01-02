@@ -39,7 +39,7 @@
 <meta name="theme-color" content="#0f2a22" media="(prefers-color-scheme: dark)">
 <title>Hopdurab</title>
 <script>/* Apparence choisie dans l'app, avant le premier affichage */try{var t=0;['voisidrop.online','localdrop.v1'].sort(function(a){return localStorage.getItem('voisidrop.mode')==='"demo"'&&a==='localdrop.v1'?-1:0}).some(function(k){return t=(JSON.parse(localStorage.getItem(k))||{}).theme});if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
-<meta name="claude:search" content="Prototype d'application mobile anti-gaspillage au style iOS natif : les commerces de quartier publient leurs invendus du soir à prix réduit, les clients réservent et paient en ligne (paiement simulé, bloqué jusqu'au scan du QR code par le commerçant), puis laissent un avis vérifié. Liste ou carte, favoris, tri, étiquettes alimentaires, badges, historique. Espace commerçant avec scan du QR code, encaissement, commission, réponses aux avis. Fond vert pistache, cartes claires très arrondies, vert profond et rose.">
+<meta name="claude:search" content="Prototype d'application mobile anti-gaspillage au style iOS natif : les commerces de quartier publient leurs invendus du jour à prix réduit, les clients réservent et paient en ligne (paiement simulé, bloqué jusqu'au scan du QR code par le commerçant), puis laissent un avis vérifié. Liste ou carte, favoris, tri, étiquettes alimentaires, badges, historique. Espace commerçant avec scan du QR code, encaissement, commission, réponses aux avis. Fond vert pistache, cartes claires très arrondies, vert profond et rose.">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff8ea,#0f2a22);--surf:light-dark(#ffffff,#163c31);--surf2:light-dark(#ffffff,#2a5344);
@@ -1077,7 +1077,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 
 <div class="ov" id="onb" hidden role="dialog" aria-modal="true" aria-label="Guide de démarrage">
   <div class="slides" id="slides">
-    <div class="slide"><div class="ill"><img class="on-ill" src="img/panier-fonce.webp" alt="" width="600" height="508"></div><h2>Les invendus près de toi</h2><p>Chaque soir, les commerces de ton quartier publient ce qu'il leur reste, à prix réduit.</p></div>
+    <div class="slide"><div class="ill"><img class="on-ill" src="img/panier-fonce.webp" alt="" width="600" height="508"></div><h2>Les invendus près de toi</h2><p>Chaque jour, les commerces de ton quartier publient ce qu'il leur reste, à prix réduit.</p></div>
     <div class="slide"><div class="ill"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="14" y="20" width="52" height="40" rx="7" fill="#163c31"/><rect x="14" y="30" width="52" height="7" fill="#e56736"/><rect x="22" y="45" width="16" height="5" rx="2" fill="#fff"/></svg></div><h2>Réserve et paie en ligne</h2><p>Le montant est seulement bloqué. Il n'est prélevé qu'au moment du retrait.</p></div>
     <div class="slide"><div class="ill"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="20" y="20" width="40" height="40" rx="4" fill="#fff"/><path d="M26 26h10v10H26zM44 26h10v10H44zM26 44h10v10H26zM46 46h4v4h-4zM52 52h2v2h-2zM44 52h3v2h-3z" fill="#163c31"/></svg></div><h2>Montre ton QR code</h2><p>Le commerçant le scanne, tu récupères ton panier. Ensuite, laisse un avis.</p></div>
   </div>
@@ -1102,7 +1102,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.11';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.12';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1217,9 +1217,9 @@ const EN = {
   "Ajoute un 2e panier ?":"Add a 2nd bag?",
   "Le même, à partager":"The same one, to share",
   "Comme hier ?":"Same as yesterday?",
-  "Tout remettre en vente ce soir":"Put it all back on sale tonight",
+  "Tout remettre en vente aujourd'hui":"Put it all back on sale today",
   "Mets au moins un panier.":"Add at least one bag.",
-  "Quelle date ce soir ?":"Which date tonight?",
+  "Quelle date aujourd'hui ?":"Which date today?",
   "La date change à chaque fois : regarde ce qui est écrit sur le produit.":"The date changes every time: check what's printed on the product.",
   "Date du produit":"Product date",
   "Se garde combien de jours ?":"How many days does it keep?",
@@ -1233,10 +1233,10 @@ const EN = {
   "Pour la viande et la charcuterie, indique la date limite, ou « à manger le jour même ».":"For meat and cold cuts, enter the use-by date, or “eat the same day”.",
   "Panier du frigo":"Fridge bag",
   "Date du produit (obligatoire)":"Product date (required)",
-  "Colis du soir, 1 kg de viande":"Evening pack, 1 kg of meat",
+  "Colis du jour, 1 kg de viande":"Pack of the day, 1 kg of meat",
   "Selon la vitrine du jour.":"Depends on today's counter.",
   "4 saucisses et 2 côtelettes":"4 sausages and 2 chops",
-  "À cuire ce soir.":"Cook tonight.",
+  "À cuire aujourd'hui.":"Cook today.",
   "Yaourts, fromage, jambon à date courte.":"Yoghurts, cheese, ham close to date.",
   "Panier de placard":"Pantry bag",
   "Conserves, pâtes, biscuits.":"Tins, pasta, biscuits.",
@@ -1339,7 +1339,7 @@ const EN = {
   "Ventes du jour":"Today's sales",
   "Horaires à compléter":"Hours to fill in",
   "Ajouter du même commerce":"Add from the same shop",
-  "Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.":"This bag joins tonight's booking: one payment and the same QR code.",
+  "Ce panier rejoint ta réservation du jour : un seul paiement et le même QR code.":"This bag joins today's booking: one payment and the same QR code.",
   "Virement unique le":"Single transfer on",
   "Commission Hopdurab":"Hopdurab commission",
   "Fidélité, messages à tes clients, équipe, conseils : en option, sur le site.":"Loyalty card, messages to your customers, team, advice: optional, on the website.",
@@ -1387,7 +1387,7 @@ const EN = {
   "Bonjour":"Good morning",
   "Bon après-midi":"Good afternoon",
   "Bonsoir":"Good evening",
-  "Repère déjà ton panier de ce soir":"Spot tonight's bag early",
+  "Repère déjà ton panier du jour":"Spot today's bag early",
   "Les premiers paniers arrivent":"The first bags are coming in",
   "C'est l'heure de sauver des paniers":"It's time to save some bags",
   "Les dernières bonnes affaires du jour":"The last good deals of the day",
@@ -1487,7 +1487,7 @@ const EN = {
   "Régime alimentaire":"Diet",
 "Rayon de recherche":"Search radius",
 "Toutes distances":"Any distance",
-"Aucune offre près de toi ce soir.":"No offers near you tonight.",
+"Aucune offre près de toi aujourd'hui.":"No offers near you today.",
 "Voir plus loin":"Look further away",
   "Tous régimes":"All diets",
   "Végétarien":"Vegetarian",
@@ -1565,7 +1565,7 @@ const EN = {
   "Connexion":"Sign in",
   "Guide de démarrage":"Welcome guide",
   "Les invendus près de toi":"Unsold food near you",
-  "Chaque soir, les commerces de ton quartier publient ce qu'il leur reste, à prix réduit.":"Every evening, shops in your neighbourhood post what they have left, at a reduced price.",
+  "Chaque jour, les commerces de ton quartier publient ce qu'il leur reste, à prix réduit.":"Every day, shops in your neighbourhood post what they have left, at a reduced price.",
   "Réserve et paie en ligne":"Book and pay online",
   "Le montant est seulement bloqué. Il n'est prélevé qu'au moment du retrait.":"The amount is only held. You are charged when you pick up.",
   "Montre ton QR code":"Show your QR code",
@@ -1616,7 +1616,7 @@ const EN = {
   "Épuisé":"Sold out",
   "1 restant":"1 left",
   "Tout voir":"See all",
-  "Ce soir près de toi":"Tonight near you",
+  "Aujourd'hui près de toi":"Today near you",
   "Toutes les offres":"All offers",
   "Essaie un autre mot, ou regarde toutes les offres.":"Try another word, or browse all offers.",
   "Effacer la recherche":"Clear search",
@@ -1628,7 +1628,7 @@ const EN = {
   "Voir tous les régimes":"See all diets",
   "Pas d'offre ici pour le moment.":"No offers here right now.",
   "Aucune offre en ce moment.":"No offers right now.",
-  "Les commerces publient surtout en fin de journée.":"Shops mostly post at the end of the day.",
+  "Repasse un peu plus tard.":"Check back a little later.",
   "Actualiser":"Refresh",
   "À retirer":"To pick up",
   "Récupéré":"Picked up",
@@ -1779,7 +1779,7 @@ const EN = {
 "commerce":"shop",
 "commerces":"shops",
 "Rien à retirer":"Nothing to pick up",
-"Les paniers du soir sont dans les offres.":"Tonight's baskets are in the offers.",
+"Les paniers du jour sont dans les offres.":"Today's bags are in the offers.",
 "Voir mon code":"See my code",
 "À retirer avant":"Pick up before",
 "Prochain retrait":"Next pickup",
@@ -1789,10 +1789,10 @@ const EN = {
 "Page d'accueil":"Home page",
 "Accueil classique":"Classic home",
 "Accueil amélioré":"Enhanced home",
-"Toutes les offres du soir, à parcourir et à trier.":"All of tonight's offers, to browse and sort.",
+"Toutes les offres du jour, à parcourir et à trier.":"All of today's offers, to browse and sort.",
 "Les paniers de tes commerces, en grandes photos.":"Baskets from your shops, in large photos.",
 "Trouve un panier":"Find a basket",
-"Chaque soir, les commerces d'à côté vendent leurs invendus moins cher.":"Every evening, nearby shops sell their unsold food for less.",
+"Chaque jour, les commerces d'à côté vendent leurs invendus moins cher.":"Every day, nearby shops sell their unsold food for less.",
 "Réserve-le":"Book it",
 "Le montant est bloqué. Il est débité seulement au retrait.":"The amount is held. It is only charged at pickup.",
 "Montre ton code":"Show your code",
@@ -1889,7 +1889,7 @@ const EN = {
   "Retirer une unité":"Remove one",
   "Ajouter une unité":"Add one",
   "Aucune offre en cours. Les offres se ferment toutes seules à la fin du créneau de retrait.":"No live offers. Offers close on their own at the end of the pickup window.",
-  "Remettre ce soir":"Sell again tonight",
+  "Remettre aujourd'hui":"Sell again today",
   "Tes offres terminées apparaîtront ici : tu pourras les remettre en vente en un clic.":"Your ended offers will appear here: you can sell them again in one tap.",
   "Signalé à la modération":"Reported to moderators",
   "Signaler cet avis":"Report this review",
@@ -2019,7 +2019,7 @@ const EN = {
   "8 caractères minimum":"At least 8 characters",
   "Afficher":"Show",
   "Les invendus de ton quartier, à prix réduit.":"Your neighbourhood's unsold food, at a reduced price.",
-  "Vends tes invendus du soir et réduis le gaspillage.":"Sell your evening leftovers and cut waste.",
+  "Vends tes invendus et réduis le gaspillage.":"Sell your unsold food and cut waste.",
   "Accès réservé à l'équipe Hopdurab.":"Hopdurab team only.",
   "Bienvenue sur Hopdurab":"Welcome to Hopdurab",
   "Espace commerçant":"Shop area",
@@ -2218,7 +2218,7 @@ const EN = {
   "Le commerce ou Hopdurab examine ta demande.":"The shop or Hopdurab will review your request.",
   "Envoyer la demande":"Send request",
   "Image impossible à créer sans connexion. Réessaie avec internet.":"The image can't be created offline. Try again with internet.",
-  "Nos invendus du soir":"Tonight's unsold food",
+  "Nos invendus du jour":"Today's unsold food",
   "à petit prix":"at a small price",
   "Scanne, réserve, viens chercher ton panier":"Scan, book, come and get your bag",
   "J'ai sauvé":"I saved",
@@ -2319,7 +2319,7 @@ const EN = {
   "Mon impact":"My impact",
   "Partager l'image":"Share the image",
   "Image créée sur ton téléphone.":"Image created on your phone.",
-  "Rejoins-moi sur Hopdurab pour vendre tes invendus du soir.":"Join me on Hopdurab to sell your evening leftovers.",
+  "Rejoins-moi sur Hopdurab pour vendre tes invendus.":"Join me on Hopdurab to sell your unsold food.",
   "Rejoins-moi sur Hopdurab : les invendus du quartier à prix cassés.":"Join me on Hopdurab: local unsold food at low prices.",
   "Mon code":"My code",
   "Entre un code de parrainage.":"Enter a referral code.",
@@ -2342,7 +2342,7 @@ const EN = {
   "Ce panier est noté « Vegan » mais contient un produit animal.":"This bag is labelled “Vegan” but contains an animal product.",
   "Choisis au moins un jour de publication.":"Choose at least one posting day.",
   "L'heure de publication doit être avant la fin du retrait.":"The posting time must be before the pickup ends.",
-  "Panier programmé, et publié pour ce soir.":"Bag scheduled, and posted for tonight.",
+  "Panier programmé, et publié pour aujourd'hui.":"Bag scheduled, and posted for today.",
   "Panier programmé.":"Bag scheduled.",
   "Mes allergies":"My allergies",
   "L'app te prévient si un panier en contient. Ces infos restent sur ton téléphone.":"The app warns you if a bag contains any. This information stays on your phone.",
@@ -2364,7 +2364,7 @@ const EN = {
 const ENR = [
   [/^(.+), ([^,]+), (\S*€\S*)$/, m => `${tr(m[1])}, ${m[2]}, ${m[3]}`],
   [/^\d+ [^,]+, \d+ en attente.*$/, m => m[0].replace('non récupérés', 'not picked up').replace('récupérés', 'picked up').replace('en attente', 'waiting').replace('annulés', 'cancelled')],
-  [/^(\d+) offres? près de toi ce soir$/, m => `${m[1]} offer${m[1] === '1' ? '' : 's'} near you tonight`],
+  [/^(\d+) offres? près de toi aujourd'hui$/, m => `${m[1]} offer${m[1] === '1' ? '' : 's'} near you today`],
   [/^Retrait dans (.+)$/, m => `Pickup in ${m[1]}`],
   [/^Plus que (.+)$/, m => `${m[1]} left`],
   [/^(\d+) restants$/, m => `${m[1]} left`],
@@ -2401,7 +2401,7 @@ const ENR = [
   [/^(Récupérés|En attente|Non récupérés|Annulés) : (\d+)$/, m => `${EN[m[1]]}: ${m[2]}`],
   [/^Messages : (\d+)$/, m => `Messages: ${m[1]}`],
   [/^(\d+) offres? en ce moment, dès (\S+)$/, m => `${m[1]} offer${m[1] === '1' ? '' : 's'} now, from ${m[2]}`],
-  [/^(\d+) offres? ce soir$/, m => `${m[1]} offer${m[1] === '1' ? '' : 's'} tonight`],
+  [/^(\d+) offres? aujourd'hui$/, m => `${m[1]} offer${m[1] === '1' ? '' : 's'} today`],
   [/^(\S+) bloqués$/, m => `${m[1]} held`],
   [/^avec (.+)\. Ils seront prélevés quand le commerçant scannera ton QR code\. Annulation gratuite jusqu'à (.+)\.$/, m => `with ${tr(m[1])}. You will be charged when the shop scans your QR code. Free cancellation until ${m[2]}.`],
   [/^, pas prélevé\. Il n'est prélevé que lorsque le commerçant scanne ton QR code\. Annulation gratuite jusqu'à (.+)\. Si tu ne viens pas, le panier est dû\.$/, m => `, not charged. You are only charged when the shop scans your QR code. Free cancellation until ${m[1]}. If you don't come, you still pay for the bag.`],
@@ -2476,9 +2476,9 @@ const ENR = [
   [/^Aujourd'hui : ((?!.*paniers?\b).+)$/, m => `Today: ${m[1]}`],
   [/^Vacances du (.+) au (.+)$/, m => `Holidays from ${m[1]} to ${m[2]}`],
   [/^(\d+) réservations restent à remettre ou à annuler\.$/, m => `${m[1]} bookings still to hand over or cancel.`],
-  [/^(\d+) retraits ce soir$/, m => `${m[1]} pickups tonight`],
+  [/^(\d+) retraits aujourd'hui$/, m => `${m[1]} pickups today`],
   [/^Avant (.+)$/, m => `Before ${m[1]}`],
-  [/^(\d+) commerces ce soir$/, m => `${m[1]} shops tonight`],
+  [/^(\d+) commerces aujourd'hui$/, m => `${m[1]} shops today`],
   [/^Pars vers (.+) pour arriver dès l'ouverture du premier retrait\.$/, m => `Leave around ${m[1]} to arrive right when the first pickup opens.`],
   [/^Arrivée vers (.+)$/, m => `Arrive around ${m[1]}`],
   [/^Vacances enregistrées jusqu'au (.+)\.$/, m => `Holidays saved until ${m[1]}.`],
@@ -2955,7 +2955,7 @@ function cardHtml(o, b, i, big) {
 function renderClient(anim) {
   const list = visibleOffers();
   const live = S.offers.filter(o => onSale(o) && o.qty > 0 && nearMe(o)).length;
-  if (ui.tab === 'client') $('#hsub').textContent = !list.length && (ui.q.trim() || ui.qf.length || ui.diet || ui.cat !== 'all') ? 'Aucune offre trouvée' : live + ' offre' + (live > 1 ? 's' : '') + ' près de toi ce soir';
+  if (ui.tab === 'client') $('#hsub').textContent = !list.length && (ui.q.trim() || ui.qf.length || ui.diet || ui.cat !== 'all') ? 'Aucune offre trouvée' : live + ' offre' + (live > 1 ? 's' : '') + ' près de toi aujourd\'hui';
   $('#shopbarWrap').innerHTML = ui.shopF ? `<div class="shopbar"><span>${esc(shopOf(ui.shopF).name)}</span><button class="btn sec sm" data-shopf="">Tout voir</button></div>` : '';
   const box = $('#offers'), big = ui.view === 'big';
   box.classList.toggle('anim', !!anim && !reduced);
@@ -2964,10 +2964,10 @@ function renderClient(anim) {
   box.innerHTML = list.length ? list.map(({o, b}, i) => cardHtml(o, b, i, big)).join('')
     : ui.q.trim() ? emptyBox('search', `Rien ne correspond à « ${esc(ui.q.trim())} ».<br>Essaie un autre mot, ou regarde toutes les offres.`, '<button class="btn sm" data-clearq>Effacer la recherche</button>')
     : ui.qf.length ? emptyBox('search', 'Aucune offre avec ces filtres pour le moment.', '<button class="btn sm" data-x="qf" data-v="">Enlever les filtres</button>')
-    : S.me && radius() && !ui.shopF && !S.offers.some(o => onSale(o) && nearMe(o)) && S.offers.some(onSale) ? emptyBox('bag', 'Aucune offre près de toi ce soir.', '<button class="btn sm" data-x="far">Voir plus loin</button>')
+    : S.me && radius() && !ui.shopF && !S.offers.some(o => onSale(o) && nearMe(o)) && S.offers.some(onSale) ? emptyBox('bag', 'Aucune offre près de toi aujourd\'hui.', '<button class="btn sm" data-x="far">Voir plus loin</button>')
     : ui.diet ? emptyBox('bag', 'Aucune offre « ' + TAGS[ui.diet].toLowerCase() + ' » pour le moment.', '<button class="btn sm" data-diet="">Voir tous les régimes</button>')
     : ui.cat !== 'all' || ui.shopF ? emptyBox('bag', 'Pas d\'offre ici pour le moment.', '<button class="btn sm" data-cat="all">Voir toutes les offres</button>')
-    : emptyBox('bag', 'Aucune offre en ce moment.<br>Les commerces publient surtout en fin de journée.', '<button class="btn sm" data-refresh>Actualiser</button>');
+    : emptyBox('bag', 'Aucune offre en ce moment.<br>Repasse un peu plus tard.', '<button class="btn sm" data-refresh>Actualiser</button>');
   if (ui.view === 'map' || (map && WIDE.matches)) drawMarkers();
 }
 
@@ -3052,7 +3052,7 @@ function renderRes() {
 
   /* Ticket façon Wallet, avec le QR code directement dessus */
   const stops = myStops();
-  $('#myres').innerHTML = (stops.length > 1 ? `<div class="tour"><div><b>${stops.length} commerces ce soir</b><span>Un seul trajet, dans l'ordre le plus rapide</span></div>${goBtn('sm', 'Ma tournée')}</div>` : '') + (cur.length ? cur.map(r => {
+  $('#myres').innerHTML = (stops.length > 1 ? `<div class="tour"><div><b>${stops.length} commerces aujourd\'hui</b><span>Un seul trajet, dans l'ordre le plus rapide</span></div>${goBtn('sm', 'Ma tournée')}</div>` : '') + (cur.length ? cur.map(r => {
     const o = S.offers.find(x => x.id === r.offerId), s = shopOf(r.shopId);
     const cc = canCancel(r), G = pendOf(r);
     return `<div class="ticket" style="--c:${CATS[s.cat] ? CATS[s.cat].c : '#c9864f'}">
@@ -3209,7 +3209,7 @@ function renderPro() {
     .slice(0, 8);
   $('#past').innerHTML = past.length ? past.map(o => `<div class="it mine">
       <div><div class="title">${esc(o.title)}</div><div class="meta">${eur(o.price)} · ${o.qty0 || o.qty} pièce${(o.qty0 || o.qty) > 1 ? 's' : ''} · ${hm(o.from)}–${hm(o.to)}</div></div>
-      <button class="btn sm" data-again="${esc(o.id)}">Remettre ce soir</button></div>`).join('')
+      <button class="btn sm" data-again="${esc(o.id)}">Remettre aujourd\'hui</button></div>`).join('')
     : '<div class="it meta">Tes offres terminées apparaîtront ici : tu pourras les remettre en vente en un clic.</div>';
 
   const rt = rating(S.merchant);
@@ -3477,7 +3477,7 @@ function drawSheet() {
         <div class="it kv"><span>Prix normal</span><s class="meta">${eur(L.reduce((t, x) => t + x.o.old * x.n, 0))}</s></div>
         <div class="it kv" style="font-weight:700;font-size:17px"><span style="color:var(--ink)">Total</span><span>${eur(total)}</span></div>
       </div>
-      ${plusOne(o, L)}${J ? `<div class="note">${ICON.info}<span>Ce panier rejoint ta réservation de ce soir : un seul paiement et le même QR code.</span></div>` : ''}
+      ${plusOne(o, L)}${J ? `<div class="note">${ICON.info}<span>Ce panier rejoint ta réservation du jour : un seul paiement et le même QR code.</span></div>` : ''}
       <label>Moyen de paiement</label>
       <div class="group methods" role="radiogroup">${Object.entries(METHODS).map(([k, m]) => `<label class="it" style="margin:0;color:var(--ink);font-size:16px">${m.logo}${m.l}<input type="radio" name="pm" data-method="${k}" ${ui.method === k ? 'checked' : ''}></label>`).join('')}</div>
       <div class="note">${ICON.lock}<span>Le montant est <b style="color:var(--ink)">bloqué</b>, pas prélevé. Il n'est prélevé que lorsque le commerçant scanne ton QR code. Annulation gratuite jusqu'à ${hm(W.from)}. Si tu ne viens pas, le panier est dû.</span></div>
@@ -3623,7 +3623,7 @@ function validateCode(raw) {
 
 async function share(o) {
   const s = shopOf(o.shopId);
-  const text = `${o.title} à ${eur(o.price)} au lieu de ${eur(o.old)} chez ${s.name}, retrait ce soir ${hm(o.from)}–${hm(o.to)}. Sur Hopdurab : ${APP_URL}`;
+  const text = `${o.title} à ${eur(o.price)} au lieu de ${eur(o.old)} chez ${s.name}, retrait aujourd\'hui ${hm(o.from)}–${hm(o.to)}. Sur Hopdurab : ${APP_URL}`;
   try { if (navigator.share) { await navigator.share({title:'Hopdurab', text}); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Message copié : colle-le dans une conversation.'); }
@@ -3979,7 +3979,7 @@ $('#pub').addEventListener('submit', e => {
   setPhoto(null);
   ui.draft = {}; pubLabel();
   ui.pt = 'offres'; $('#pubBox').open = false; render(); buzz();
-  toast(!sch ? 'Offre publiée : les clients la voient.' : now.length ? 'Panier programmé, et publié pour ce soir.' : 'Panier programmé.');
+  toast(!sch ? 'Offre publiée : les clients la voient.' : now.length ? 'Panier programmé, et publié pour aujourd\'hui.' : 'Panier programmé.');
 });
 
 /* ---------- Sauvegarde ---------- */
@@ -4051,7 +4051,7 @@ function drawAuth() {
   A.err = '';
   let h = '';
   if (A.step === 'home') {
-    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus du soir et réduis le gaspillage.', admin:'Accès réservé à l\'équipe Hopdurab.'}[A.mode];
+    const sub = {client:'Les invendus de ton quartier, à prix réduit.', merchant:'Vends tes invendus et réduis le gaspillage.', admin:'Accès réservé à l\'équipe Hopdurab.'}[A.mode];
     const t = {client:'Bienvenue sur Hopdurab', merchant:'Espace commerçant', admin:'Administration'}[A.mode];
     h = `<div class="wel"><div class="wels" aria-hidden="true">${[['boul', '7%', '24%'], ['pizza', '70%', '17%'], ['fruit', '5%', '58%'], ['patis', '73%', '55%']].map(x => `<span class="fd" style="left:${x[1]};top:${x[2]}"><svg viewBox="0 0 80 80">${ART[x[0]]}</svg></span>`).join('')}${CAROTTE.svg(A.mode === 'client' ? 'joie' : 'pro')}</div>
       <div class="welt"><h1>${t}</h1>
@@ -4731,7 +4731,7 @@ const posterFor = s => async () => {
   const q = window.qrcode(0, 'M'); q.addData(APP_URL + '?shop=' + encodeURIComponent(s.id)); q.make();
   g.drawImage(L, 490, 70, 260, 260);
   g.fillStyle = '#163c31';
-  fitText(g, T('Nos invendus du soir'), 620, 450, 104, 1120);
+  fitText(g, T('Nos invendus du jour'), 620, 450, 104, 1120);
   fitText(g, T('à petit prix'), 620, 565, 104, 1120);
   fitText(g, s.name, 620, 670, 56, 1080, 700);
   const n = q.getModuleCount(), box = 640, x0 = 300, y0 = 740, m = Math.floor((box - 80) / n), off = Math.floor((box - m * n) / 2);
@@ -4853,7 +4853,7 @@ const TPL = {
   pizza:[['Pizza entière du jour', 'À réchauffer 5 min au four.', 11, 5.5], ['4 parts de pizza', 'Assortiment selon le reste du jour.', 12, 6]],
   trait:[['2 plats du jour', 'Faits maison, à réchauffer.', 16, 8], ['Assortiment de salades', 'Préparées ce matin.', 9, 4.5]],
   fruit:[['Panier fruits et légumes 3 kg', 'Un peu abîmés mais très bons.', 9, 4.5], ['2 kg de fruits bien mûrs', 'Parfaits en compote ou en smoothie.', 6, 3]],
-  bouch:[['Colis du soir, 1 kg de viande', 'Selon la vitrine du jour.', 18, 9], ['4 saucisses et 2 côtelettes', 'À cuire ce soir.', 12, 6]],
+  bouch:[['Colis du jour, 1 kg de viande', 'Selon la vitrine du jour.', 18, 9], ['4 saucisses et 2 côtelettes', 'À cuire aujourd\'hui.', 12, 6]],
   epic:[['Panier du frigo', 'Yaourts, fromage, jambon à date courte.', 12, 5], ['Panier de placard', 'Conserves, pâtes, biscuits.', 14, 6]],
   fleur:[['Bouquet du jour', 'Fleurs de saison.', 18, 8], ['Botte de fleurs', 'Selon ce qu\'il reste.', 10, 4]],
   autre:[['Panier surprise du jour', 'Selon ce qu\'il reste.', 12, 5]]
@@ -4918,7 +4918,7 @@ function renderProExtra(shop) {
     <button class="it lnk rowbtn" data-x="step" data-v="${steps[nx][0]}"><span class="gn">${nx + 1}</span><span style="flex:1;text-align:start">${steps[nx][1]}</span>${ICON.chev}</button></div>`;
   const lb = lastBatch();
   const yd = new Date(); yd.setDate(yd.getDate() - 1); const yk = yd.getFullYear() + '-' + String(yd.getMonth() + 1).padStart(2, '0') + '-' + String(yd.getDate()).padStart(2, '0'), late = lb.length && !cloneTonight(lb[0]);
-  $('#redo').innerHTML = lb.length && !late && !isClosed(shop) ? `<div class="group redo"><div class="it"><h3>${lb[0].date === yk ? 'Comme hier ?' : 'Comme la dernière fois ?'}</h3>${lb.map(o => `<div class="kv"><div><div class="title">${esc(o.title)}</div><div class="meta">${eur(o.price)}</div></div><div class="step"><button type="button" data-x="redoq" data-v="${esc(o.id)}:-1" aria-label="Moins">−</button><b>${redoN(o)}</b><button type="button" data-x="redoq" data-v="${esc(o.id)}:1" aria-label="Plus">+</button></div></div>`).join('')}<button class="btn full" data-x="redo">Tout remettre en vente ce soir</button></div></div>` : '';
+  $('#redo').innerHTML = lb.length && !late && !isClosed(shop) ? `<div class="group redo"><div class="it"><h3>${lb[0].date === yk ? 'Comme hier ?' : 'Comme la dernière fois ?'}</h3>${lb.map(o => `<div class="kv"><div><div class="title">${esc(o.title)}</div><div class="meta">${eur(o.price)}</div></div><div class="step"><button type="button" data-x="redoq" data-v="${esc(o.id)}:-1" aria-label="Moins">−</button><b>${redoN(o)}</b><button type="button" data-x="redoq" data-v="${esc(o.id)}:1" aria-label="Plus">+</button></div></div>`).join('')}<button class="btn full" data-x="redo">Tout remettre en vente aujourd\'hui</button></div></div>` : '';
   const sc = (S.scheds || []).filter(c => c.shopId === shop.id);
   $('#scheds').innerHTML = sc.length ? `<h2>Paniers programmés</h2><div class="group">${sc.map(c => `<div class="it mine"><div><div class="title">${esc(c.tpl.title)}</div><div class="meta">${c.days.length === 7 ? 'Tous les jours' : DAYO.filter(d => c.days.includes(d)).map(d => `<span>${DAYS[d]}</span>`).join(' ')} · <span>publié à ${hm(c.at)}</span> · <span>${eur(c.tpl.price)}</span></div>
       <button class="lnk small" style="color:var(--red)" data-x="schdel" data-v="${esc(c.id)}">Supprimer</button></div><button class="btn sec sm" data-x="schon" data-v="${esc(c.id)}">${c.on ? 'Pause' : 'Reprendre'}</button></div>`).join('')}</div>
@@ -4999,7 +4999,7 @@ function extra(a, v, el) {
   if (a === 'goal') { u.goal = Math.max(1, Math.min(30, (u.goal || 4) + +v)); save(); renderGoal(); return; }
   if (a === 'impact') { if (!myImpact().n) { toast('Sauve d\'abord ton premier panier.'); return; } return void openImg('Mon impact', 'mon-impact-hopdurab.png', 'Partager l\'image', 'Image créée sur ton téléphone.', impactImg); }
   if (a === 'imgshare') { const g = ui.img; if (g && g.blob) giveFile(g.blob, g.name, true); return; }
-  if (a === 'refshare') return void shareText(T(u.role === 'merchant' ? 'Rejoins-moi sur Hopdurab pour vendre tes invendus du soir.' : 'Rejoins-moi sur Hopdurab : les invendus du quartier à prix cassés.') + ` ${T('Mon code')} : ${refCode(u)}. ${APP_URL}`);
+  if (a === 'refshare') return void shareText(T(u.role === 'merchant' ? 'Rejoins-moi sur Hopdurab pour vendre tes invendus.' : 'Rejoins-moi sur Hopdurab : les invendus du quartier à prix cassés.') + ` ${T('Mon code')} : ${refCode(u)}. ${APP_URL}`);
   if (a === 'refok' && NET.on) {
     const c = $('#refIn').value.trim().toUpperCase(); if (!c) { $('#refErr').textContent = 'Entre un code de parrainage.'; return; }
     NET.act({o:'ref', code:c}).then(() => { if (document.activeElement) document.activeElement.blur(); render(); buzz(); toast(u.role === 'merchant' ? 'Parrainage validé : 1 mois de Boost offert.' : 'Parrainage validé, merci !'); }, e => { const x = $('#refErr'); if (x) x.textContent = e.message; });
@@ -5257,7 +5257,7 @@ function cartLines(o) {
 const cartWin = L => L.map(x => x.o).reduce((w, o) => overlap(w, o), {from:'00:00', to:'23:59'});
 const cartOk1 = w => toMin(w.to) > Math.max(toMin(w.from), nowMin());
 const cartOk = w => toMin(w.to) - Math.max(toMin(w.from), nowMin()) >= 15;
-/* Déjà une réservation ce soir dans ce commerce, à la même heure : le panier la rejoint, avec un seul paiement et un seul code. Même règle que la base. */
+/* Déjà une réservation aujourd\'hui dans ce commerce, à la même heure : le panier la rejoint, avec un seul paiement et un seul code. Même règle que la base. */
 const joinable = L => L.length ? S.res.filter(r => r.userId === S.session && r.shopId === L[0].o.shopId && r.date === today() && r.status === 'pending' && r.pay && r.pay.status === 'authorized' && toMin(r.to) > nowMin()
   && L.every(x => toMin(x.o.from) <= toMin(r.from) && toMin(x.o.to) >= toMin(r.to))).sort((a, b) => a.created - b.created)[0] : null;
 function cartMore(o) {
@@ -5373,7 +5373,7 @@ function renderGo() {
   b.hidden = !st.length; if (!st.length) { b.innerHTML = ''; delete b.dataset.cd; return; }
   const r = st[0].res[0], c = countOf(r);
   b.dataset.cd = r.id; b.dataset.k = c.k;
-  b.innerHTML = `${dropSvg(c.p)}<div><b>${st.length > 1 ? `${st.length} retraits ce soir` : esc(st[0].shop.name)}</b><span class="cd1"><span>${c.l}</span> <b data-nt role="timer">${c.t}</b></span></div><button class="gqr" data-qr="${esc(r.id)}" aria-label="Afficher mon QR code">${QRI}</button>${goBtn('sm')}`;
+  b.innerHTML = `${dropSvg(c.p)}<div><b>${st.length > 1 ? `${st.length} retraits aujourd\'hui` : esc(st[0].shop.name)}</b><span class="cd1"><span>${c.l}</span> <b data-nt role="timer">${c.t}</b></span></div><button class="gqr" data-qr="${esc(r.id)}" aria-label="Afficher mon QR code">${QRI}</button>${goBtn('sm')}`;
 }
 
 /* ---------- Filtres rapides ---------- */
@@ -5457,7 +5457,7 @@ Object.assign(SHEETS, {
   },
   ask(B) {
     const A = ui.ask; if (!A) return closeSheet();
-    B.innerHTML = `${head('Quelle date ce soir ?')}<p class="meta" style="margin:0 4px 12px">La date change à chaque fois : regarde ce qui est écrit sur le produit.</p>${A.l.map((x, n) => `<div class="group"><div class="it"><b>${esc(x.o.title)}</b><div id="ask-${n}" style="margin-top:10px"></div><p class="err" id="ask-e${n}"></p></div></div>`).join('')}<div class="cta"><button class="btn full" data-x="askok">Remettre en vente</button></div>`;
+    B.innerHTML = `${head('Quelle date aujourd\'hui ?')}<p class="meta" style="margin:0 4px 12px">La date change à chaque fois : regarde ce qui est écrit sur le produit.</p>${A.l.map((x, n) => `<div class="group"><div class="it"><b>${esc(x.o.title)}</b><div id="ask-${n}" style="margin-top:10px"></div><p class="err" id="ask-e${n}"></p></div></div>`).join('')}<div class="cta"><button class="btn full" data-x="askok">Remettre en vente</button></div>`;
     A.l.forEach((x, n) => drawFr(String(n)));
   },
   pubok(B) {

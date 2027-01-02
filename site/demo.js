@@ -62,7 +62,7 @@ function demoData() {
 /* Ce que la base calcule elle-même : points de fidélité et paniers de la semaine proposés */
 function demoSum(D) {
   const td = new Date(), kd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, t0 = kd(td), ok = r => ['pending', 'done', 'noshow'].includes(r.status) && r.kind !== 'cmd';
-  /* « Ça revient souvent » : au moins 3 soirs sur 5 semaines. Les commerces inventés sans passé ont leur liste toute prête. */
+  /* « Ça revient souvent » : au moins 3 jours sur 5 semaines. Les commerces inventés sans passé ont leur liste toute prête. */
   D.shops.forEach(s => { const m = new Map(); D.offers.filter(o => o.shopId === s.id && o.kind !== 'cmd' && o.date < t0 && (new Date(t0 + 'T12:00') - new Date(o.date + 'T12:00')) / 864e5 <= 36).forEach(o => { const k = o.title.trim().toLowerCase(); m.set(k, [...m.get(k) || [], o]); });
     s.often = [...m.values()].filter(g => new Set(g.map(o => o.date)).size >= 3).map(g => { const c = {}; g.forEach(o => { const w = new Date(o.date + 'T12:00').getDay(); c[w] = (c[w] || 0) + 1; }); const w = Object.entries(c).sort((a, b) => b[1] - a[1])[0], o = g.at(-1); return {title:o.title, cat:o.cat, price:o.price0 || o.price, img:o.img, photo:o.photo, ...(w[1] * 2 > g.length ? {dow:+w[0]} : {})}; }).concat((s.often0 || []).map(([title, price, dow, img]) => ({title, cat:s.cat, price, dow, img}))).slice(0, 6).map(x => ({...x, key:SUIVI.key(s.id, x.title)})); });
   D.shops.forEach(s => {

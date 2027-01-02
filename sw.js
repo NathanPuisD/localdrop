@@ -1,5 +1,5 @@
 /* Hopdurab hors ligne : la page vient d'internet si possible, sinon de la copie gardée sur le téléphone. */
-const CACHE = 'voisidrop-0.9.11';
+const CACHE = 'voisidrop-0.9.12';
 const PAGE = './index.html';
 const LOCAL = ['ouverture.js', 'carotte.js', 'suivi.js', 'suivi.css', 'aide.js', 'aide.css', 'profil.js', 'profil.css', 'accueil.js', 'accueil.css', 'fidele.js', 'fidele.css', 'glisse.js', 'img/produits.webp', 'img/graines.svg', 'img/logo-fonce.webp', 'img/logo-clair.webp', 'img/panier-fonce.webp', 'img/panier-clair.webp', 'carotte.css', 'jardin.js', 'jardin.css', 'entree.js', 'entree.css', 'facture.js', 'fonts/baloo2-latin.woff2', 'fonts/baloo2-latin-ext.woff2', 'api.js', 'config.js', 'admin.html', 'admin.js', 'confidentialite.html', 'conditions.html', 'mentions.html', 'site/', 'site/lang.js', 'site/art.js', 'site/demo.js', 'site/site.js', 'site/pro.js', 'site/plus.js', 'site/suite.js', 'site/compte.js', 'site/atout.js', 'site/commerce.js', 'site/abonnes.js', 'site/commerce.css', 'site/compte.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   ...['es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `lang/${l}.js`), ...['en', 'es', 'it', 'de', 'pt', 'nl', 'pl', 'tr', 'ar'].map(l => `site/lang/${l}.js`)];
@@ -55,7 +55,7 @@ self.addEventListener('fetch', e => {
   }
 });
 
-/* Notification reçue, même app fermée. k : « Oui, publie » d'un commerçant, sans ouvrir l'app (Android et ordinateur ; ailleurs, toucher la notification ouvre « Ce soir »). */
+/* Notification reçue, même app fermée. k : « Oui, publie » d'un commerçant, sans ouvrir l'app (Android et ordinateur ; ailleurs, toucher la notification ouvre « Aujourd\'hui »). */
 let CFG = {}; try { self.window = self; importScripts('config.js'); CFG = self.VD_CONFIG || {}; } catch (x) {}
 async function propose(k, oui) {
   let n = -1; try { const r = await fetch(`${CFG.url}/rest/v1/rpc/vd_prop_say`, {method:'POST', headers:{apikey:CFG.key, 'Content-Type':'application/json'}, body:JSON.stringify({cle:k, oui})}); if (r.ok) n = await r.json(); } catch (x) {}
@@ -63,7 +63,7 @@ async function propose(k, oui) {
 }
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (x) {}
-  e.waitUntil(self.registration.showNotification('Hopdurab', {body: (d.b || '').replace(/VoisiDrop|Yadurab/g, 'Hopdurab') || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site', k: d.k || '', pro: /^Il te reste quelque chose/.test(d.b || '') ? 1 : 0}, ...(d.k ? {actions: [{action:'oui', title:'Oui, publie'}, {action:'non', title:'Pas ce soir'}]} : {})}));
+  e.waitUntil(self.registration.showNotification('Hopdurab', {body: (d.b || '').replace(/VoisiDrop|Yadurab/g, 'Hopdurab') || 'Tu as un nouveau message.', icon: 'icons/icon-192.png', tag: 'vd' + (d.id || ''), data: {site: d.p === 'site', k: d.k || '', pro: /^Il te reste quelque chose/.test(d.b || '') ? 1 : 0}, ...(d.k ? {actions: [{action:'oui', title:'Oui, publie'}, {action:'non', title:'Pas aujourd\'hui'}]} : {})}));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const nd = e.notification.data || {}; if (nd.k && (e.action === 'oui' || e.action === 'non')) { e.waitUntil(propose(nd.k, e.action === 'oui')); return; }

@@ -54,7 +54,7 @@ const page = ({path, title, desc, body, data, up, noindex}) => { const f = join(
 ${(data || []).map(ld).join('\n')}
 </head>
 <body>
-<header><a class="brand" href="${up}site/">${MARK0.split('@/').join(up)}</a><a class="b s" href="${up}site/#/offres">Offres du soir</a></header>
+<header><a class="brand" href="${up}site/">${MARK0.split('@/').join(up)}</a><a class="b s" href="${up}site/#/offres">Offres du jour</a></header>
 <main>
 ${body}
 </main>
@@ -73,12 +73,12 @@ const card = (s, up) => `<li><a href="${up}${s.path}/">${art(s.cat)}<span><b>${e
 
 for (const s of shops) {
   const n = note(s.rv), up = '../../', near = shops.filter(x => x.cs === s.cs && x !== s).slice(0, 6), kind = CATS[s.cat].l;
-  page({path:s.path, up, title:`${s.name}, invendus à prix réduit à ${s.city} | Hopdurab`, desc:`Les invendus du soir de ${s.name}, ${kind.toLowerCase()} à ${s.city}, à prix réduit. Adresse, horaires, avis et paniers à réserver.`,
+  page({path:s.path, up, title:`${s.name}, invendus à prix réduit à ${s.city} | Hopdurab`, desc:`Les invendus du jour de ${s.name}, ${kind.toLowerCase()} à ${s.city}, à prix réduit. Adresse, horaires, avis et paniers à réserver.`,
     data:[{'@context':'https://schema.org', '@type':TYPE[s.cat], name:s.name, url:`${BASE}${s.path}/`, address:{'@type':'PostalAddress', streetAddress:s.addr, addressLocality:s.city, ...(s.cp ? {postalCode:s.cp} : {}), addressCountry:'FR'}, geo:{'@type':'GeoCoordinates', latitude:s.lat, longitude:s.lng},
       ...(s.hours ? {openingHoursSpecification:WEEK.filter(d => s.hours[d]).map(d => ({'@type':'OpeningHoursSpecification', dayOfWeek:DAYE[d], opens:s.hours[d][0], closes:s.hours[d][1]}))} : {}), ...(n ? {aggregateRating:{'@type':'AggregateRating', ratingValue:n, reviewCount:s.rv.length}} : {})}, crumbs([[s.city, `ville/${s.cs}/`], [s.name, `${s.path}/`]])],
     body:`<p class="cr"><a href="${up}ville/${s.cs}/">Invendus à ${esc(s.city)}</a></p>
 <div class="hd">${art(s.cat)}<div><h1>${esc(s.name)}</h1><p>${esc(kind)} · ${esc(s.addr)}${n ? ` · ${fr(n)} sur 5 (${s.rv.length} avis)` : ''}</p></div></div>
-<section class="cta"><h2>Les paniers de ce soir</h2><p>Les invendus sortent souvent en fin de journée. Tu réserves en ligne, sans frais, puis tu passes les chercher.</p><a class="b" href="${up}site/#/commerce/${encodeURIComponent(s.id)}">Voir ce qu'il reste ce soir</a></section>
+<section class="cta"><h2>Les paniers du jour</h2><p>Produits de la veille, dates proches, surplus. Tu réserves en ligne, sans frais, puis tu passes les chercher.</p><a class="b" href="${up}site/#/commerce/${encodeURIComponent(s.id)}">Voir ce qu'il reste aujourd\'hui</a></section>
 ${s.hours ? `<section><h2>Horaires</h2><table>${WEEK.map(d => `<tr><th>${DAY[d]}</th><td>${s.hours[d] ? `${esc(s.hours[d][0])} à ${esc(s.hours[d][1])}` : 'Fermé'}</td></tr>`).join('')}</table></section>` : ''}
 ${s.rv.length ? `<section><h2>Avis</h2>${[...s.rv].sort((a, b) => b.at - a.at).slice(0, 8).map(v => `<blockquote><b>${esc(v.name || 'Client')}, ${+v.stars} sur 5</b>${v.text ? `<p>${esc(v.text)}</p>` : ''}</blockquote>`).join('')}</section>` : ''}
 ${near.length ? `<section><h2>Aussi à ${esc(s.city)}</h2><ul class="ls">${near.map(x => card(x, up)).join('')}</ul></section>` : ''}`}); urls.push(s.path + '/');
@@ -87,12 +87,12 @@ for (const [cs, l] of cities) {
   const v = l[0].city, cats = Object.keys(CATS).filter(c => l.some(s => s.cat === c)), pl = l.length > 1 ? `${l.length} commerces` : '1 commerce';
   const list = (path, up, title, h1, intro, xs, more) => { page({path, up, title, desc:intro, data:[{'@context':'https://schema.org', '@type':'ItemList', name:h1, itemListElement:xs.map((s, i) => ({'@type':'ListItem', position:i + 1, name:s.name, url:`${BASE}${s.path}/`}))}],
     body:`${more ? `<p class="cr"><a href="../">Invendus à ${esc(v)}</a></p>` : ''}<h1>${esc(h1)}</h1><p class="in">${esc(intro)}</p>${!more && cats.length > 1 ? `<p class="ch">${cats.filter(c => l.filter(s => s.cat === c).length > 1).map(c => `<a class="b s" href="${slug(PLUR[c])}/">${esc(CATS[c].l)}</a>`).join('')}</p>` : ''}<ul class="ls">${xs.map(s => card(s, up)).join('')}</ul>
-<section class="cta"><h2>Ce soir à ${esc(v)}</h2><p>Les offres changent chaque soir, selon ce qu'il reste en boutique.</p><a class="b" href="${up}site/#/offres">Voir les offres du soir</a></section>`}); urls.push(path + '/'); };
-  list(`ville/${cs}`, '../../', `Invendus alimentaires à ${v}, à prix réduit | Hopdurab`, `Les invendus du soir à ${v}`, `${pl} à ${v} ${l.length > 1 ? 'vendent' : 'vend'} ce qu'il reste en fin de journée à prix réduit : ${cats.map(c => PLUR[c]).join(', ')}.`, l);
+<section class="cta"><h2>Aujourd\'hui à ${esc(v)}</h2><p>Les offres changent chaque jour, selon ce qu'il reste en boutique.</p><a class="b" href="${up}site/#/offres">Voir les offres du jour</a></section>`}); urls.push(path + '/'); };
+  list(`ville/${cs}`, '../../', `Invendus alimentaires à ${v}, à prix réduit | Hopdurab`, `Les invendus du jour à ${v}`, `${pl} à ${v} ${l.length > 1 ? 'vendent' : 'vend'} des produits de la veille, à date proche ou en surplus, à prix réduit : ${cats.map(c => PLUR[c]).join(', ')}.`, l);
   /* Une page par métier seulement s'il y a au moins deux commerces : Google n'aime pas les pages presque vides */
-  for (const c of cats) { const xs = l.filter(s => s.cat === c); if (xs.length > 1) list(`ville/${cs}/${slug(PLUR[c])}`, '../../../', `Invendus de ${CATS[c].l.toLowerCase()} à ${v} | Hopdurab`, `Invendus de ${CATS[c].l.toLowerCase()} à ${v}`, `${xs.length} ${PLUR[c]} à ${v} vendent leurs invendus du soir à prix réduit.`, xs, true); }
+  for (const c of cats) { const xs = l.filter(s => s.cat === c); if (xs.length > 1) list(`ville/${cs}/${slug(PLUR[c])}`, '../../../', `Invendus de ${CATS[c].l.toLowerCase()} à ${v} | Hopdurab`, `Invendus de ${CATS[c].l.toLowerCase()} à ${v}`, `${xs.length} ${PLUR[c]} à ${v} vendent leurs invendus du jour à prix réduit.`, xs, true); }
 }
-page({path:'ville', up:'../', noindex:!shops.length, title:'Les villes de Hopdurab', desc:'Toutes les villes où des commerces vendent leurs invendus du soir à prix réduit.', body:`<h1>Toutes les villes</h1>${shops.length ? `<ul class="ls">${[...cities].sort((a, b) => a[1][0].city.localeCompare(b[1][0].city, 'fr')).map(([cs, l]) => `<li><a href="${cs}/"><span><b>${esc(l[0].city)}</b><span>${l.length > 1 ? l.length + ' commerces' : '1 commerce'}</span></span></a></li>`).join('')}</ul>` : '<p class="in">Les premiers commerces arrivent bientôt.</p>'}`});
+page({path:'ville', up:'../', noindex:!shops.length, title:'Les villes de Hopdurab', desc:'Toutes les villes où des commerces vendent leurs invendus du jour à prix réduit.', body:`<h1>Toutes les villes</h1>${shops.length ? `<ul class="ls">${[...cities].sort((a, b) => a[1][0].city.localeCompare(b[1][0].city, 'fr')).map(([cs, l]) => `<li><a href="${cs}/"><span><b>${esc(l[0].city)}</b><span>${l.length > 1 ? l.length + ' commerces' : '1 commerce'}</span></span></a></li>`).join('')}</ul>` : '<p class="in">Les premiers commerces arrivent bientôt.</p>'}`});
 if (shops.length) urls.push('ville/');
 /* Sans aucun commerce, le dossier doit quand même exister : sinon l'enregistrement automatique échoue */
 mkdirSync(join(OUT, 'commerce'), {recursive:true}); writeFileSync(join(OUT, 'commerce', '.gitkeep'), '');
