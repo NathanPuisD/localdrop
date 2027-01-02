@@ -1102,7 +1102,7 @@ details.plus>summary{display:flex;align-items:center;justify-content:space-betwe
 {
 /* En ligne (config.js rempli) : données communes. Sinon : mode démo, tout reste sur l'appareil. */
 const NET = window.VDNET || {on:false, configured:false, demo:false, state:() => ({})};
-const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.10';
+const K = NET.on ? 'voisidrop.online' : 'localdrop.v1', VERSION = '0.9.11';
 document.documentElement.classList.toggle('online', NET.on);
 const APP_URL = 'https://nathanpuisd.github.io/localdrop/';
 const LIB = {
@@ -1826,6 +1826,29 @@ const EN = {
 "Bleu":"Blue",
 "Lilas":"Lilac",
 "Pêche":"Peach",
+"Mes virements":"My transfers",
+"Virements":"Transfers",
+"Virement":"Transfer",
+"Prochain virement":"Next transfer",
+"Déjà envoyés":"Already sent",
+"Ensuite":"Next",
+"Ventes finies":"Sales closed",
+"Ventes en cours":"Sales ongoing",
+"Ici et par e-mail":"Here and by email",
+"Prévu le":"Due on",
+"Envoyé le":"Sent on",
+"En attente depuis le":"Waiting since",
+"Prévu":"Due",
+"Envoyé":"Sent",
+"pour":"for",
+"Sur ton compte qui finit par":"To your account ending in",
+"Télécharger ma facture":"Download my invoice",
+"Voir les ventes jour par jour":"See sales day by day",
+"Cacher les ventes":"Hide sales",
+"Un problème avec ce virement ?":"A problem with this transfer?",
+"Tes virements envoyés et tes factures seront rangés ici.":"Your sent transfers and invoices will be kept here.",
+"Pendant la phase de test, aucun argent ne part et la facture est un modèle. Le Boost et Hopdurab Pro ne sont pas comptés ici.":"During the test phase, no money is sent and the invoice is a sample. Boost and Hopdurab Pro are not counted here.",
+"Fin le":"Ends",
 "Sauver un panier":"Save a bag",
   "Mon jardin":"My garden",
   "Aucune offre trouvée":"No offers found",
@@ -3290,6 +3313,7 @@ addEventListener('message', e => {
   const back = document.documentElement.dir === 'rtl' ? -1 : 1, to = 'dx' in m && !WIDE.matches ? beside(m.dx * back > 0 ? -1 : 1) : null;
   if (m.do === 'drag') { box.style.transition = 'none'; box.style.transform = `translateX(${Math.round(to ? m.dx * .9 : m.dx * .18)}px)`; }
   if (m.do === 'end') { if (m.far && to) { box.style.transition = box.style.transform = ''; to.click(); } else { box.style.transition = reduced ? '' : 'transform .2s cubic-bezier(.2,.8,.3,1)'; box.style.transform = ''; } }
+  if (m.do === 'aide') { ui.tab = 'me'; ui.set = 'aide'; render(true); return AIDE.ask('paie', String(m.text || '').slice(0, 80)); }
   if (m.do === 'tab') { if (m.tab === 'suivi') { ui.set = false; return goShop(m.shop && S.shops.some(s => s.id === m.shop) ? m.shop : ''); } ui.set = false; ui.tab = ['client', 'res', 'jardin', 'me', 'admin'].includes(m.tab) ? m.tab : 'client'; render(true); scrollTo(0, 0); }
 });
 const ROLE_TABS = {client:['client', 'suivi', 'res', 'jardin', 'me'], merchant:['client', 'suivi', 'res', 'pro', 'me'], admin:['client', 'suivi', 'res', 'admin', 'me']};
