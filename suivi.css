@@ -20,7 +20,7 @@
 .sv-x{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;flex:none;padding:0}.sv .sv-x svg{width:27px;height:27px}
 .sv-ht{display:inline-grid;place-items:center;width:44px;height:44px;margin:-11px -6px;border:0;background:none;padding:0;flex:none}.sv-ht[aria-pressed=true] svg{fill:var(--ac)!important;stroke:var(--ac)!important}
 /* Le fil */
-.sv-h{display:flex;align-items:center;justify-content:space-between;min-height:52px}.sv-h .sv-x{margin-inline-end:-8px}
+.sv-h{display:flex;align-items:center;justify-content:space-between;min-height:52px}.sv-h .sv-x{margin-inline-end:-8px}.sv-h .sv-al{margin-inline:auto 2px}
 .sv-s{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:10px 14px 13px;border-bottom:1px solid var(--li)}.sv-s::-webkit-scrollbar{display:none}
 .sv-s button{flex:none;width:80px;border:0;background:none;padding:0;display:grid;justify-items:center;align-content:start;gap:10px;font-size:12.5px;font-weight:600;line-height:1.2;color:var(--mute)}.sv-s .on{color:var(--ink)}.sv-s button>span:last-child{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:break-word}
 .sv-s .fin .sv-t{background:var(--ac);color:var(--on)}.sv .sv-s .fin svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
