@@ -3293,7 +3293,7 @@ function render(anim) {
   applyRole(); document.body.dataset.page = ui.tab;
   for (const t of ['client', 'suivi', 'res', 'jardin', 'me', 'pro', 'admin']) $('#v-' + t).hidden = t === 'jardin' ? !inGdn() : ui.tab !== t || framed() === t || t === 'me' && inGdn();
   drawFrames();
-  document.querySelectorAll('nav button').forEach(b => b.dataset.tab === ui.tab || isHome(b.dataset.tab) && isHome(ui.tab) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('nav button').forEach(b => !b.hidden && (b.dataset.tab === ui.tab || isHome(b.dataset.tab) && isHome(ui.tab)) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#h1').textContent = HEADS[ui.tab][0]; $('#barTitle').textContent = HEADS[ui.tab][0];
   $('#hsub').textContent = HEADS[ui.tab][1] || '';
   renderChips(); renderClient(anim); renderRes(); renderMe(); renderAdmin(); renderBell(); renderSet(); renderJardin(); renderSuivi();
@@ -4732,7 +4732,7 @@ const subIds = () => { const u = me(); return u ? [...new Set([...(u.alerts || [
 const goShop = id => { closeSheet(); ui.set = false; const now = ui.tab === 'suivi' ? 'sv:' + (ui.sv || '') : ui.tab; if (id && now !== 'sv:' + id) (ui.svw = ui.svw || []).push(now); ui.tab = 'suivi'; ui.sv = id || ''; SUIVI.arrive(); render(); scrollTo(0, 0); };
 const svBack = () => { const p = (ui.svw || []).pop() || 'sv:'; SUIVI.arrive(); if (p.startsWith('sv:')) ui.sv = p.slice(3); else { ui.sv = ''; ui.tab = p; } render(); scrollTo(0, 0); };
 ACCUEIL.start({base:'', tr:x => T(x), name:() => (me() || {}).name || '', now:() => ((me() || {}).g || {}).home,
-  due:() => { const u = me(); return !!u && u.role === 'client' && !(u.g || {}).home && Date.now() - u.created < 864e5 && $('#auth').hidden && $('#onb').hidden && !ui.sm; },
+  due:() => { const u = me(); return !!u && !u.demo && u.role === 'client' && !(u.g || {}).home && Date.now() - u.created < 864e5 && $('#auth').hidden && $('#onb').hidden && !ui.sm; },
   set:(v, go) => { const u = me(); if (!u) return false; u.g = {...(u.g || {}), home:v}; if (go) { ui.set = false; ui.sv = ''; ui.tab = homeTab(); } save(); render(); if (go) scrollTo(0, 0); else toast('Page d\'accueil changée.'); return true; }});
 SUIVI.start({
   home:() => homeTab() === 'suivi', all:() => { ui.set = false; ui.tab = 'client'; render(true); scrollTo(0, 0); },
